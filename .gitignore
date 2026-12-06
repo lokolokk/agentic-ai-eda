@@ -1,0 +1,28 @@
+# --- Never pushed (secrets, data, private notes) ---
+.env
+.env.*
+!.env.example
+data/
+runs/
+docs/research/research_notes/
+private/
+.claude/settings.local.json
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
