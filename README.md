@@ -2,7 +2,18 @@
 
 An agentic pipeline that automates exploratory data analysis, built around cleaning that is **gated, verified and measured**: an LLM proposes whitelisted cleaning operations, a human approves the risky ones, code re-profiles the data to check each change, and an evaluation on injected errors measures the result.
 
-> **Status:** work in progress (project setup). Nothing runs yet.
+> **Status:** work in progress. Milestone 2 of 8: a CSV goes in and a profile report comes out. No LLM calls yet, so the report has no issues, cleaning, charts or insights.
+
+## Run it
+
+Needs [uv](https://docs.astral.sh/uv/). No API key.
+
+```
+uv sync
+uv run eda-agent samples/online_retail_5k.csv
+```
+
+It prints the path of the report, in a new folder under `runs/`. Input must be a UTF-8 CSV with a header row.
 
 ## Docs
 

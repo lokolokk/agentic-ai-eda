@@ -56,4 +56,17 @@ Out of scope:
 - The LLM sees summaries, never raw rows.
 - Public demo: Streamlit Community Cloud (about 2.7 GB RAM, sleeps after 12 hours idle). It uses the owner's API key with per-visitor and global daily call caps.
 
+## Milestones
+
+A living plan: 1 setup ✓, 2 skeleton (no LLM), 3 LLM brain (triage, planner, approval), 4 cleaning (apply, re-profile, verify), 5 charts and insights, 6 app (repo goes public), 7 eval, 8 polish and deploy.
+
+### Milestone 2 intent (confirmed 2026-12-07)
+
+- **Outcome:** `uv run eda-agent samples/online_retail_5k.csv` runs ingest → profile → 4 stub agents → report, wired in LangGraph.
+- **User:** the developer while building, plus `/verify` and CI.
+- **Why now:** build and test the pipeline's wiring first with stub agents. M3 to M5 swap in real agents and add new steps (Approve, Clean, Verify) without rebuilding what works.
+- **Success:** a run writes `runs/<date_time>/` with `data.parquet`, `profile.json` and `report.html`. The report has one row per column and a "not built yet" note per agent section. `/verify` passes all 3 steps.
+- **Constraint:** profile with DuckDB only (fg-data-profiling comes later, see ADR-0001). No LLM calls. Stub agents return empty lists.
+- **Out of scope:** fg-data-profiling, cleaning, charts, real agents, the Streamlit app, and Excel, Parquet or SQL input (CSV only).
+
 Background research: [research report](research/reports/Agentic%20EDA%20prior%20art%20and%20stack.md). Decisions: [docs/adr/](adr/).

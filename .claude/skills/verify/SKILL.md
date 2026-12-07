@@ -25,10 +25,18 @@ Do not run `pytest -m live` here: live tests hit the paid API and run only when 
 
 ## 3. Use it like a user (real run)
 
-Run the pipeline on the sample CSV and confirm a report comes out.
+Run the pipeline on the sample CSV. It needs no API key and costs nothing.
 
-- Not available until milestone 2 (no pipeline yet). Until then, say "step 3 skipped: no pipeline yet".
-- From milestone 2 on, this section holds the exact command and the files a run must produce.
+```
+uv run eda-agent samples/online_retail_5k.csv
+```
+
+It passes only if all of these hold:
+
+- Exit code 0, and it prints `Report: runs/<date_time>/report.html`.
+- That run folder holds `data.parquet`, `profile.json` and `report.html`.
+- `profile.json` says `rows` 5000 and `duplicate_rows` 79.
+- `report.html` has one table row for each of the 8 columns. A section that is not built yet says "Not built yet".
 
 ## Rules
 
