@@ -57,13 +57,13 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### Checkpoint B (after T8)
 - [x] One command works end to end on the sample
-- [ ] Review with the user before docs and PR
+- [x] Review with the user before docs and PR
 
 ## T9: Docs and verify step 3 (S)
 
-- [ ] `.claude/skills/verify/SKILL.md` step 3: exact command and the 3 files a run must produce
-- [ ] `docs/architecture.md`: M2 notes (DuckDB-only profile, DuckDB ingest, state shape); `README.md`: status and how to run
-- [ ] `/verify` passes all 3 steps
+- [x] `.claude/skills/verify/SKILL.md` step 3: exact command and the 3 files a run must produce
+- [x] `docs/architecture.md`: M2 notes (DuckDB-only profile, DuckDB ingest, state shape); `README.md`: status and how to run
+- [x] `/verify` passes all 3 steps
 - Files: `.claude/skills/verify/SKILL.md`, `docs/architecture.md`, `README.md`
 
 ## T10: Review and PR (S)

@@ -2,6 +2,16 @@
 
 **Core rule:** the LLM decides, code computes. The LLM sees summaries, never raw rows, and every LLM output is validated before code acts on it.
 
+## Built so far (milestone 2)
+
+- **Runs:** `uv run eda-agent <file.csv>` (or `python -m eda_agent`) writes `runs/<date_time>/` with `data.parquet`, `profile.json` and `report.html`.
+- **Real:** ingest (DuckDB, UTF-8 CSV only), profile (DuckDB stats only; fg-data-profiling comes later), report (Jinja2, auto-escaped, in `templates/`).
+- **Stubs:** the 4 agents return empty answers and make no LLM call.
+- **Not built:** Approve, Clean, Verify, `llm.py`, `config.py`, `prompts/`, `app/`, `eval/`.
+- **Graph:** a straight line with no checkpointer. The profile step's node is `profiler`, because a node cannot share its name with a state key.
+
+The rest of this document describes the finished design.
+
 ## Pipeline
 
 ```mermaid
@@ -44,6 +54,8 @@ src/eda_agent/
 ├── prompts/        # prompt text files, versioned
 ├── agents/         # triage, planner, chart, insight (LLM)
 ├── stages/         # ingest, profile, clean, verify, report (plain code)
+├── templates/      # report HTML template
+├── cli.py          # the eda-agent command (__main__.py runs it too)
 └── graph.py        # LangGraph wiring only
 app/                # Streamlit app: no pipeline logic
 eval/               # injected-error evaluation (real Qwen, run manually)
