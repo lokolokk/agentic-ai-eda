@@ -31,12 +31,12 @@
 </div>
 
 <h2>Issues</h2>
-<p>Not built yet (milestone 3).</p>
+{% if not issues %}<p>Not built yet (milestone 3).</p>{% endif %}
 <h2>Cleaning plan</h2>
-<p>Not built yet (milestone 3).</p>
+{% if not plan or not plan.operations %}<p>Not built yet (milestone 3).</p>{% endif %}
 <h2>Charts</h2>
-<p>Not built yet (milestone 5).</p>
+{% if not charts %}<p>Not built yet (milestone 5).</p>{% endif %}
 <h2>Insights</h2>
-<p>Not built yet (milestone 5).</p>
+{% if not claims %}<p>Not built yet (milestone 5).</p>{% endif %}
 </body>
 </html>

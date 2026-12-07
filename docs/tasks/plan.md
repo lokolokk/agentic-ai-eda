@@ -39,7 +39,7 @@ def ingest(csv_path: Path, run_dir: Path) -> Path            # writes run_dir/da
 def profile(parquet_path: Path, run_dir: Path) -> Profile    # writes run_dir/profile.json
 
 # stages/report.py
-def report(profile: Profile, run_dir: Path) -> Path        # writes run_dir/report.html; agent outputs join in M3 and M5
+def report(profile: Profile, run_dir: Path, *, issues=(), plan=None, charts=(), claims=()) -> Path   # writes run_dir/report.html
 
 # agents/*.py  (stubs, no LLM)
 triage(profile) -> list[Issue]           # []
