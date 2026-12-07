@@ -4,9 +4,9 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ## T1: Add runtime dependencies (XS)
 
-- [ ] `pyproject.toml` dependencies: `langgraph==1.2.25`, `duckdb>=2.0.1`, `pydantic>=2.14`, `jinja2>=3.1.6`
-- [ ] `uv lock` and `uv sync` work; `uv run pytest -q` still passes
-- [ ] A one-line test imports all four
+- [x] `pyproject.toml` dependencies: `langgraph==1.2.25`, `duckdb>=2.0.1`, `pydantic>=2.14`, `jinja2>=3.1.6`
+- [x] `uv lock` and `uv sync` work; `uv run pytest -q` still passes
+- [x] A one-line test imports all four
 - Files: `pyproject.toml`, `uv.lock`, `tests/test_import.py`
 
 ## T2: Schemas (S)
