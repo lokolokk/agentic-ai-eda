@@ -1,1 +1,17 @@
-"""Report: HTML report, cleaned dataset, cleaning log, reproduction script."""
+"""Report: render the profile as one HTML file."""
+
+from pathlib import Path
+
+from jinja2 import Environment, PackageLoader
+
+from eda_agent.schemas import Profile
+
+# autoescape=True, not select_autoescape: that one ignores files ending in .j2.
+TEMPLATES = Environment(loader=PackageLoader("eda_agent"), autoescape=True)
+
+
+def report(profile: Profile, run_dir: Path) -> Path:
+    path = run_dir / "report.html"
+    html = TEMPLATES.get_template("report.html.j2").render(profile=profile)
+    path.write_text(html, encoding="utf-8")
+    return path

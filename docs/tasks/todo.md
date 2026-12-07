@@ -29,13 +29,13 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ## T5: Report stage (S)
 
-- [ ] `report.html` has one table row per column and a "not built yet" note for issues, plan, charts and insights
-- [ ] A column named `<script>x</script>` appears escaped, not as a tag
+- [x] `report.html` has one table row per column and a "not built yet" note for issues, plan, charts and insights
+- [x] A column named `<script>x</script>` appears escaped, not as a tag
 - Files: `src/eda_agent/stages/report.py`, `src/eda_agent/templates/report.html.j2`, `tests/test_report.py`
 
 ### Checkpoint A (after T5)
-- [ ] `/verify` steps 1 and 2 pass
-- [ ] Each stage works alone in its tests
+- [x] `/verify` steps 1 and 2 pass
+- [x] Each stage works alone in its tests
 
 ## T6: Stub agents (XS)
 
