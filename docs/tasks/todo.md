@@ -50,13 +50,13 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ## T8: CLI command (S)
 
-- [ ] `uv run eda-agent samples/online_retail_5k.csv` prints `Report: runs/<date_time>/report.html`, exit 0; `python -m eda_agent` works too
-- [ ] End-to-end test on the sample (in a temp folder): 3 files exist, profile shows 5,000 rows, 79 duplicate rows, 1,205 missing `CustomerID`
-- [ ] Missing file → one line `Error: ...`, exit 1; existing run folder → error, nothing overwritten
+- [x] `uv run eda-agent samples/online_retail_5k.csv` prints `Report: runs/<date_time>/report.html`, exit 0; `python -m eda_agent` works too
+- [x] End-to-end test on the sample (in a temp folder): 3 files exist, profile shows 5,000 rows, 79 duplicate rows, 1,205 missing `CustomerID`
+- [x] Missing file → one line `Error: ...`, exit 1; existing run folder → error, nothing overwritten
 - Files: `src/eda_agent/cli.py`, `src/eda_agent/__main__.py`, `pyproject.toml`, `tests/test_cli.py`
 
 ### Checkpoint B (after T8)
-- [ ] One command works end to end on the sample
+- [x] One command works end to end on the sample
 - [ ] Review with the user before docs and PR
 
 ## T9: Docs and verify step 3 (S)

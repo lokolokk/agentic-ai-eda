@@ -11,6 +11,9 @@ dependencies = [
     "pydantic>=2.14",
 ]
 
+[project.scripts]
+eda-agent = "eda_agent.cli:main"
+
 [dependency-groups]
 dev = [
     "openai>=3.65.0",
