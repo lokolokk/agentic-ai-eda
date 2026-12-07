@@ -23,8 +23,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ## T4: Profile stage (S)
 
-- [ ] On the fixture: rows, columns, duplicate rows, and per column nulls, null %, distinct, min, max, mean match hand-counted values
-- [ ] Writes `run_dir/profile.json` that loads back into `Profile`
+- [x] On the fixture: rows, columns, duplicate rows, and per column nulls, null %, distinct, min, max, mean match hand-counted values
+- [x] Writes `run_dir/profile.json` that loads back into `Profile`
 - Files: `src/eda_agent/stages/profile.py`, `tests/test_profile.py`
 
 ## T5: Report stage (S)
