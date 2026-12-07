@@ -56,3 +56,34 @@ def test_column_names_are_data_not_sql(tmp_path: Path) -> None:
 
     assert [c.name for c in result.columns] == ['a "b"; DROP TABLE t', "select"]
     assert [c.max for c in result.columns] == [1, 2]
+
+
+def test_timezone_dates_load_and_read_as_utc(tmp_path: Path) -> None:
+    csv = tmp_path / "tz.csv"
+    # The second value has no zone: it must not shift with the computer's own timezone.
+    csv.write_text("when\n2024-01-01T10:00:00Z\n2024-01-02 11:00:00\n", encoding="utf-8")
+
+    [when] = profile(ingest(csv, tmp_path), tmp_path).columns
+
+    assert (when.min, when.max) == ("2024-01-01 10:00:00+00", "2024-01-02 11:00:00+00")
+
+
+def test_number_stats_skip_infinity_and_nan(tmp_path: Path) -> None:
+    csv = tmp_path / "special.csv"
+    csv.write_text("a\n1.5\ninf\n-inf\nnan\n", encoding="utf-8")
+
+    result = profile(ingest(csv, tmp_path), tmp_path)
+
+    [a] = result.columns
+    assert (a.min, a.max, a.mean, a.distinct) == (1.5, 1.5, 1.5, 4)
+    saved = (tmp_path / "profile.json").read_text(encoding="utf-8")
+    assert Profile.model_validate_json(saved) == result
+
+
+def test_a_mean_too_big_to_hold_is_left_blank(tmp_path: Path) -> None:
+    csv = tmp_path / "huge.csv"
+    csv.write_text("a\n1e308\n1e308\n", encoding="utf-8")
+
+    [a] = profile(ingest(csv, tmp_path), tmp_path).columns
+
+    assert a.mean is None

@@ -16,9 +16,12 @@ def ingest(csv_path: Path, run_dir: Path) -> Path:
     parquet_path = run_dir / "data.parquet"
     try:
         with duckdb.connect() as con:
+            # Dates without a zone must not depend on this computer's timezone.
+            con.execute("SET TimeZone = 'UTC'")
             # DuckDB treats [ ] * ? in a path as a pattern, so escape them.
             table = con.read_csv(glob.escape(str(csv_path)), sample_size=-1)
-            if not table.limit(1).fetchall():
+            # Count instead of fetching a row: a zoned date fetched into Python needs tzdata.
+            if table.limit(1).count("*").fetchall()[0][0] == 0:
                 raise IngestError(f"no data rows in {csv_path}")
             table.write_parquet(str(parquet_path))
     except duckdb.Error as error:

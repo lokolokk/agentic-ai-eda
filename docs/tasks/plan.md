@@ -77,6 +77,7 @@ Checkpoints after T5 (all stages work alone) and after T8 (one command works end
 | Duplicate count differs from samples/README (79) because of how "duplicate" is counted | Low | Define it as `rows - distinct rows`; the end-to-end test checks 79 and 1,205 missing `CustomerID`. |
 | LangGraph state merges lists in a surprising way | Low | Plain TypedDict, no reducers; the graph test checks the final state. |
 | Malformed CSVs are read wrongly without an error: DuckDB's auto-detect can drop leading lines or squash uneven rows into one column | High | Not guarded in M2 (the end-to-end test protects the sample). Add a guard in M6, when strangers upload files; check what `sniff_csv` reports. |
+| The profile does not record that a column holds `inf` or `nan` (min, max and mean skip them), so Triage cannot flag them | Low | Add a count to `ColumnProfile` in M3 if Triage needs it. |
 
 ## Open questions
 

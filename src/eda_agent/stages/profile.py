@@ -1,5 +1,6 @@
 """Profile: deterministic stats computed by DuckDB. No LLM."""
 
+import math
 from pathlib import Path
 
 import duckdb
@@ -11,6 +12,7 @@ NUMBER_TYPES = {"TINYINT", "SMALLINT", "INTEGER", "BIGINT", "HUGEINT", "FLOAT", 
 
 def profile(parquet_path: Path, run_dir: Path) -> Profile:
     with duckdb.connect() as con:
+        con.execute("SET TimeZone = 'UTC'")
         con.read_parquet(str(parquet_path)).create_view("data")
         rows = _row(con, "SELECT count(*) FROM data")[0]
         distinct_rows = _row(con, "SELECT count(*) FROM (SELECT DISTINCT * FROM data)")[0]
@@ -29,7 +31,12 @@ def _column(con: duckdb.DuckDBPyConnection, name: str, dtype: str, rows: int) ->
     present, distinct = _row(con, f"SELECT count({col}), count(DISTINCT {col}) FROM data")
     low = high = mean = None
     if dtype in NUMBER_TYPES:
-        low, high, mean = _row(con, f"SELECT min({col}), max({col}), avg({col}) FROM data")
+        # inf and nan would swallow min, max and mean, and do not survive JSON.
+        finite = f" FILTER (WHERE isfinite({col}))" if dtype in ("FLOAT", "DOUBLE") else ""
+        stats = ", ".join(f"{func}({col}){finite}" for func in ("min", "max", "avg"))
+        low, high, mean = _row(con, f"SELECT {stats} FROM data")
+        if mean is not None and not math.isfinite(mean):
+            mean = None  # the sum overflowed
     elif dtype == "DATE" or dtype.startswith("TIMESTAMP"):
         low, high = _row(con, f"SELECT min({col})::VARCHAR, max({col})::VARCHAR FROM data")
     return ColumnProfile(
