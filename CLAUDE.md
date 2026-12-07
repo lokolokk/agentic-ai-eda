@@ -79,3 +79,5 @@ Key points only. Short one-liners, plain words. When something is unclear, give 
 ## Lessons
 
 <!-- One line per miss the user pointed out. -->
+
+- No Claude attribution anywhere on GitHub: no `Co-Authored-By: Claude` trailer in commits, no "Generated with Claude Code" line in PRs.
