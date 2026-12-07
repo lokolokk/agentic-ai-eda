@@ -11,8 +11,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ## T2: Schemas (S)
 
-- [ ] `ColumnProfile` and `Profile` (fields from plan decision 4) save to JSON and load back equal
-- [ ] `Issue`, `CleaningPlan`, `ChartSpec`, `Claim` exist as small typed shells; `CleaningPlan()` has `operations == []`
+- [x] `ColumnProfile` and `Profile` (fields from plan decision 4) save to JSON and load back equal
+- [x] `Issue`, `CleaningPlan`, `ChartSpec`, `Claim` exist as small typed shells; `CleaningPlan()` has `operations == []`
 - Files: `src/eda_agent/schemas.py`, `tests/test_schemas.py`
 
 ## T3: Ingest stage (S)
