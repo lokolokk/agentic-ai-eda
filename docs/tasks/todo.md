@@ -44,8 +44,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ## T7: LangGraph wiring (S)
 
-- [ ] `run_pipeline(tiny.csv, tmp_path)` writes `data.parquet`, `profile.json`, `report.html`
-- [ ] Final state holds paths and the profile, no DataFrame; graph compiled without a checkpointer
+- [x] `run_pipeline(tiny.csv, tmp_path)` writes `data.parquet`, `profile.json`, `report.html`
+- [x] Final state holds paths and the profile, no DataFrame; graph compiled without a checkpointer
 - Files: `src/eda_agent/graph.py`, `tests/test_graph.py`
 
 ## T8: CLI command (S)
