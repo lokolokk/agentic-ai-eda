@@ -39,7 +39,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ## T6: Stub agents (XS)
 
-- [ ] `triage`, `planner`, `chart`, `insight` return `[]` / empty `CleaningPlan`, make no LLM call, import nothing from `llm`
+- [x] `triage`, `planner`, `chart`, `insight` return `[]` / empty `CleaningPlan`, make no LLM call, import nothing from `llm`
 - Files: `src/eda_agent/agents/{triage,planner,chart,insight}.py`, `tests/test_stub_agents.py`
 
 ## T7: LangGraph wiring (S)
