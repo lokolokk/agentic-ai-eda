@@ -17,8 +17,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ## T3: Ingest stage (S)
 
-- [ ] Tiny fixture CSV (about 6 rows, known nulls and one duplicate) → `run_dir/data.parquet` with the right row count and column types
-- [ ] Missing file, empty file and non-UTF-8 file each raise `IngestError` with a one-line message
+- [x] Tiny fixture CSV (about 6 rows, known nulls and one duplicate) → `run_dir/data.parquet` with the right row count and column types
+- [x] Missing file, empty file and non-UTF-8 file each raise `IngestError` with a one-line message
 - Files: `src/eda_agent/stages/ingest.py`, `tests/fixtures/tiny.csv`, `tests/test_ingest.py`
 
 ## T4: Profile stage (S)
