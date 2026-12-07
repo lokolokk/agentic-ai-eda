@@ -68,7 +68,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ## T10: Review and PR (S)
 
-- [ ] `review-2axis` on the branch; fix real findings
+- [x] `review-2axis` on the branch; fix real findings
 - [ ] PR `m2-skeleton` → `main` with the `pr` skill; ask before push
 - [ ] CI green; user approves and merges (no squash)
-- [ ] Update `docs/tasks/handoff.md` for M3
+- [x] Update `docs/tasks/handoff.md` for M3
