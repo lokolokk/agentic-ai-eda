@@ -35,3 +35,35 @@ _Avoid_: Mock agent, fake agent
 **Profile**:
 Summary statistics of a table. It is the only view of the data the LLM gets.
 _Avoid_: Summary, report, stats
+
+### Issues
+
+**Flag**:
+A possible data-quality problem found by a code rule, before the LLM sees it.
+_Avoid_: Alert, warning
+
+**Issue**:
+A data-quality problem that Triage passes on: a kept flag or one the LLM added.
+_Avoid_: Problem, error, finding
+
+**Dismissed issue**:
+A flag the LLM judged a false alarm. It is shown with the reason, and the user can restore it.
+_Avoid_: Deleted flag, ignored issue
+
+### Cleaning
+
+**Operation**:
+One cleaning step picked from the whitelist, with its parameters filled in.
+_Avoid_: Fix, action, transform
+
+**Whitelist**:
+The fixed set of operations the Planner may choose from. Only developers add to it.
+_Avoid_: Menu, allowed list
+
+**Lossless operation**:
+An operation that keeps every value's meaning, so it runs without approval.
+_Avoid_: Safe fix, auto fix
+
+**Destructive operation**:
+An operation that drops or changes values, so it waits for the user's approval.
+_Avoid_: Risky fix
