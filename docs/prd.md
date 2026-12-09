@@ -19,7 +19,7 @@ An agentic EDA pipeline whose cleaning is **gated, verified and measured**:
 
 ## What it does
 
-1. Upload a table (CSV, Excel, Parquet or SQL query result).
+1. Upload a table (CSV, Excel, Parquet or SQL query result), optionally with an EDA question ("which countries buy the most?"). The question steers which issues and fixes come first and, after cleaning, gets an answer from checked numbers.
 2. The pipeline profiles it and lists the data-quality issues it found, ranked and explained.
 3. It proposes a cleaning plan made of whitelisted operations.
 4. Lossless fixes (trim whitespace, parse types and dates) apply on their own. Destructive fixes (drop duplicates, impute, merge categories, cap outliers) wait for the user to approve or reject each one.
@@ -58,7 +58,7 @@ Out of scope:
 
 ## Milestones
 
-A living plan: 1 setup ✓, 2 skeleton (no LLM), 3 LLM brain (triage, planner, approval), 4 cleaning (apply, re-profile, verify), 5 charts and insights, 6 app (repo goes public), 7 eval, 8 polish and deploy.
+A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (triage, planner, approval), 4 cleaning (apply, re-profile, verify), 5 charts and insights, 6 app (repo goes public), 7 eval, 8 polish and deploy.
 
 ### Milestone 2 intent (confirmed 2026-12-07)
 
@@ -68,5 +68,22 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM), 3 LLM brain (triage, planner, a
 - **Success:** a run writes `runs/<date_time>/` with `data.parquet`, `profile.json` and `report.html`. The report has one row per column and a "not built yet" note per agent section. `/verify` passes all 3 steps.
 - **Constraint:** profile with DuckDB only (fg-data-profiling comes later, see ADR-0001). No LLM calls. Stub agents return empty lists.
 - **Out of scope:** fg-data-profiling, cleaning, charts, real agents, the Streamlit app, and Excel, Parquet or SQL input (CSV only).
+
+### Milestone 3 intent (confirmed 2026-12-09)
+
+- **Outcome:** `uv run eda-agent <csv> [--question "..."] [--yes]` lists the issues, proposes fixes from the whitelist, asks y/n/note for each destructive fix, then writes `plan.json` and a report with the issues, the plan and the decisions. The data is not changed yet.
+- **User:** the developer while building, plus `/verify` and CI.
+- **Why now:** M4 (cleaning) needs an approved plan to apply.
+- **Success:** a real Qwen run on the sample works end to end. Default `pytest` stays free and needs no key. `/verify` passes; the PR has green CI and is merged by the user.
+- **Constraint:** the LLM sees the profile, never rows. Code validates every LLM reply. Only `llm.py` calls Qwen. Paid calls only when the user says so.
+- **Decisions:**
+  - `--question` only re-ranks issues and fixes in M3. It is answered in M5, after cleaning. The eval runs without it.
+  - Issues: code rules flag the obvious ones. The LLM ranks, explains and adds issues; code drops additions whose column or kind is unknown. The LLM may soft-dismiss a rule flag with a reason; the user sees it and can restore it.
+  - Profile adds: top values, value shapes (letters → A, digits → 9), std, text length min/max, empty-string count, constant flag, all-unique flag. The LLM labels what a column means in Triage.
+  - Fix whitelist (8): `trim_whitespace`, `parse_type`, `drop_duplicates`, `fill_missing`, `merge_categories`, `cap_outliers`, `drop_rows_where`, `empty_to_missing`. Code decides which are lossless (auto) and which ask.
+  - Approval: one destructive fix at a time, y/n/note. `--yes` approves all. A note is recorded only; `n` always skips the fix.
+  - Tests: hand-written fake replies for odd cases, recorded Qwen replies for normal runs, `pytest -m live` by hand.
+  - The user approved updating 5 existing tests (`test_stub_agents`, `test_graph`, `test_report`, `test_profile`, `test_cli`), expected values only.
+- **Out of scope:** applying fixes (M4); answering the question (M5); the LLM re-planning from a note (M6); the app (M6); sample rows for the LLM (later, only if the eval shows they help); resuming a run after quitting; cross-column checks; non-CSV input.
 
 Background research: [research report](research/reports/Agentic%20EDA%20prior%20art%20and%20stack.md). Decisions: [docs/adr/](adr/).
