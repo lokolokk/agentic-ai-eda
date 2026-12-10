@@ -24,6 +24,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [ ] `ask()` sends strict `json_schema` with thinking off, validates with Pydantic, runs `check`, retries up to 3 times with the error message, then raises `LLMError`
 - [ ] Each call appends one line to `llm_log.jsonl`: model, prompt version, tokens, cost (or null), retries. A test checks the key never appears.
 - [ ] Tests use a fake client: good reply; bad JSON then good (1 retry); failed check ×3 → `LLMError`
+- [ ] The retry message holds only field path + message from `errors()`, not the echoed reply
 - Files: `src/eda_agent/llm.py`, `tests/test_llm.py`
 
 ### T4: Paid schema probe (XS, paid: ask first)
@@ -34,6 +35,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### Checkpoint A (after T4)
 
 - [ ] `/verify` passes; Qwen accepts our schemas; review with you
+- [ ] Decide with you: constant-column and inf/nan flags have no issue kind or operation (profile facts only, or change the lists)
 
 ## Phase 2: the agents
 
@@ -60,13 +62,14 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T8: Planner agent (M)
 
 - [ ] Prompt `prompts/planner_v1.txt`; at most one operation per issue, or none with a reason; one (off) for each dismissed issue
-- [ ] Checks → retry: >1 operation per issue; column missing or wrong type for the operation
+- [ ] Checks → retry: each issue and dismissed flag appears once across operations + skipped; column missing or wrong type for the operation; `value` casts to the column type; `merge_categories` old values exist in the column's top values
 - [ ] Lossless or destructive is set by code, never by the LLM
 - Files: `src/eda_agent/agents/planner.py`, `src/eda_agent/prompts/planner_v1.txt`, `tests/test_planner.py`
 
 ### T9: Impact counts (S)
 
 - [ ] `measure()` counts rows or cells each operation would touch, with bound parameters; changes nothing
+- [ ] `all_convert` = no non-null value becomes null and no value changes (a double `2.5` → integer is not lossless)
 - [ ] Sample: drop duplicates 79 rows, `UnitPrice = 0` 12 rows, trim `Description` 962 cells
 - Files: `src/eda_agent/stages/impact.py`, `tests/test_impact.py`
 
