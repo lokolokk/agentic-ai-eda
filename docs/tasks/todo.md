@@ -1,6 +1,6 @@
 # Todo: milestone 3, LLM brain
 
-One task ≈ one commit. Each task: write the test first, make it pass, run `/verify`, commit. Plan: [plan.md](plan.md). Approved test changes: `test_stub_agents`, `test_graph`, `test_report`, `test_profile`, `test_cli` (+ `test_schemas` if D4 is OK), expected values only.
+One task ≈ one commit. Each task: write the test first, make it pass, run `/verify`, commit. Plan: [plan.md](plan.md). Approved test changes: `test_stub_agents`, `test_graph`, `test_report`, `test_profile`, `test_cli`, `test_schemas`, expected values only.
 
 ## Phase 1: the LLM call
 

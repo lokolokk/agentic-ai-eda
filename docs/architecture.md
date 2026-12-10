@@ -59,7 +59,7 @@ src/eda_agent/
 └── graph.py        # LangGraph wiring only
 app/                # Streamlit app: no pipeline logic
 eval/               # injected-error evaluation (real Qwen, run manually)
-tests/              # pytest; tests/cassettes/ holds recorded Qwen replies
+tests/              # pytest; tests/replies/ holds saved Qwen replies
 ```
 
 ## Data flow
@@ -79,7 +79,7 @@ Single wizard page (`app/main.py`): upload → working → approve → results. 
 
 ## Testing
 
-- Default `pytest`: fast, free, no API key. Agent tests replay recorded Qwen replies (VCR cassettes, auth headers filtered).
+- Default `pytest`: fast, free, no API key. Agent tests replay saved Qwen reply texts (one JSON file per call, no URLs or headers) and hand-written fake replies for odd cases.
 - `pytest -m live`: real Qwen calls, run by hand.
 - CI on every PR: ruff, pytest, gitleaks.
 

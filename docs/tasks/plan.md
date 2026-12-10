@@ -80,9 +80,9 @@ Riskiest first: the LLM call and Qwen's acceptance of our schemas (T3, T4). Chec
 | Saved replies go stale when a prompt changes | Low | Prompt files are versioned; re-record with `pytest -m live` (paid, your OK) |
 | `/verify` step 3 can't prompt from my shell (no terminal) | Med | Step 3 uses `--yes` (see open question D3) |
 
-## Open questions (need your OK)
+## Settled with you (2026-12-10)
 
-- **D1. LLM client.** ADR-0002 says LangChain's `ChatOpenAI`. My pick: the plain `openai` SDK, already used by `scripts/check_qwen_json_schema.py`. One less library, and strict `json_schema` is easy to send. ADR-0002 gets updated.
-- **D2. Saved replies.** `architecture.md` says VCR cassettes (whole HTTP recordings). My pick: save only Qwen's reply text, one JSON file per call. Nothing to strip (no key, no workspace URL), easy to read. `architecture.md` gets updated.
-- **D3. `/verify` step 3.** It says "no key, costs nothing", and that stops being true. My pick: step 3 runs the sample with `--yes` on saved replies (free). A real paid run happens only at checkpoint T12 and before the PR, with your OK each time. Changing the verify skill needs your OK.
-- **D4. A 6th test.** `tests/test_schemas.py:40-43` builds `Issue()` with no fields. `Issue` gets required fields, so that line must change. OK?
+- **D1.** Call Qwen with the plain `openai` SDK, not LangChain's `ChatOpenAI` (ADR-0002 updated). Measured: LangChain adds ~1 to 2 s import time and 24 packages; the plain call is the one already proven against Qwen.
+- **D2.** Saved replies are Qwen's reply text, one JSON file per call, not VCR cassettes.
+- **D3.** `/verify` step 3 runs the sample with `--yes` on saved replies (free). A real paid run only at checkpoint C and before the PR, with your OK each time.
+- **D4.** `tests/test_schemas.py:40-43` may be updated too (6 approved test files).
