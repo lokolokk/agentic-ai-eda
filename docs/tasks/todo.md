@@ -6,9 +6,9 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T1: Config and dependencies (XS)
 
-- [ ] `openai` moves to runtime dependencies (D1); `uv lock`, `uv sync` work
-- [ ] `config.py` reads key, base URL, model and optional prices from env; a missing key raises `ConfigError` naming `DASHSCOPE_API_KEY`, never its value
-- [ ] `live` marker registered; default `pytest` skips it
+- [x] `openai` moves to runtime dependencies (D1); `uv lock`, `uv sync` work
+- [x] `config.py` reads key, base URL, model and optional prices from env; a missing key raises `ConfigError` naming `DASHSCOPE_API_KEY`, never its value
+- [x] `live` marker registered; default `pytest` skips it
 - Files: `pyproject.toml`, `uv.lock`, `src/eda_agent/config.py`, `tests/test_config.py`
 
 ### T2: Schemas (S)
