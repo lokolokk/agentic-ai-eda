@@ -1,74 +1,121 @@
-# Todo: milestone 2, skeleton
+# Todo: milestone 3, LLM brain
 
-One task ≈ one commit. Each task: write the test first, make it pass, run `/verify`, commit. Plan: [plan.md](plan.md).
+One task ≈ one commit. Each task: write the test first, make it pass, run `/verify`, commit. Plan: [plan.md](plan.md). Approved test changes: `test_stub_agents`, `test_graph`, `test_report`, `test_profile`, `test_cli` (+ `test_schemas` if D4 is OK), expected values only.
 
-## T1: Add runtime dependencies (XS)
+## Phase 1: the LLM call
 
-- [x] `pyproject.toml` dependencies: `langgraph==1.2.25`, `duckdb>=2.0.1`, `pydantic>=2.14`, `jinja2>=3.1.6`
-- [x] `uv lock` and `uv sync` work; `uv run pytest -q` still passes
-- [x] A one-line test imports all four
-- Files: `pyproject.toml`, `uv.lock`, `tests/test_import.py`
+### T1: Config and dependencies (XS)
 
-## T2: Schemas (S)
+- [ ] `openai` moves to runtime dependencies (D1); `uv lock`, `uv sync` work
+- [ ] `config.py` reads key, base URL, model and optional prices from env; a missing key raises `ConfigError` naming `DASHSCOPE_API_KEY`, never its value
+- [ ] `live` marker registered; default `pytest` skips it
+- Files: `pyproject.toml`, `uv.lock`, `src/eda_agent/config.py`, `tests/test_config.py`
 
-- [x] `ColumnProfile` and `Profile` (fields from plan decision 4) save to JSON and load back equal
-- [x] `Issue`, `CleaningPlan`, `ChartSpec`, `Claim` exist as small typed shells; `CleaningPlan()` has `operations == []`
+### T2: Schemas (S)
+
+- [ ] `Flag`, `Issue` (8 kinds, HIGH/MEDIUM/LOW), `DismissedIssue`, `Operation` (8 ops, flat params, `merge_categories` as `{from, to}` pairs, `drop_rows_where` as column + operator + value), `CleaningPlan`, `Decision`
+- [ ] `is_lossless(operation)`: true only for `trim_whitespace`, and for `parse_type` when told every value converts
+- [ ] A test walks the reply JSON schemas: no `anyOf`, `oneOf`, `uniqueItems`, `patternProperties`, or dict fields
 - Files: `src/eda_agent/schemas.py`, `tests/test_schemas.py`
 
-## T3: Ingest stage (S)
+### T3: `llm.py` (M)
 
-- [x] Tiny fixture CSV (about 6 rows, known nulls and one duplicate) → `run_dir/data.parquet` with the right row count and column types
-- [x] Missing file, empty file and non-UTF-8 file each raise `IngestError` with a one-line message
-- Files: `src/eda_agent/stages/ingest.py`, `tests/fixtures/tiny.csv`, `tests/test_ingest.py`
+- [ ] `ask()` sends strict `json_schema` with thinking off, validates with Pydantic, runs `check`, retries up to 3 times with the error message, then raises `LLMError`
+- [ ] Each call appends one line to `llm_log.jsonl`: model, prompt version, tokens, cost (or null), retries. A test checks the key never appears.
+- [ ] Tests use a fake client: good reply; bad JSON then good (1 retry); failed check ×3 → `LLMError`
+- Files: `src/eda_agent/llm.py`, `tests/test_llm.py`
 
-## T4: Profile stage (S)
+### T4: Paid schema probe (XS, paid: ask first)
 
-- [x] On the fixture: rows, columns, duplicate rows, and per column nulls, null %, distinct, min, max, mean match hand-counted values
-- [x] Writes `run_dir/profile.json` that loads back into `Profile`
-- Files: `src/eda_agent/stages/profile.py`, `tests/test_profile.py`
+- [ ] `scripts/check_m3_schemas.py` sends the Triage and Planner reply schemas to Qwen in strict mode; both are accepted and the replies parse
+- Files: `scripts/check_m3_schemas.py`
 
-## T5: Report stage (S)
+### Checkpoint A (after T4)
 
-- [x] `report.html` has one table row per column and a "not built yet" note for issues, plan, charts and insights
-- [x] A column named `<script>x</script>` appears escaped, not as a tag
-- Files: `src/eda_agent/stages/report.py`, `src/eda_agent/templates/report.html.j2`, `tests/test_report.py`
+- [ ] `/verify` passes; Qwen accepts our schemas; review with you
 
-### Checkpoint A (after T5)
-- [x] `/verify` steps 1 and 2 pass
-- [x] Each stage works alone in its tests
+## Phase 2: the agents
 
-## T6: Stub agents (XS)
+### T5: Richer profile (M)
 
-- [x] `triage`, `planner`, `chart`, `insight` return `[]` / empty `CleaningPlan`, make no LLM call, import nothing from `llm`
-- Files: `src/eda_agent/agents/{triage,planner,chart,insight}.py`, `tests/test_stub_agents.py`
+- [ ] Per column: negatives, zeros, leading/trailing-space count, inf/nan count, std, top 5 values, value shapes, text length min/max, empty strings, constant flag, all-unique flag
+- [ ] Sample: `Description` 962 values with extra spaces, `UnitPrice` 12 zeros, `Quantity` 72 negatives, `InvoiceNo` shape `A999999` × 70
+- [ ] `test_profile` expected values updated (approved)
+- Files: `src/eda_agent/schemas.py`, `src/eda_agent/stages/profile.py`, `tests/test_profile.py`
 
-## T7: LangGraph wiring (S)
+### T6: Rules (S)
 
-- [x] `run_pipeline(tiny.csv, tmp_path)` writes `data.parquet`, `profile.json`, `report.html`
-- [x] Final state holds paths and the profile, no DataFrame; graph compiled without a checkpointer
+- [ ] `flag(profile)` returns flags with ids for: duplicates, missing, negatives, zeros, extra spaces, empty strings, inf/nan, constant columns
+- [ ] On the sample: duplicates 79, `CustomerID` missing 1,205, `Quantity` negatives
+- Files: `src/eda_agent/stages/rules.py`, `tests/test_rules.py`
+
+### T7: Triage agent (M)
+
+- [ ] Prompt `prompts/triage_v1.txt`; profile, flags and question delimited and truncated
+- [ ] Checks: unknown column or kind → dropped; labels out of order → retry; a missing flag → added back as an issue
+- [ ] Tests on fake replies; `test_stub_agents` updated (approved)
+- Files: `src/eda_agent/agents/triage.py`, `src/eda_agent/prompts/triage_v1.txt`, `tests/test_triage.py`, `tests/test_stub_agents.py`
+
+### T8: Planner agent (M)
+
+- [ ] Prompt `prompts/planner_v1.txt`; at most one operation per issue, or none with a reason; one (off) for each dismissed issue
+- [ ] Checks → retry: >1 operation per issue; column missing or wrong type for the operation
+- [ ] Lossless or destructive is set by code, never by the LLM
+- Files: `src/eda_agent/agents/planner.py`, `src/eda_agent/prompts/planner_v1.txt`, `tests/test_planner.py`
+
+### T9: Impact counts (S)
+
+- [ ] `measure()` counts rows or cells each operation would touch, with bound parameters; changes nothing
+- [ ] Sample: drop duplicates 79 rows, `UnitPrice = 0` 12 rows, trim `Description` 962 cells
+- Files: `src/eda_agent/stages/impact.py`, `tests/test_impact.py`
+
+### Checkpoint B (after T9)
+
+- [ ] `/verify` passes; each agent works on saved fake replies; review with you
+
+## Phase 3: approval, CLI, report
+
+### T10: Graph and approve node (M)
+
+- [ ] New nodes `rules`, `triage`, `planner`, `measure`, `approve`; `approve` only calls `interrupt()` with all pending operations
+- [ ] `InMemorySaver` with the schemas allow-list; no msgpack warning; `thread_id` per run
+- [ ] `test_graph` updated (approved): step order, checkpointer, state keys, files
 - Files: `src/eda_agent/graph.py`, `tests/test_graph.py`
 
-## T8: CLI command (S)
+### T11: CLI (M)
 
-- [x] `uv run eda-agent samples/online_retail_5k.csv` prints `Report: runs/<date_time>/report.html`, exit 0; `python -m eda_agent` works too
-- [x] End-to-end test on the sample (in a temp folder): 3 files exist, profile shows 5,000 rows, 79 duplicate rows, 1,205 missing `CustomerID`
-- [x] Missing file → one line `Error: ...`, exit 1; existing run folder → error, nothing overwritten
-- Files: `src/eda_agent/cli.py`, `src/eda_agent/__main__.py`, `pyproject.toml`, `tests/test_cli.py`
+- [ ] `--question`, `--yes`; y/n/note per destructive operation; restore prompt for dismissed issues; `--yes` restores nothing
+- [ ] No terminal and no `--yes` → `Error: no one to approve operations; add --yes`, before any LLM call, no run folder left
+- [ ] `LLMError` and `ConfigError` → one line, exit 1
+- [ ] `test_cli` updated (approved): `--yes`, saved replies, new files
+- Files: `src/eda_agent/cli.py`, `tests/test_cli.py`
 
-### Checkpoint B (after T8)
-- [x] One command works end to end on the sample
-- [x] Review with the user before docs and PR
+### T12: Report and `plan.json` (S)
 
-## T9: Docs and verify step 3 (S)
+- [ ] Report shows the question ("answer comes after cleaning"), issues with labels, dismissed issues with reasons, operations with size, decisions and notes
+- [ ] `plan.json` holds operations, decisions and notes
+- [ ] `test_report` updated (approved): "Not built yet" × 2
+- Files: `src/eda_agent/stages/report.py`, `src/eda_agent/templates/report.html.j2`, `tests/test_report.py`
 
-- [x] `.claude/skills/verify/SKILL.md` step 3: exact command and the 3 files a run must produce
-- [x] `docs/architecture.md`: M2 notes (DuckDB-only profile, DuckDB ingest, state shape); `README.md`: status and how to run
-- [x] `/verify` passes all 3 steps
-- Files: `.claude/skills/verify/SKILL.md`, `docs/architecture.md`, `README.md`
+### Checkpoint C (after T12)
 
-## T10: Review and PR (S)
+- [ ] `/verify` passes; one real paid run on the sample (ask first) works end to end; review with you
 
-- [x] `review-2axis` on the branch; fix real findings
-- [ ] PR `m2-skeleton` → `main` with the `pr` skill; ask before push
-- [ ] CI green; user approves and merges (no squash)
-- [x] Update `docs/tasks/handoff.md` for M3
+## Phase 4: ship
+
+### T13: Saved replies (S, paid: ask first)
+
+- [ ] A `live` test records Qwen's replies for `tiny.csv` and the sample into `tests/replies/`; default tests replay them
+- Files: `tests/test_live.py`, `tests/replies/`, `tests/conftest.py`
+
+### T14: Docs and `/verify` step 3 (S)
+
+- [ ] `architecture.md` "Built so far", ADR-0002 (if D1), README usage, `handoff.md`
+- [ ] Verify step 3 runs the sample with `--yes` on saved replies (D3, needs your OK)
+- Files: `docs/`, `README.md`, `.claude/skills/verify/SKILL.md`
+
+### T15: PR
+
+- [ ] `review-2axis` on the branch; fix real findings
+- [ ] PR `m3-llm-brain` → `main` with the `pr` skill; ask before push
+- [ ] CI green; you approve and merge (no squash)

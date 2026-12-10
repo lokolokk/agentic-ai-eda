@@ -1,84 +1,88 @@
-# Plan: milestone 2, skeleton (no LLM)
+# Plan: milestone 3, LLM brain
 
-Source: [M2 intent in prd.md](../prd.md#milestone-2-intent-confirmed-2026-12-07). Tasks: [todo.md](todo.md).
+Source: [M3 intent in prd.md](../prd.md#milestone-3-intent-confirmed-2026-12-09), [ADR-0013](../adr/0013-rules-flag-llm-adds-and-soft-dismisses.md). Tasks: [todo.md](todo.md).
 
 ## Overview
 
-One command runs a CSV through ingest → profile → 4 stub agents → report, wired in LangGraph, with no LLM calls:
-
 ```
-uv run eda-agent samples/online_retail_5k.csv
-→ Report: runs/2026-12-07_143005/report.html
+uv run eda-agent samples/online_retail_5k.csv --question "which countries buy the most?"
+→ issues (ranked, labelled), dismissed issues, operations with their size
+→ y/n/note per destructive operation
+→ runs/<time>/plan.json, llm_log.jsonl, report.html   (data not changed: M4)
 ```
 
-## Decisions (settled with the user, 2026-12-07)
+## Decisions
 
-| # | Decision | Why |
+Settled in the interview and grill: see the M3 intent in `prd.md`. Build rules that follow from them:
+
+| # | Rule | Why |
 |---|---|---|
-| 1 | DuckDB loads the CSV (`read_csv`) and writes Parquet. No pandas in M2. | One tool for load and stats. pandas joins in M4 (cleaning). |
-| 2 | Pin `langgraph==1.2.25` exactly. Others get a minimum version. `uv.lock` pins all. | ADR-0004: interrupt shape changes between versions. |
-| 3 | Report uses Jinja2 with autoescape. | Column names are user data. `<script>` must show as text. |
-| 4 | Profile = rows, columns, exact duplicate rows; per column: name, DuckDB type, nulls, null %, distinct, min, max (numbers, dates), mean (numbers). | Enough for M2. Top values, samples, histograms come later. |
-| 5 | Graph state holds paths, the profile and the 4 agent outputs. No DataFrames. No checkpointer until M3. | ADR-0004. Nothing pauses in M2. |
-| 6 | Run folder `runs/<YYYY-MM-DD_HHMMSS>/`. If it exists, stop with an error. | Never overwrite a run. |
-| 7 | Terms in `docs/GLOSSARY.md` (done). | Shared words. |
-| 8 | UTF-8 only. Other encodings stop with a clear message. | Detection comes with uploads (M6). |
-| 9 | Bad input (missing, empty, not UTF-8, unreadable) → one line `Error: ...`, exit code 1. No traceback. | Readable failures. |
-| 10 | Unit tests per step on a tiny hand-made CSV, plus one end-to-end test on the sample. | Small tests catch wrong numbers; the big one catches broken wiring. |
-
-fg-data-profiling is deferred (ADR-0001 still holds, it just lands later).
+| 1 | Code checks run inside `llm.py`'s retry loop. A failed check becomes a retry with the error message, not a crash. | ADR-0003 validate-and-retry |
+| 2 | Reply schemas stay flat: no `anyOf`, `oneOf`, `uniqueItems`, `patternProperties` or dict fields. `merge_categories` uses a list of `{from, to}` pairs. A test checks the generated schema. | Qwen strict mode (ADR-0003) |
+| 3 | `drop_rows_where` takes column + operator (from a fixed list) + value. Never a free-text condition. Values are bound as query parameters. | No LLM-written code or SQL |
+| 4 | Every flag has an id (`F1`…). Each flag ends up as an issue or a dismissed issue; if the LLM drops one, code adds it back as an issue. | ADR-0013 floor |
+| 5 | Unknown column or kind in an LLM-added issue: dropped. Labels out of order, >1 operation per issue, or an operation on a missing or wrong-type column: retry. | Grill Q2, Q5, Q12 |
+| 6 | One `interrupt()` carries all pending operations. The CLI asks them one at a time. | ADR-0004; the app (M6) reuses it |
+| 7 | Checkpointer: `InMemorySaver` with `eda_agent.schemas` on the msgpack allow-list. Each run gets a `thread_id`. | LangGraph 1.2.25 warns, and will block, unlisted Pydantic types (checked 2026-12-10) |
+| 8 | Profile values, value shapes and `--question` are truncated and delimited in prompts. | ADR-0009 |
+| 9 | `llm_log.jsonl` logs tokens. Cost uses prices from config; with no prices set, cost is `null`. | Prices change; never hardcoded |
+| 10 | The no-terminal check runs after input checks and before the first LLM call. A run stopped there leaves no run folder. | Grill Q8; keeps `test_cli` bad-input checks unchanged |
+| 11 | `pytest` skips `live` tests by default (`addopts`); the `live` marker is registered. | CI has no key |
 
 ## Interfaces
 
 ```python
-# stages/ingest.py
-class IngestError(Exception): ...
-def ingest(csv_path: Path, run_dir: Path) -> Path            # writes run_dir/data.parquet
+# config.py
+def load_config() -> Config            # key, base URL, model, optional prices; missing key → ConfigError naming the variable
 
-# stages/profile.py
-def profile(parquet_path: Path, run_dir: Path) -> Profile    # writes run_dir/profile.json
+# llm.py (the only Qwen caller)
+class LLMError(Exception): ...
+def ask(prompt: str, data: str, reply: type[T], *, check: Callable[[T], None] | None,
+        log_path: Path, client: Client | None = None) -> T
+# Client = OpenAI SDK by default; tests pass a client that replays saved replies
 
-# stages/report.py
-def report(profile: Profile, run_dir: Path, *, issues=(), plan=None, charts=(), claims=()) -> Path   # writes run_dir/report.html
+# stages/rules.py
+def flag(profile: Profile) -> list[Flag]
+# stages/impact.py
+def measure(parquet_path: Path, plan: CleaningPlan) -> list[Impact]   # counts only, changes nothing
 
-# agents/*.py  (stubs, no LLM)
-triage(profile) -> list[Issue]           # []
-planner(issues) -> CleaningPlan          # CleaningPlan(operations=[])
-chart(profile) -> list[ChartSpec]        # []
-insight(profile) -> list[Claim]          # []
+# agents/triage.py, agents/planner.py
+def triage(profile, flags, question, log_path) -> TriageResult        # issues + dismissed
+def planner(profile, triage, question, log_path) -> CleaningPlan
 
 # graph.py
-class PipelineState(TypedDict): run_dir, csv_path, parquet_path, profile, issues, plan, charts, claims
-def build_graph() -> CompiledGraph       # linear, no checkpointer
-def run_pipeline(csv_path: Path, run_dir: Path) -> Path   # returns report path
+ingest → profiler → rules → triage → planner → measure → approve (interrupt) → report
+def run_pipeline(csv_path, run_dir, *, question=None, decide: Callable[[list[Pending]], list[Decision]]) -> Path
 
-# cli.py  ([project.scripts] eda-agent = "eda_agent.cli:main"; __main__.py calls main)
-def main(argv: list[str] | None = None) -> int
+# cli.py
+eda-agent <csv> [--question TEXT] [--yes]
 ```
 
-`schemas.py`: `ColumnProfile` and `Profile` are real. `Issue`, `CleaningPlan`, `ChartSpec`, `Claim` are small typed shells; their fields get filled in M3 and M5.
+Report stage also writes `plan.json` (operations, decisions, notes).
 
 ## Task order
 
 ```
-T1 deps ─► T2 schemas ─► T3 ingest ─► T4 profile ─► T5 report
-                     └──► T6 stub agents
-T3..T6 ─► T7 graph ─► T8 CLI ─► T9 docs + verify step 3 ─► T10 PR
+T1 config ─► T2 schemas ─► T3 llm.py ─► T4 paid schema probe
+T5 profile ─► T6 rules ─► T7 triage ─► T8 planner ─► T9 impact
+T9 ─► T10 graph ─► T11 CLI ─► T12 report ─► T13 saved replies ─► T14 docs ─► T15 PR
 ```
 
-Checkpoints after T5 (all stages work alone) and after T8 (one command works end to end).
+Riskiest first: the LLM call and Qwen's acceptance of our schemas (T3, T4). Checkpoints after T4, T9 and T12.
 
 ## Risks
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| DuckDB 2.0 API differs from what we expect (read_csv options, COPY to Parquet) | Med | Check the DuckDB docs before T3 (`source-driven-development`). |
-| Jinja2 template not found once installed (file outside the package) | Med | Keep the template inside `src/eda_agent/templates/`, load via `PackageLoader`, test it. |
-| Duplicate count differs from samples/README (79) because of how "duplicate" is counted | Low | Define it as `rows - distinct rows`; the end-to-end test checks 79 and 1,205 missing `CustomerID`. |
-| LangGraph state merges lists in a surprising way | Low | Plain TypedDict, no reducers; the graph test checks the final state. |
-| Malformed CSVs are read wrongly without an error: DuckDB's auto-detect can drop leading lines or squash uneven rows into one column | High | Not guarded in M2 (the end-to-end test protects the sample). Add a guard in M6, when strangers upload files; check what `sniff_csv` reports. |
-| The profile does not record that a column holds `inf` or `nan` (min, max and mean skip them), so Triage cannot flag them | Low | Add a count to `ColumnProfile` in M3 if Triage needs it. |
+| Qwen strict mode rejects the generated Pydantic schemas (`$defs`, `title`, Optional fields) | High | Flat-schema test (T2), then one paid probe (T4) before building agents |
+| The LLM ignores the rules (bad order, extra operations) | Med | Code checks + retry with the error (rule 1); after 3 tries a one-line error |
+| A cell value or column name tries to instruct the LLM | Med | Delimit and truncate (rule 8); code checks every reply; the LLM can't run code |
+| Saved replies go stale when a prompt changes | Low | Prompt files are versioned; re-record with `pytest -m live` (paid, your OK) |
+| `/verify` step 3 can't prompt from my shell (no terminal) | Med | Step 3 uses `--yes` (see open question D3) |
 
-## Open questions
+## Open questions (need your OK)
 
-None.
+- **D1. LLM client.** ADR-0002 says LangChain's `ChatOpenAI`. My pick: the plain `openai` SDK, already used by `scripts/check_qwen_json_schema.py`. One less library, and strict `json_schema` is easy to send. ADR-0002 gets updated.
+- **D2. Saved replies.** `architecture.md` says VCR cassettes (whole HTTP recordings). My pick: save only Qwen's reply text, one JSON file per call. Nothing to strip (no key, no workspace URL), easy to read. `architecture.md` gets updated.
+- **D3. `/verify` step 3.** It says "no key, costs nothing", and that stops being true. My pick: step 3 runs the sample with `--yes` on saved replies (free). A real paid run happens only at checkpoint T12 and before the PR, with your OK each time. Changing the verify skill needs your OK.
+- **D4. A 6th test.** `tests/test_schemas.py:40-43` builds `Issue()` with no fields. `Issue` gets required fields, so that line must change. OK?
