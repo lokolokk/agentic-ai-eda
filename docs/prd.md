@@ -84,6 +84,18 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (triage, planne
   - Approval: one destructive fix at a time, y/n/note. `--yes` approves all. A note is recorded only; `n` always skips the fix.
   - Tests: hand-written fake replies for odd cases, recorded Qwen replies for normal runs, `pytest -m live` by hand.
   - The user approved updating 5 existing tests (`test_stub_agents`, `test_graph`, `test_report`, `test_profile`, `test_cli`), expected values only.
+- **Grill decisions (2026-12-10):**
+  - Terms: Flag, Issue, Dismissed issue, Operation, Whitelist, Lossless and Destructive operation (see `GLOSSARY.md`). Issue design: ADR-0013.
+  - Lossless (no approval): `trim_whitespace`, and `parse_type` only when every value converts. All other operations ask.
+  - Issue kinds (8): `missing`, `duplicate`, `whitespace`, `wrong_type`, `spelling_variants`, `outlier`, `impossible_value`, `empty_string`.
+  - Issues are ranked and labelled HIGH / MEDIUM / LOW; code rejects a reply where a lower label sits above a higher one.
+  - The Planner proposes at most one operation per issue, or none with a reason. It also plans one for each dismissed issue, off unless the user restores it at the same prompt.
+  - Each prompt shows the rows or cells affected and their %, counted by code before anything is applied.
+  - `--yes` approves proposed operations only; dismissed issues stay dismissed.
+  - Qwen fails after 3 retries: stop with a one-line error; the run folder keeps the data and profile.
+  - No terminal and no `--yes`: stop at the start, before any LLM call.
+  - Run state is kept in memory during approval; on disk comes with the app (M6).
+  - Each run writes `llm_log.jsonl` (model, prompt version, tokens, cost, retries; never the key).
 - **Out of scope:** applying fixes (M4); answering the question (M5); the LLM re-planning from a note (M6); the app (M6); sample rows for the LLM (later, only if the eval shows they help); resuming a run after quitting; cross-column checks; non-CSV input.
 
 Background research: [research report](research/reports/Agentic%20EDA%20prior%20art%20and%20stack.md). Decisions: [docs/adr/](adr/).
