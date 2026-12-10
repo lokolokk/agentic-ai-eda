@@ -1,6 +1,6 @@
 """Schemas: the profile survives JSON, and the agent outputs start empty."""
 
-from eda_agent.schemas import ChartSpec, Claim, CleaningPlan, ColumnProfile, Issue, Profile
+from eda_agent.schemas import ChartSpec, Claim, CleaningPlan, ColumnProfile, Profile
 
 
 def test_profile_round_trips_through_json() -> None:
@@ -39,5 +39,5 @@ def test_profile_round_trips_through_json() -> None:
 
 def test_agent_outputs_start_empty() -> None:
     assert CleaningPlan().operations == []
-    for shell in (Issue, ChartSpec, Claim):
+    for shell in (ChartSpec, Claim):
         shell()

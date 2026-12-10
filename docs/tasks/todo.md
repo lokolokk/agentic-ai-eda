@@ -13,10 +13,11 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T2: Schemas (S)
 
-- [ ] `Flag`, `Issue` (8 kinds, HIGH/MEDIUM/LOW), `DismissedIssue`, `Operation` (8 ops, flat params, `merge_categories` as `{from, to}` pairs, `drop_rows_where` as column + operator + value), `CleaningPlan`, `Decision`
-- [ ] `is_lossless(operation)`: true only for `trim_whitespace`, and for `parse_type` when told every value converts
-- [ ] A test walks the reply JSON schemas: no `anyOf`, `oneOf`, `uniqueItems`, `patternProperties`, or dict fields
-- Files: `src/eda_agent/schemas.py`, `tests/test_schemas.py`
+- [x] `Flag`, `Issue` (8 kinds, HIGH/MEDIUM/LOW), `DismissedIssue`, `Operation` (8 ops, flat params, `merge_categories` as `{from, to}` pairs, `drop_rows_where` as column + operator + value), `CleaningPlan`, `Decision`
+- [x] `is_lossless(operation)`: true only for `trim_whitespace`, and for `parse_type` when told every value converts
+- [x] A test walks the reply JSON schemas: no `anyOf`, `oneOf`, `uniqueItems`, `patternProperties`, or dict fields
+- Note: `cap_outliers` takes a method (`iqr` or `percentile_1_99`); code computes the limits, not the LLM
+- Files: `src/eda_agent/schemas.py`, `tests/test_schemas.py`, `tests/test_reply_schemas.py`
 
 ### T3: `llm.py` (M)
 
