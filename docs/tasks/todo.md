@@ -30,7 +30,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T4: Paid schema probe (XS, paid: ask first)
 
-- [ ] `scripts/check_m3_schemas.py` sends the Triage and Planner reply schemas to Qwen in strict mode; both are accepted and the replies parse
+- [ ] `scripts/check_m3_schemas.py` calls `ask()` itself (real `qwen_sender`, real `strict_schema()`) for `TriageReply` and `PlannerReply` on small realistic data; both are accepted, the replies parse and a log line is written
+- [ ] On an HTTP 400, print the full original error (key scrubbed) so a rejected keyword is visible
 - Files: `scripts/check_m3_schemas.py`
 
 ### Checkpoint A (after T4)
@@ -58,7 +59,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T7: Triage agent (M)
 
 - [ ] Prompt `prompts/triage_v1.txt`; profile, flags and question delimited and truncated
-- [ ] Checks: unknown column or kind → dropped; labels out of order → retry; a missing flag → added back as an issue
+- [ ] Checks: unknown kind → retry (schema); labels out of order → retry (`check`); after `ask` returns, agent code drops issues with an unknown column and adds back any missing flag
 - [ ] Tests on fake replies; `test_stub_agents` updated (approved)
 - Files: `src/eda_agent/agents/triage.py`, `src/eda_agent/prompts/triage_v1.txt`, `tests/test_triage.py`, `tests/test_stub_agents.py`
 
