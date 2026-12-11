@@ -35,6 +35,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### Checkpoint A (after T4)
 
 - [ ] `/verify` passes; Qwen accepts our schemas; review with you
+- [ ] Confirm with you: `cap_outliers` takes a method and code computes the limits (changed from LLM-typed limits in T2)
 - [ ] Decide with you: constant-column and inf/nan flags have no issue kind or operation (profile facts only, or change the lists)
 
 ## Phase 2: the agents
