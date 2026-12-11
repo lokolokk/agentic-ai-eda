@@ -30,8 +30,9 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T4: Paid schema probe (XS, paid: ask first)
 
-- [ ] `scripts/check_m3_schemas.py` calls `ask()` itself (real `qwen_sender`, real `strict_schema()`) for `TriageReply` and `PlannerReply` on small realistic data; both are accepted, the replies parse and a log line is written
-- [ ] On an HTTP 400, print the full original error (key scrubbed) so a rejected keyword is visible
+- [x] `scripts/check_m3_schemas.py` calls `ask()` itself (real `qwen_sender`, real `strict_schema()`) for `TriageReply` and `PlannerReply` on small realistic data; both are accepted, the replies parse and a log line is written
+- [x] On an HTTP 400, print the full original error (key scrubbed) so a rejected keyword is visible
+- Result (2026-12-11, `qwen4-max`): both schemas accepted first try, no retries; Triage 670 in / 505 out tokens, Planner 745 / 288
 - Files: `scripts/check_m3_schemas.py`
 
 ### Checkpoint A (after T4)
