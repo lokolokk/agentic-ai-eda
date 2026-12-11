@@ -21,10 +21,11 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T3: `llm.py` (M)
 
-- [ ] `ask()` sends strict `json_schema` with thinking off, validates with Pydantic, runs `check`, retries up to 3 times with the error message, then raises `LLMError`
-- [ ] Each call appends one line to `llm_log.jsonl`: model, prompt version, tokens, cost (or null), retries. A test checks the key never appears.
-- [ ] Tests use a fake client: good reply; bad JSON then good (1 retry); failed check ×3 → `LLMError`
-- [ ] The retry message holds only field path + message from `errors()`, not the echoed reply
+- [x] `ask()` sends strict `json_schema` with thinking off, validates with Pydantic, runs `check`, retries up to 3 times with the error message, then raises `LLMError`
+- [x] Each call appends one line to `llm_log.jsonl`: model, prompt version, tokens, cost (or null), retries. A test checks the key never appears.
+- [x] Tests use a fake client: good reply; bad JSON then good (1 retry); failed check ×3 → `LLMError`
+- [x] The retry message holds only field path + message from `errors()`, not the echoed reply
+- [x] Only bad answers retry; a bug in a check or a network error does not. Client timeout 120 s. Auth errors never show the key.
 - Files: `src/eda_agent/llm.py`, `tests/test_llm.py`
 
 ### T4: Paid schema probe (XS, paid: ask first)
@@ -36,6 +37,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 - [ ] `/verify` passes; Qwen accepts our schemas; review with you
 - [ ] Confirm with you: `cap_outliers` takes a method and code computes the limits (changed from LLM-typed limits in T2)
+- [ ] Decide with you: the Qwen `temperature` (not set yet; matters for repeatable runs and the eval)
 - [ ] Decide with you: constant-column and inf/nan flags have no issue kind or operation (profile facts only, or change the lists)
 
 ## Phase 2: the agents
@@ -84,6 +86,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 - [ ] New nodes `rules`, `triage`, `planner`, `measure`, `approve`; `approve` only calls `interrupt()` with all pending operations
 - [ ] `InMemorySaver` with the schemas allow-list; no msgpack warning; `thread_id` per run
+- [ ] `Config` and the sender are never in graph state (the checkpointer would store the key); nodes get them by closure
 - [ ] `test_graph` updated (approved): step order, checkpointer, state keys, files
 - Files: `src/eda_agent/graph.py`, `tests/test_graph.py`
 
