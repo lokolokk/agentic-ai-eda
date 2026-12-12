@@ -1,6 +1,7 @@
 """Rules: flag the obvious problems from the profile. Plain code, no LLM.
 
-Flags are the floor of triage (ADR-0013): the LLM may dismiss one with a reason, never lose it.
+Flags are the floor for the Inspector (ADR-0013): the LLM may dismiss one with a reason,
+never lose it.
 Constant columns and inf/nan are profile facts only, not flags (decided at checkpoint A).
 """
 

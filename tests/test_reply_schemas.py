@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from eda_agent.schemas import Operation, PlannerReply, TriageReply, is_lossless, strict_schema
+from eda_agent.schemas import InspectorReply, Operation, PlannerReply, is_lossless, strict_schema
 
 ALLOWED_KEYWORDS = {
     "type",
@@ -24,7 +24,7 @@ def walk(node: dict, path: str = "$"):
         yield from walk(node["items"], f"{path}[]")
 
 
-@pytest.mark.parametrize("reply", [TriageReply, PlannerReply])
+@pytest.mark.parametrize("reply", [InspectorReply, PlannerReply])
 def test_reply_schema_uses_only_keywords_qwen_strict_mode_accepts(reply: type) -> None:
     for path, node in walk(strict_schema(reply)):
         assert set(node) <= ALLOWED_KEYWORDS, f"{path}: {set(node) - ALLOWED_KEYWORDS}"
@@ -33,7 +33,7 @@ def test_reply_schema_uses_only_keywords_qwen_strict_mode_accepts(reply: type) -
             assert sorted(node["required"]) == sorted(node["properties"]), path
 
 
-@pytest.mark.parametrize("reply", [TriageReply, PlannerReply])
+@pytest.mark.parametrize("reply", [InspectorReply, PlannerReply])
 def test_reply_models_refuse_extra_keys(reply: type) -> None:
     with pytest.raises(ValidationError):
         reply.model_validate({**_empty(reply), "surprise": 1})

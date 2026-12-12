@@ -13,7 +13,7 @@ from eda_agent.config import Config
 from eda_agent.llm import Answer, LLMError, Prompt, ask, qwen_sender
 
 KEY = "sk-test-not-real-1234"
-PROMPT = Prompt(name="triage_v1", text="You rank data issues.")
+PROMPT = Prompt(name="inspector_v1", text="You rank data issues.")
 
 
 class Pick(BaseModel):
@@ -64,7 +64,7 @@ def test_a_good_reply_is_parsed_and_logged(tmp_path: Path) -> None:
     ]
     assert log_lines(log) == [
         {
-            "prompt": "triage_v1",
+            "prompt": "inspector_v1",
             "model": "qwen-test",
             "temperature": 0,
             "input_tokens": 100,
@@ -121,7 +121,7 @@ def test_three_bad_replies_raise_and_still_log(tmp_path: Path) -> None:
     log = tmp_path / "log"
     send = FakeSend("nope", "nope", "nope")
 
-    with pytest.raises(LLMError, match=r"no valid answer after 3 tries \(triage\)"):
+    with pytest.raises(LLMError, match=r"no valid answer after 3 tries \(inspector\)"):
         ask(PROMPT, "data", Pick, config=config(), log_path=log, send=send)
 
     assert len(send.calls) == 3

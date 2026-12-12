@@ -8,8 +8,8 @@ from langgraph.graph.state import CompiledStateGraph
 
 from eda_agent.agents.chart import chart
 from eda_agent.agents.insight import insight
+from eda_agent.agents.inspector import inspector
 from eda_agent.agents.planner import planner
-from eda_agent.agents.triage import triage
 from eda_agent.schemas import ChartSpec, Claim, CleaningPlan, Issue, Profile
 from eda_agent.stages.ingest import ingest
 from eda_agent.stages.profile import profile
@@ -35,7 +35,7 @@ def build_graph() -> CompiledStateGraph:
     steps = {
         "ingest": lambda s: {"parquet_path": ingest(s["csv_path"], s["run_dir"])},
         "profiler": lambda s: {"profile": profile(s["parquet_path"], s["run_dir"])},
-        "triage": lambda s: {"issues": triage(s["profile"])},
+        "inspector": lambda s: {"issues": inspector(s["profile"])},
         "planner": lambda s: {"plan": planner(s["issues"])},
         "chart": lambda s: {"charts": chart(s["profile"])},
         "insight": lambda s: {"claims": insight(s["profile"])},

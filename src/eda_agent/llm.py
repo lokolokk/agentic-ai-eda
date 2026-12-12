@@ -27,7 +27,7 @@ class LLMError(Exception):
 
 @dataclass(frozen=True)
 class Prompt:
-    name: str  # file stem with its version, e.g. "triage_v1"
+    name: str  # file stem with its version, e.g. "inspector_v1"
     text: str
 
     @property

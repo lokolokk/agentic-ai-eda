@@ -30,9 +30,9 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T4: Paid schema probe (XS, paid: ask first)
 
-- [x] `scripts/check_m3_schemas.py` calls `ask()` itself (real `qwen_sender`, real `strict_schema()`) for `TriageReply` and `PlannerReply` on small realistic data; both are accepted, the replies parse and a log line is written
+- [x] `scripts/check_m3_schemas.py` calls `ask()` itself (real `qwen_sender`, real `strict_schema()`) for `InspectorReply` and `PlannerReply` on small realistic data; both are accepted, the replies parse and a log line is written
 - [x] On an HTTP 400, print the full original error (key scrubbed) so a rejected keyword is visible
-- Result (2026-12-11, `qwen4-max`): both schemas accepted first try, no retries; Triage 670 in / 505 out tokens, Planner 745 / 288
+- Result (2026-12-11, `qwen4-max`): both schemas accepted first try, no retries; Inspector 670 in / 505 out tokens, Planner 745 / 288
 - Files: `scripts/check_m3_schemas.py`
 
 ### Checkpoint A (after T4)
@@ -59,12 +59,12 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [x] On the sample: duplicates 79, `CustomerID` missing 1,205, `Quantity` negatives
 - Files: `src/eda_agent/stages/rules.py`, `tests/test_rules.py`
 
-### T7: Triage agent (M)
+### T7: Inspector agent (M)
 
-- [ ] Prompt `prompts/triage_v1.txt`; profile, flags and question delimited and truncated
+- [ ] Prompt `prompts/inspector_v1.txt`; profile, flags and question delimited and truncated
 - [ ] Checks: unknown kind → retry (schema); labels out of order → retry (`check`); after `ask` returns, agent code drops issues with an unknown column and adds back any missing flag
 - [ ] Tests on fake replies; `test_stub_agents` updated (approved)
-- Files: `src/eda_agent/agents/triage.py`, `src/eda_agent/prompts/triage_v1.txt`, `tests/test_triage.py`, `tests/test_stub_agents.py`
+- Files: `src/eda_agent/agents/inspector.py`, `src/eda_agent/prompts/inspector_v1.txt`, `tests/test_inspector.py`, `tests/test_stub_agents.py`
 
 ### T8: Planner agent (M)
 
@@ -89,7 +89,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T10: Graph and approve node (M)
 
-- [ ] New nodes `rules`, `triage`, `planner`, `measure`, `approve`; `approve` only calls `interrupt()` with all pending operations
+- [ ] New nodes `rules`, `inspector`, `planner`, `measure`, `approve`; `approve` only calls `interrupt()` with all pending operations
 - [ ] `InMemorySaver` with the schemas allow-list; no msgpack warning; `thread_id` per run
 - [ ] `Config` and the sender are never in graph state (the checkpointer would store the key); nodes get them by closure
 - [ ] `test_graph` updated (approved): step order, checkpointer, state keys, files

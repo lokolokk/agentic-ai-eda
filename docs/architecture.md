@@ -17,7 +17,7 @@ The rest of this document describes the finished design.
 ```mermaid
 flowchart TD
     A[Ingest] --> B[Profile]
-    B --> C[Triage agent]
+    B --> C[Inspector agent]
     C --> D[Planner agent]
     D --> E{{Approve: human}}
     E --> F[Clean]
@@ -31,7 +31,7 @@ flowchart TD
 |---|---|---|---|
 | Ingest | stage | `stages/ingest.py` | uploaded file → Parquet + column types (encoding, delimiter and types detected) |
 | Profile | stage | `stages/profile.py` | Parquet → `Profile` (fg-data-profiling + DuckDB stats) |
-| Triage | agent | `agents/triage.py` | `Profile` + rule-based flags → ranked, explained `Issue` list |
+| Inspector | agent | `agents/inspector.py` | `Profile` + rule-based flags → ranked, explained `Issue` list |
 | Plan | agent | `agents/planner.py` | issues → `CleaningPlan` of whitelisted operations (validated JSON) |
 | Approve | graph node | `graph.py` | plan → user decision per operation (`interrupt()`) |
 | Clean | stage | `stages/clean.py` | Parquet + approved operations → cleaned Parquet |
@@ -52,7 +52,7 @@ src/eda_agent/
 ├── llm.py          # the ONLY place that calls Qwen; validate + retry; logs model, prompt version, tokens, cost
 ├── schemas.py      # Pydantic: Profile, Issue, CleaningPlan, ChartSpec, Claim
 ├── prompts/        # prompt text files, versioned
-├── agents/         # triage, planner, chart, insight (LLM)
+├── agents/         # inspector, planner, chart, insight (LLM)
 ├── stages/         # ingest, profile, clean, verify, report (plain code)
 ├── templates/      # report HTML template
 ├── cli.py          # the eda-agent command (__main__.py runs it too)

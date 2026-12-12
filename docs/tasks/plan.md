@@ -46,12 +46,12 @@ def flag(profile: Profile) -> list[Flag]
 # stages/impact.py
 def measure(parquet_path: Path, plan: CleaningPlan) -> list[Impact]   # counts only, changes nothing
 
-# agents/triage.py, agents/planner.py
-def triage(profile, flags, question, log_path) -> TriageResult        # issues + dismissed
-def planner(profile, triage, question, log_path) -> CleaningPlan
+# agents/inspector.py, agents/planner.py
+def inspector(profile, flags, question, log_path) -> InspectorResult        # issues + dismissed
+def planner(profile, inspector, question, log_path) -> CleaningPlan
 
 # graph.py
-ingest → profiler → rules → triage → planner → measure → approve (interrupt) → report
+ingest → profiler → rules → inspector → planner → measure → approve (interrupt) → report
 def run_pipeline(csv_path, run_dir, *, question=None, decide: Callable[[list[Pending]], list[Decision]]) -> Path
 
 # cli.py
@@ -64,7 +64,7 @@ Report stage also writes `plan.json` (operations, decisions, notes).
 
 ```
 T1 config ─► T2 schemas ─► T3 llm.py ─► T4 paid schema probe
-T5 profile ─► T6 rules ─► T7 triage ─► T8 planner ─► T9 impact
+T5 profile ─► T6 rules ─► T7 inspector ─► T8 planner ─► T9 impact
 T9 ─► T10 graph ─► T11 CLI ─► T12 report ─► T13 saved replies ─► T14 docs ─► T15 PR
 ```
 

@@ -1,1 +1,1 @@
-"""LLM agents: Triage, Planner, Chart, Insight. Each decides; code computes."""
+"""LLM agents: Inspector, Planner, Chart, Insight. Each decides; code computes."""

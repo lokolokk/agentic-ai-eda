@@ -23,7 +23,7 @@ A step done by plain code, with no LLM (ingest, profile, clean, verify, report).
 _Avoid_: Tool, function
 
 **Agent**:
-A step where the LLM decides (triage, planner, chart, insight).
+A step where the LLM decides (inspector, planner, chart, insight).
 _Avoid_: Bot, assistant
 
 **Stub agent**:
@@ -43,7 +43,7 @@ A possible data-quality problem found by a code rule, before the LLM sees it.
 _Avoid_: Alert, warning
 
 **Issue**:
-A data-quality problem that Triage passes on: a kept flag or one the LLM added.
+A data-quality problem that the Inspector passes on: a kept flag or one the LLM added.
 _Avoid_: Problem, error, finding
 
 **Dismissed issue**:

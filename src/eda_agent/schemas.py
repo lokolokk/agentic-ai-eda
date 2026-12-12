@@ -83,7 +83,7 @@ class Reply(BaseModel):
 
 
 class Flag(BaseModel):
-    """Found by a code rule. Its id lets Triage keep or dismiss it."""
+    """Found by a code rule. Its id lets the Inspector keep or dismiss it."""
 
     id: str
     kind: IssueKind
@@ -109,7 +109,7 @@ class DismissedIssue(Reply):
     reason: str = Field(description="one line: why this flag is a false alarm")
 
 
-class TriageReply(Reply):
+class InspectorReply(Reply):
     column_meanings: list[ColumnMeaning]
     issues: list[Issue] = Field(description="most important first; HIGH before MEDIUM before LOW")
     dismissed: list[DismissedIssue]

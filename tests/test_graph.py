@@ -28,7 +28,7 @@ def test_steps_run_in_order(tmp_path: Path) -> None:
     assert [name for update in updates for name in update] == [
         "ingest",
         "profiler",
-        "triage",
+        "inspector",
         "planner",
         "chart",
         "insight",

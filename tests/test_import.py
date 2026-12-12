@@ -7,7 +7,7 @@ import pytest
 
 MODULES = [
     "eda_agent",
-    "eda_agent.agents.triage",
+    "eda_agent.agents.inspector",
     "eda_agent.agents.planner",
     "eda_agent.agents.chart",
     "eda_agent.agents.insight",
