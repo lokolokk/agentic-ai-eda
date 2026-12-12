@@ -32,7 +32,7 @@ class ColumnProfile(BaseModel):
     zeros: int | None = None
     non_finite: int | None = None  # floats only
     std: float | None = None
-    # Text. `padded` has leading or trailing whitespace; `blanks` is empty or whitespace only.
+    # Text. `padded` has content plus leading or trailing whitespace; `blanks` is whitespace only.
     padded: int | None = None
     blanks: int | None = None
     min_length: int | None = None

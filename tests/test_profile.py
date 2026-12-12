@@ -168,7 +168,8 @@ def test_text_checks_count_padding_and_blanks(tmp_path: Path) -> None:
     # text ("   ") is left for the blank count.
     [a, _] = profile_of(tmp_path, 'a,b\nx,1\n"  y ",2\n"   ",3\nx,4\n,5\n"",6\n').columns
 
-    assert (a.nulls, a.padded, a.blanks) == (2, 2, 1)
+    # A blank cell is counted as blank only, not also as padded.
+    assert (a.nulls, a.padded, a.blanks) == (2, 1, 1)
     assert (a.min_length, a.max_length) == (1, 4)
     assert a.top_values == counts(("x", 2), ("   ", 1), ("  y ", 1))
     assert a.shapes == counts(("A", 2), ("   ", 1), ("  A ", 1))
@@ -210,7 +211,7 @@ def test_shapes_are_left_out_of_long_text(tmp_path: Path) -> None:
 def test_number_checks_count_signs_and_non_finite(tmp_path: Path) -> None:
     [a] = profile_of(tmp_path, "a\n1.5\ninf\n-inf\nnan\n0\n-2\n").columns
 
-    # Counts cover finite values only: -inf is not a negative, and 1.5 and -2 and 0 are.
+    # Counts cover finite values only: -inf is not a negative, so only -2 is.
     assert (a.negatives, a.zeros, a.non_finite) == (1, 1, 3)
     assert a.std == 1.7559
 
@@ -227,3 +228,15 @@ def test_sample_counts_match_what_a_second_tool_finds(tmp_path: Path) -> None:
     assert len(by_name["Country"].top_values) == 7
     assert ValueCount(value="EIRE", count=24) in by_name["Country"].top_values
     assert by_name["CustomerID"].all_unique is False
+
+
+def test_accented_letters_have_the_same_shape_as_plain_ones(tmp_path: Path) -> None:
+    [c] = profile_of(tmp_path, "c\nCafé\nCafe\n").columns
+
+    assert c.shapes == counts(("AAAA", 2))
+
+
+def test_a_text_column_of_distinct_values_with_one_null_lists_none(tmp_path: Path) -> None:
+    [c] = profile_of(tmp_path, "c,d\nu1,1\nu2,2\n,3\n").columns[:1]
+
+    assert (c.all_unique, c.top_values) == (False, [])

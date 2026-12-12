@@ -41,8 +41,8 @@ def _column(con: duckdb.DuckDBPyConnection, name: str, dtype: str, rows: int) ->
         low, high = _row(con, f"SELECT min({col})::VARCHAR, max({col})::VARCHAR FROM data")
         extra = {"min": low, "max": high}
     elif dtype == "VARCHAR":
-        all_unique = nulls == 0 and distinct == rows
-        extra = _text_stats(con, col, skip_values=all_unique)
+        # Every value appears once: listing five of them says nothing and exposes raw values.
+        extra = _text_stats(con, col, skip_values=distinct == present)
     return ColumnProfile(
         name=name,
         dtype=dtype,
@@ -90,11 +90,13 @@ def _number_stats(con: duckdb.DuckDBPyConnection, col: str, dtype: str) -> dict:
 def _text_stats(con: duckdb.DuckDBPyConnection, col: str, *, skip_values: bool) -> dict:
     padded, blanks, shortest, longest = _row(
         con,
-        f"""SELECT count(*) FILTER (WHERE regexp_matches({col}, '^\\s|\\s$')),
+        f"""SELECT count(*) FILTER (WHERE regexp_matches({col}, '^\\s+\\S|\\S\\s+$')),
                    count(*) FILTER (WHERE regexp_matches({col}, '^\\s*$')),
                    min(length({col})), max(length({col})) FROM data""",
     )
-    shape = f"regexp_replace(regexp_replace({col}, '[A-Za-z]', 'A', 'g'), '[0-9]', '9', 'g')"
+    # \p{L} and \p{N} are any letter and any digit, so accented letters match too.
+    letter, digit = r"\p{L}", r"\p{N}"
+    shape = f"regexp_replace(regexp_replace({col}, '{letter}', 'A', 'g'), '{digit}', '9', 'g')"
     return {
         "padded": padded,
         "blanks": blanks,
