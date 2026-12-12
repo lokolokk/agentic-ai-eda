@@ -70,6 +70,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T8: Planner agent (M)
 
 - [ ] Prompt `prompts/planner_v1.txt`; at most one operation per issue, or none with a reason; one (off) for each dismissed issue
+- [ ] Clean every Inspector sentence (explanations, reasons, meanings) with `summary.clean()` before it goes into the Planner prompt, and match columns through `summary.shown_names` as the Inspector does
 - [ ] Checks → retry: each issue and dismissed flag appears once across operations + skipped; column missing or wrong type for the operation; `value` casts to the column type; `merge_categories` old values exist in the column's top values
 - [ ] Lossless or destructive is set by code, never by the LLM
 - Files: `src/eda_agent/agents/planner.py`, `src/eda_agent/prompts/planner_v1.txt`, `tests/test_planner.py`

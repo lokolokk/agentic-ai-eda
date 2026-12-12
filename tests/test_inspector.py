@@ -7,6 +7,7 @@ import pytest
 from fakes import FakeSend, config
 
 from eda_agent.agents.inspector import inspect_profile
+from eda_agent.agents.summary import shown_names
 from eda_agent.llm import LLMError, load_prompt
 from eda_agent.schemas import ColumnProfile, Flag, Profile, ValueCount
 
@@ -252,3 +253,78 @@ def test_text_from_the_file_cannot_close_the_data_block(tmp_path: Path) -> None:
     assert content.count("</data>") == 1
     assert content.count("<question>") == 1 and content.count("</question>") == 1
     assert "zzzz" in content and "z" * 80 not in content
+
+
+def test_an_added_issue_that_repeats_a_flag_is_retried(tmp_path: Path) -> None:
+    repeats = reply(
+        [
+            issue("F1", "duplicate", "", "HIGH"),
+            issue("", "missing", "CustomerID", "MEDIUM"),
+        ],
+        [{"flag_id": "F3", "reason": "r"}],
+    )
+    send = FakeSend(repeats, GOOD)
+
+    run(send, tmp_path)
+
+    message = send.calls[1][-1]["content"]
+    assert "F2" in message and "already cover" in message
+
+
+def test_a_flag_kept_twice_or_dismissed_twice_is_retried(tmp_path: Path) -> None:
+    twice = reply(
+        [issue("F1", "duplicate", "", "HIGH"), issue("F1", "duplicate", "", "HIGH")],
+        [{"flag_id": "F2", "reason": "r"}, {"flag_id": "F2", "reason": "r"}],
+    )
+    send = FakeSend(twice, GOOD)
+
+    run(send, tmp_path)
+
+    assert "twice" in send.calls[1][-1]["content"]
+
+
+ODD = Profile(
+    rows=10,
+    duplicate_rows=0,
+    columns=[
+        ColumnProfile(name="a" * 70, dtype="VARCHAR", nulls=0, null_pct=0.0, distinct=3),
+        ColumnProfile(name="price<100", dtype="DOUBLE", nulls=0, null_pct=0.0, distinct=3),
+    ],
+)
+
+
+def test_columns_are_matched_by_the_names_qwen_was_shown(tmp_path: Path) -> None:
+    shown_long, shown_price = "a" * 59 + "…", "price‹100"
+    answer = json.dumps(
+        {
+            "column_meanings": [{"column": shown_price, "meaning": "a price"}],
+            "issues": [
+                issue("", "outlier", shown_price, "HIGH"),
+                issue("", "whitespace", shown_long, "LOW"),
+            ],
+            "dismissed": [],
+        }
+    )
+    send = FakeSend(answer)
+
+    result = inspect_profile(ODD, [], None, config=config(), log_path=tmp_path / "log", send=send)
+
+    assert f"<col>{shown_price}</col>" in send.calls[0][1]["content"]
+    assert [(i.kind, i.column) for i in result.issues] == [
+        ("outlier", "price<100"),
+        ("whitespace", "a" * 70),
+    ]
+    assert [(m.column, m.meaning) for m in result.column_meanings] == [("price<100", "a price")]
+
+
+def test_two_columns_that_look_the_same_get_different_shown_names() -> None:
+    twins = Profile(
+        rows=1,
+        duplicate_rows=0,
+        columns=[
+            ColumnProfile(name="x<", dtype="VARCHAR", nulls=0, null_pct=0.0, distinct=1),
+            ColumnProfile(name="x‹", dtype="VARCHAR", nulls=0, null_pct=0.0, distinct=1),
+        ],
+    )
+
+    assert shown_names(twins) == {"x<": "x‹", "x‹": "x‹#2"}

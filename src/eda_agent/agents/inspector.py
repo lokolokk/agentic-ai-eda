@@ -6,7 +6,7 @@ column is dropped, and a flag Qwen forgot is added back, so a real problem never
 
 from pathlib import Path
 
-from eda_agent.agents.summary import describe
+from eda_agent.agents.summary import describe, shown_names
 from eda_agent.config import Config
 from eda_agent.llm import Sender, ask, load_prompt
 from eda_agent.schemas import (
@@ -31,22 +31,29 @@ def inspect_profile(
     log_path: Path,
     send: Sender | None = None,
 ) -> InspectorResult:
+    raw = {shown: name for name, shown in shown_names(profile).items()}
     reply = ask(
         load_prompt("inspector_v1"),
         describe(profile, flags, question),
         InspectorReply,
         config=config,
         log_path=log_path,
-        check=lambda r: _check(r, {f.id for f in flags}),
+        check=lambda r: _check(r, flags, raw),
         send=send,
     )
-    return _tidy(reply, profile, flags)
+    return _tidy(reply, flags, raw)
 
 
-def _check(reply: InspectorReply, flag_ids: set[str]) -> None:
+def _check(reply: InspectorReply, flags: list[Flag], raw: dict[str, str]) -> None:
     """Rules a reply must follow. A broken one is retried with this message."""
+    flag_ids = {f.id for f in flags}
     kept = [i.flag_id for i in reply.issues if i.flag_id]
     dismissed = [d.flag_id for d in reply.dismissed]
+    twice = sorted(
+        {i for i in kept if kept.count(i) > 1} | {i for i in dismissed if dismissed.count(i) > 1}
+    )
+    if twice:
+        raise ValueError(f"{', '.join(twice)} appears twice; list each flag once")
     unknown = sorted({*kept, *dismissed} - flag_ids)
     if unknown:
         raise ValueError(
@@ -56,6 +63,14 @@ def _check(reply: InspectorReply, flag_ids: set[str]) -> None:
     both = sorted(set(kept) & set(dismissed))
     if both:
         raise ValueError(f"{', '.join(both)} is in both issues and dismissed; pick one")
+    for added in (i for i in reply.issues if not i.flag_id):
+        column = raw.get(added.column, added.column)
+        covered = [f.id for f in flags if f.kind == added.kind and f.column == column]
+        if covered:
+            raise ValueError(
+                f"flags {', '.join(covered)} already cover {added.kind} on "
+                f"{added.column or 'the table'}; keep the flag (set its flag_id), do not add it"
+            )
     ranks = [SEVERITY_ORDER[i.severity] for i in reply.issues]
     for number, (before, after) in enumerate(zip(ranks, ranks[1:], strict=False), start=1):
         if after < before:
@@ -66,16 +81,20 @@ def _check(reply: InspectorReply, flag_ids: set[str]) -> None:
             )
 
 
-def _tidy(reply: InspectorReply, profile: Profile, flags: list[Flag]) -> InspectorResult:
-    """Code has the last word: rule data wins, invented columns go, forgotten flags return."""
+def _tidy(reply: InspectorReply, flags: list[Flag], raw: dict[str, str]) -> InspectorResult:
+    """Code has the last word: rule data wins, invented columns go, forgotten flags return.
+
+    `raw` maps the column names Qwen was shown back to the real ones.
+    """
     by_id = {f.id: f for f in flags}
-    names = {c.name for c in profile.columns}
     issues: list[Issue] = []
     for issue in reply.issues:
         if issue.flag_id:
             flag = by_id[issue.flag_id]
             issues.append(issue.model_copy(update={"kind": flag.kind, "column": flag.column}))
-        elif issue.column in names or (issue.column == "" and issue.kind == "duplicate"):
+        elif issue.column in raw:
+            issues.append(issue.model_copy(update={"column": raw[issue.column]}))
+        elif issue.column == "" and issue.kind == "duplicate":
             issues.append(issue)
     handled = {i.flag_id for i in issues} | {d.flag_id for d in reply.dismissed}
     for flag in flags:
@@ -91,7 +110,11 @@ def _tidy(reply: InspectorReply, profile: Profile, flags: list[Flag]) -> Inspect
             )
     ranked = [RankedIssue(id=f"I{n}", **i.model_dump()) for n, i in enumerate(issues, start=1)]
     dismissed: list[DismissedIssue] = list(reply.dismissed)
-    meanings = [m for m in reply.column_meanings if m.column in names]
+    meanings = [
+        m.model_copy(update={"column": raw[m.column]})
+        for m in reply.column_meanings
+        if m.column in raw
+    ]
     return InspectorResult(issues=ranked, dismissed=dismissed, column_meanings=meanings)
 
 

@@ -8,6 +8,7 @@ Do this:
 1. column_meanings: for each column, say in a few words what it holds, for example "customer id" or "unit price in GBP".
 2. issues: the problems worth the user's attention, most important first, each labelled HIGH, MEDIUM or LOW. Every HIGH comes before every MEDIUM, and every MEDIUM before every LOW.
    - To keep a flag, set flag_id to its id (F1, ...). Its kind and column stay as the rule set them.
+   - Do not add a problem a flag already covers. Keep the flag instead.
    - You may add a problem the flags missed. Then set flag_id to "", name the column, and pick a kind. Use column "" only for a whole-table problem (kind duplicate).
    - Rank by how much the problem would distort the user's question. With no question, rank by how much it would distort any analysis.
 3. dismissed: flags that are false alarms, each with a one-line reason, for example negative quantities that are really returns. Every flag must appear exactly once: in issues or in dismissed.

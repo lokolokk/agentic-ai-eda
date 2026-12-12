@@ -18,26 +18,38 @@ def clean(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
-def describe(
-    profile: Profile, flags: list[Flag], question: str | None = None, extra: str = ""
-) -> str:
+def shown_names(profile: Profile) -> dict[str, str]:
+    """Raw column name -> the name Qwen is shown. Shown names are unique, so they map back."""
+    shown: dict[str, str] = {}
+    used: set[str] = set()
+    for column in profile.columns:
+        base = candidate = clean(column.name, NAME_MAX)
+        number = 2
+        while candidate in used:
+            candidate = f"{base}#{number}"
+            number += 1
+        used.add(candidate)
+        shown[column.name] = candidate
+    return shown
+
+
+def describe(profile: Profile, flags: list[Flag], question: str | None = None) -> str:
     """The `<data>` block: table facts, column facts, flags, and the question if there is one."""
+    names = shown_names(profile)
     lines = [f"table: {profile.rows:,} rows, {profile.duplicate_rows:,} duplicate rows"]
-    lines += [_column(c) for c in profile.columns]
+    lines += [_column(c, names[c.name]) for c in profile.columns]
     if flags:
         lines.append("flags:")
-        lines += [_flag(f) for f in flags]
-    if extra:
-        lines.append(extra)
+        lines += [_flag(f, names) for f in flags]
     block = "<data>\n" + "\n".join(lines) + "\n</data>"
     if question:
         block += f"\n<question>{clean(question, QUESTION_MAX)}</question>"
     return block
 
 
-def _column(c: ColumnProfile) -> str:
+def _column(c: ColumnProfile, shown: str) -> str:
     parts = [
-        f"<col>{clean(c.name, NAME_MAX)}</col> {c.dtype}",
+        f"<col>{shown}</col> {c.dtype}",
         f"nulls {c.nulls} ({c.null_pct}%)",
         f"distinct {c.distinct}",
     ]
@@ -71,6 +83,6 @@ def _counts(items: list[ValueCount]) -> str:
     return ", ".join(f"<v>{clean(i.value, VALUE_MAX)}</v>×{i.count:,}" for i in items)
 
 
-def _flag(f: Flag) -> str:
-    where = f"<col>{clean(f.column, NAME_MAX)}</col>" if f.column else "(whole table)"
+def _flag(f: Flag, names: dict[str, str]) -> str:
+    where = f"<col>{names[f.column]}</col>" if f.column else "(whole table)"
     return f"{f.id} {f.kind} {where}: {f.detail}"
