@@ -5,10 +5,18 @@ columns and types, and a failed check is retried with the error (ADR-0003). Code
 decides later which operations need approval.
 """
 
+import math
 import re
 from pathlib import Path
 
-from eda_agent.agents.summary import NOTE_MAX, clean, describe, shown_names, shown_values
+from eda_agent.agents.summary import (
+    NOTE_MAX,
+    all_shown_values,
+    clean,
+    describe,
+    shown_names,
+    shown_values,
+)
 from eda_agent.config import Config
 from eda_agent.llm import Sender, ask, load_prompt
 from eda_agent.schemas import (
@@ -23,6 +31,8 @@ from eda_agent.schemas import (
     Profile,
 )
 from eda_agent.stages.profile import NUMBER_TYPES
+
+DECIMAL_TYPES = {"FLOAT", "DOUBLE"}
 
 ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 ORDERING = ("<", "<=", ">", ">=")
@@ -40,14 +50,16 @@ def plan_operations(
 ) -> CleaningPlan:
     names = shown_names(profile)
     raw = {shown: name for name, shown in names.items()}
-    ids = [i.id for i in inspected.issues] + [d.flag_id for d in inspected.dismissed]
+    by_id = {f.id: f for f in flags}
+    expected = {i.id: i.column for i in inspected.issues}
+    expected |= {d.flag_id: by_id[d.flag_id].column for d in inspected.dismissed}
     reply = ask(
         load_prompt("planner_v1"),
         describe(profile, [], question, notes=_notes(inspected, flags, names)),
         PlannerReply,
         config=config,
         log_path=log_path,
-        check=lambda r: _check(r, ids, profile, raw),
+        check=lambda r: _check(r, expected, profile, raw),
         send=send,
     )
     return _tidy(reply, profile, raw)
@@ -84,7 +96,10 @@ def _what(issue: Issue, names: dict[str, str]) -> str:
     return f"{issue.kind} {where}"
 
 
-def _check(reply: PlannerReply, ids: list[str], profile: Profile, raw: dict[str, str]) -> None:
+def _check(
+    reply: PlannerReply, expected: dict[str, str], profile: Profile, raw: dict[str, str]
+) -> None:
+    ids = list(expected)
     problems: list[str] = []
     given = [o.issue_id for o in reply.operations] + [s.issue_id for s in reply.skipped]
     for unknown in sorted(set(given) - set(ids)):
@@ -97,25 +112,35 @@ def _check(reply: PlannerReply, ids: list[str], profile: Profile, raw: dict[str,
             problems.append(f"{issue_id} appears {times} times: one operation or skip per id")
     columns = {c.name: c for c in profile.columns}
     for operation in reply.operations:
-        problems += _operation_problems(operation, columns, raw)
+        problems += _operation_problems(operation, columns, raw, expected)
     if problems:
         raise ValueError("\n".join(f"- {p}" for p in problems))
 
 
 def _operation_problems(
-    op: Operation, columns: dict[str, ColumnProfile], raw: dict[str, str]
+    op: Operation,
+    columns: dict[str, ColumnProfile],
+    raw: dict[str, str],
+    expected: dict[str, str],
 ) -> list[str]:
-    if not op.column:
-        return []
-    name = raw.get(op.column)
+    name = raw.get(op.column) if op.column else ""
     if name is None:
         return [f"{op.issue_id}: column {op.column} does not exist"]
+    found: list[str] = []
+    want = expected.get(op.issue_id)
+    if want is not None and want != name:
+        shown = {v: k for k, v in raw.items()}.get(want, want)
+        found.append(
+            f"{op.issue_id} {op.op} must act on {shown or 'the whole table'}, "
+            f"not {op.column or 'the whole table'}"
+        )
+    if not op.column:
+        return found
     column = columns[name]
     number = column.dtype in NUMBER_TYPES
     text = column.dtype == "VARCHAR"
     when = column.dtype == "DATE" or column.dtype.startswith("TIMESTAMP")
     start = f"{op.issue_id} {op.op} on {op.column}"
-    found: list[str] = []
     if op.op in ("trim_whitespace", "blank_to_missing", "merge_categories") and not text:
         found.append(f"{start} needs a text column")
     if op.op == "cap_outliers" and not number:
@@ -123,35 +148,58 @@ def _operation_problems(
     if op.op == "fill_missing":
         if op.method in ("median", "mean") and not number:
             found.append(f"{op.issue_id} fill_missing with {op.method} needs a number column")
-        if op.method == "fixed" and number and not _is_number(op.value):
-            found.append(f"{op.issue_id} value {op.value} is not a number")
+        if op.method == "fixed":
+            found += _value_problems(op, column)
     if op.op == "drop_rows_where":
         if op.operator in ORDERING and not (number or when):
             found.append(
                 f"{op.issue_id} drop_rows_where with {op.operator} needs a number or date column"
             )
-        elif op.operator not in ("is_missing", "") and number and not _is_number(op.value):
-            found.append(f"{op.issue_id} value {op.value} is not a number")
-        elif op.operator not in ("is_missing", "") and when and not ISO_DATE.match(op.value):
-            found.append(f"{op.issue_id} value {op.value} is not a date like 2010-12-01")
+        elif op.operator not in ("is_missing", ""):
+            found += _value_problems(op, column, whole=False)
+            if when and not ISO_DATE.match(op.value):
+                found.append(f"{op.issue_id} value {op.value} is not a date like 2010-12-01")
     if op.op == "parse_type" and not text and op.target_type != "text":
         found.append(f"{start} to {op.target_type}: only text columns can be converted")
     if op.op == "merge_categories":
-        known = shown_values(column)
-        found += [
-            f"{op.issue_id} {pair.old} is not a value of {op.column}; use one of the listed values"
-            for pair in op.mapping
-            if pair.old not in known
-        ]
+        usable, shown = shown_values(column), all_shown_values(column)
+        for pair in op.mapping:
+            if pair.old not in shown:
+                found.append(
+                    f"{op.issue_id} {pair.old} is not a value of {op.column}; "
+                    "use one of the listed values"
+                )
+            for value in (pair.old, pair.new):
+                if value in shown and value not in usable:
+                    found.append(_cut_value(op, value))
     return found
+
+
+def _value_problems(op: Operation, column: ColumnProfile, *, whole: bool = True) -> list[str]:
+    """Is `op.value` right for the column? `whole`: an integer column needs a whole number."""
+    if column.dtype in NUMBER_TYPES:
+        if not _is_number(op.value):
+            return [f"{op.issue_id} value {op.value} is not a number"]
+        if whole and column.dtype not in DECIMAL_TYPES and not re.fullmatch(r"-?\d+", op.value):
+            return [f"{op.issue_id} value {op.value} must be a whole number for {op.column}"]
+    elif column.dtype == "VARCHAR":
+        if op.value in all_shown_values(column) and op.value not in shown_values(column):
+            return [_cut_value(op, op.value)]
+    return []
+
+
+def _cut_value(op: Operation, value: str) -> str:
+    return (
+        f"{op.issue_id} {value} is shortened or ambiguous in the summary and cannot be used; "
+        "pick another value"
+    )
 
 
 def _is_number(value: str) -> bool:
     try:
-        float(value)
+        return math.isfinite(float(value))
     except ValueError:
         return False
-    return True
 
 
 def _tidy(reply: PlannerReply, profile: Profile, raw: dict[str, str]) -> CleaningPlan:
@@ -164,8 +212,13 @@ def _tidy(reply: PlannerReply, profile: Profile, raw: dict[str, str]) -> Cleanin
             continue
         name = raw[op.column]
         known = shown_values(columns[name])
-        mapping = [MergePair(old=known.get(p.old, p.old), new=p.new) for p in op.mapping]
-        operations.append(op.model_copy(update={"column": name, "mapping": mapping}))
+        mapping = [
+            MergePair(old=known.get(p.old, p.old), new=known.get(p.new, p.new)) for p in op.mapping
+        ]
+        value = known.get(op.value, op.value) if columns[name].dtype == "VARCHAR" else op.value
+        operations.append(
+            op.model_copy(update={"column": name, "mapping": mapping, "value": value})
+        )
     return CleaningPlan(operations=operations, skipped=list(reply.skipped))
 
 

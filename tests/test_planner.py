@@ -42,6 +42,15 @@ PROFILE = Profile(
         col("Description", "VARCHAR", padded=4),
         col("InvoiceDate", "TIMESTAMP"),
         col("UnitPrice", "DOUBLE", zeros=2),
+        col(
+            "Notes",
+            "VARCHAR",
+            top_values=[
+                ValueCount(value="v" * 49 + "…", count=3),
+                ValueCount(value="a<", count=1),
+                ValueCount(value="a‹", count=1),
+            ],
+        ),
     ],
 )
 
@@ -194,15 +203,105 @@ def test_three_bad_plans_stop_the_run_with_one_line(tmp_path: Path) -> None:
         run(FakeSend("x", "x", "x"), tmp_path)
 
 
-def test_columns_and_values_in_the_plan_are_the_real_ones(tmp_path: Path) -> None:
-    # Qwen sees the cleaned form "EIRE ‹x›"; the plan must carry the file's own "EIRE <x>".
-    merge = op("I3", "merge_categories", "Country", mapping=[{"old": "EIRE ‹x›", "new": "Ireland"}])
-    answer = reply([merge], [{"issue_id": i, "reason": "r"} for i in ("I1", "I2", "F3")])
+def only(issue: RankedIssue) -> InspectorResult:
+    return InspectorResult(issues=[issue], dismissed=[], column_meanings=[])
 
-    plan = run(FakeSend(answer), tmp_path)
+
+VARIANTS = only(ranked(1, "", "spelling_variants", "Country", "HIGH", "variants"))
+
+
+def test_columns_and_values_in_the_plan_are_the_real_ones(tmp_path: Path) -> None:
+    # Qwen sees the cleaned form "EIRE ‹x›"; the plan must carry the file's own "EIRE <x>",
+    # both for the value it merges away and for the value it merges into.
+    merge = op(
+        "I1",
+        "merge_categories",
+        "Country",
+        mapping=[{"old": "Eire", "new": "EIRE ‹x›"}, {"old": "EIRE ‹x›", "new": "Ireland"}],
+    )
+
+    plan = run(FakeSend(reply([merge])), tmp_path, inspected=VARIANTS)
 
     [merged] = plan.operations
-    assert [(p.old, p.new) for p in merged.mapping] == [("EIRE <x>", "Ireland")]
+    assert [(p.old, p.new) for p in merged.mapping] == [
+        ("Eire", "EIRE <x>"),
+        ("EIRE <x>", "Ireland"),
+    ]
+
+
+def test_a_text_value_in_a_condition_is_mapped_back_too(tmp_path: Path) -> None:
+    drop = op("I1", "drop_rows_where", "Country", operator="==", value="EIRE ‹x›")
+
+    plan = run(FakeSend(reply([drop])), tmp_path, inspected=VARIANTS)
+
+    assert plan.operations[0].value == "EIRE <x>"
+
+
+@pytest.mark.parametrize(
+    ("fields", "hint"),
+    [
+        (
+            {"op": "merge_categories", "mapping": [{"old": "v" * 39 + "…", "new": "x"}]},
+            "is shortened or ambiguous",
+        ),
+        (
+            {"op": "merge_categories", "mapping": [{"old": "a‹", "new": "x"}]},
+            "is shortened or ambiguous",
+        ),
+        (
+            {"op": "merge_categories", "mapping": [{"old": "a<", "new": "v" * 39 + "…"}]},
+            "is shortened or ambiguous",
+        ),
+        ({"op": "drop_rows_where", "operator": "==", "value": "v" * 39 + "…"}, "shortened"),
+    ],
+)
+def test_values_that_cannot_be_mapped_back_are_refused(
+    tmp_path: Path, fields: dict, hint: str
+) -> None:
+    issue = only(ranked(1, "", "spelling_variants", "Notes", "HIGH", "variants"))
+    bad = reply([op("I1", fields["op"], "Notes", **{k: v for k, v in fields.items() if k != "op"})])
+    send = FakeSend(bad, bad, bad)
+
+    with pytest.raises(LLMError):
+        run(send, tmp_path, inspected=issue)
+
+    assert hint in send.calls[1][-1]["content"]
+
+
+@pytest.mark.parametrize(
+    ("fields", "hint"),
+    [
+        ({"method": "fixed", "value": "inf"}, "value inf is not a number"),
+        ({"method": "fixed", "value": "2.5"}, "must be a whole number"),
+    ],
+)
+def test_a_fixed_fill_value_must_fit_the_column(tmp_path: Path, fields: dict, hint: str) -> None:
+    missing = only(ranked(1, "F2", "missing", "CustomerID", "HIGH", "gaps"))
+    bad = reply([op("I1", "fill_missing", "CustomerID", **fields)])
+    fine = reply([op("I1", "fill_missing", "CustomerID", method="fixed", value="0")])
+    send = FakeSend(bad, fine)
+
+    run(send, tmp_path, inspected=missing)
+
+    assert hint in send.calls[1][-1]["content"]
+
+
+def test_an_operation_must_act_on_its_issues_column(tmp_path: Path) -> None:
+    wrong = reply(
+        [
+            op("I1", "drop_duplicates"),
+            op("I2", "drop_rows_where", "Quantity", operator="<", value="0"),
+            op("I3", "drop_duplicates"),
+        ],
+        [],
+    )
+    send = FakeSend(wrong, GOOD)
+
+    run(send, tmp_path)
+
+    message = send.calls[1][-1]["content"]
+    assert "I2 drop_rows_where must act on CustomerID, not Quantity" in message
+    assert "I3 drop_duplicates must act on Description, not the whole table" in message
 
 
 def test_the_prompt_lists_the_whitelist_and_the_data_is_marked(tmp_path: Path) -> None:

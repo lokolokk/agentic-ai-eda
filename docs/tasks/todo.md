@@ -80,7 +80,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 - [ ] `measure()` counts rows or cells each operation would touch, with bound parameters; changes nothing
 - [ ] Whitespace means the same everywhere: `\s`, trimmed with `regexp_replace(col, '^\s+|\s+$', '', 'g')`, never `trim()` (which strips spaces only). M4's trim uses it too.
-- [ ] `all_convert` = no non-null value becomes null and no value changes (a double `2.5` → integer is not lossless)
+- [ ] `all_convert` = round trip: every non-null value cast to the target type and back equals the original (so `"007"` → 7 → `"7"` is not lossless; a double `2.5` → integer is not; BIGINT → text is)
+- [ ] Bind comparison values as numbers, not cast to the column type, so `Quantity < 0.5` works on a BIGINT column
 - [ ] Sample: drop duplicates 79 rows, `UnitPrice = 0` 12 rows, trim `Description` 962 cells
 - Files: `src/eda_agent/stages/impact.py`, `tests/test_impact.py`
 

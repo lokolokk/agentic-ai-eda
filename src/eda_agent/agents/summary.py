@@ -91,8 +91,23 @@ def _column(c: ColumnProfile, shown: str) -> str:
 
 
 def shown_values(column: ColumnProfile) -> dict[str, str]:
-    """Shown value -> the real value, for the values listed in the profile."""
-    return {clean(v.value, VALUE_MAX): v.value for v in reversed(column.top_values)}
+    """Shown value -> real value, only for values that map back exactly.
+
+    A value cut to fit the summary, or sharing its shown form with another value, is left out.
+    """
+    seen: dict[str, list[str]] = {}
+    for v in column.top_values:
+        seen.setdefault(clean(v.value, VALUE_MAX), []).append(v.value)
+    return {
+        shown: raws[0]
+        for shown, raws in seen.items()
+        if len(raws) == 1 and len(raws[0]) <= VALUE_MAX
+    }
+
+
+def all_shown_values(column: ColumnProfile) -> set[str]:
+    """Every value form Qwen was shown for this column, usable or not."""
+    return {clean(v.value, VALUE_MAX) for v in column.top_values}
 
 
 def _counts(items: list[ValueCount]) -> str:
