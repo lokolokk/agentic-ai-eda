@@ -50,12 +50,12 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [x] Per column: negatives, zeros, leading/trailing-space count, inf/nan count, std, top 5 values, value shapes, text length min/max, blank count, constant flag, all-unique flag
 - [x] Sample: `Description` 962 values with extra spaces, `UnitPrice` 12 zeros, `Quantity` 72 negatives, `InvoiceNo` shape `A999999` × 70
 - [x] `test_profile` expected values updated (approved)
-- Note: CSV ingest turns empty cells (quoted or not) into missing, so a true empty string never reaches the profile. `blanks` counts empty or whitespace-only text; `empty_to_missing` therefore acts on whitespace-only values. Text columns list every value when they have 20 or fewer, else the top 5; values cut to 50 characters; no top values for all-unique columns.
+- Note: CSV ingest turns empty cells (quoted or not) into missing, so a true empty string never reaches the profile. `blanks` counts empty or whitespace-only text; `blank_to_missing` therefore acts on whitespace-only values. Text columns list every value when they have 20 or fewer, else the top 5; values cut to 50 characters; no top values for all-unique columns.
 - Files: `src/eda_agent/schemas.py`, `src/eda_agent/stages/profile.py`, `tests/test_profile.py`
 
 ### T6: Rules (S)
 
-- [ ] `flag(profile)` returns flags with ids for: duplicates, missing, negatives, zeros, extra spaces, empty strings. Constant columns and inf/nan stay profile facts (checkpoint A).
+- [ ] `flag(profile)` returns flags with ids for: duplicates, missing, negatives, zeros, extra spaces, blank values. Constant columns and inf/nan stay profile facts (checkpoint A).
 - [ ] On the sample: duplicates 79, `CustomerID` missing 1,205, `Quantity` negatives
 - Files: `src/eda_agent/stages/rules.py`, `tests/test_rules.py`
 

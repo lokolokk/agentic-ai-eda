@@ -108,7 +108,7 @@ def test_merge_categories_takes_old_new_pairs() -> None:
         ({"op": "trim_whitespace"}, False, True),
         ({"op": "parse_type", "target_type": "text"}, True, True),
         ({"op": "parse_type", "target_type": "integer"}, False, False),
-        ({"op": "empty_to_missing"}, True, False),
+        ({"op": "blank_to_missing"}, True, False),
         ({"op": "drop_duplicates", "column": ""}, True, False),
     ],
 )

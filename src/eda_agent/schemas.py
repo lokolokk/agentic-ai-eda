@@ -58,7 +58,7 @@ IssueKind = Literal[
     "spelling_variants",
     "outlier",
     "impossible_value",
-    "empty_string",
+    "blank",
 ]
 Severity = Literal["HIGH", "MEDIUM", "LOW"]
 OpName = Literal[
@@ -69,7 +69,7 @@ OpName = Literal[
     "merge_categories",
     "cap_outliers",
     "drop_rows_where",
-    "empty_to_missing",
+    "blank_to_missing",
 ]
 FILL_METHODS = ("median", "mean", "most_common", "fixed")
 CAP_METHODS = ("iqr", "percentile_1_99")
@@ -179,7 +179,7 @@ _PARAMETERS: dict[str, tuple[str, ...]] = {
     "merge_categories": ("mapping",),
     "cap_outliers": ("method",),
     "drop_rows_where": ("operator",),
-    "empty_to_missing": (),
+    "blank_to_missing": (),
 }
 
 

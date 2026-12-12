@@ -80,14 +80,14 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (triage, planne
   - `--question` only re-ranks issues and fixes in M3. It is answered in M5, after cleaning. The eval runs without it.
   - Issues: code rules flag the obvious ones. The LLM ranks, explains and adds issues; code drops additions whose column or kind is unknown. The LLM may soft-dismiss a rule flag with a reason; the user sees it and can restore it.
   - Profile adds: counts of negatives, zeros, leading or trailing spaces, and inf/nan; top values, value shapes (letters → A, digits → 9), std, text length min/max, blank count (empty or whitespace-only text; CSV ingest already turns empty cells into missing), constant flag, all-unique flag. Text columns with 20 distinct values or fewer list all values; otherwise the 5 most common. Stored values are cut to 50 characters. The LLM labels what a column means in Triage.
-  - Fix whitelist (8): `trim_whitespace`, `parse_type`, `drop_duplicates`, `fill_missing`, `merge_categories`, `cap_outliers`, `drop_rows_where`, `empty_to_missing`. Code decides which are lossless (auto) and which ask.
+  - Fix whitelist (8): `trim_whitespace`, `parse_type`, `drop_duplicates`, `fill_missing`, `merge_categories`, `cap_outliers`, `drop_rows_where`, `blank_to_missing` (whitespace-only text becomes missing; renamed from `empty_to_missing` on 2026-12-12 because empty cells already load as missing). Code decides which are lossless (auto) and which ask.
   - Approval: one destructive fix at a time, y/n/note. `--yes` approves all. A note is recorded only; `n` always skips the fix.
   - Tests: hand-written fake replies for odd cases, recorded Qwen replies for normal runs, `pytest -m live` by hand.
   - The user approved updating 5 existing tests (`test_stub_agents`, `test_graph`, `test_report`, `test_profile`, `test_cli`), expected values only.
 - **Grill decisions (2026-12-10):**
   - Terms: Flag, Issue, Dismissed issue, Operation, Whitelist, Lossless and Destructive operation (see `GLOSSARY.md`). Issue design: ADR-0013.
   - Lossless (no approval): `trim_whitespace`, and `parse_type` only when every value converts. All other operations ask.
-  - Issue kinds (8): `missing`, `duplicate`, `whitespace`, `wrong_type`, `spelling_variants`, `outlier`, `impossible_value`, `empty_string`.
+  - Issue kinds (8): `missing`, `duplicate`, `whitespace`, `wrong_type`, `spelling_variants`, `outlier`, `impossible_value`, `blank`.
   - Issues are ranked and labelled HIGH / MEDIUM / LOW; code rejects a reply where a lower label sits above a higher one.
   - The Planner proposes at most one operation per issue, or none with a reason. It also plans one for each dismissed issue, off unless the user restores it at the same prompt.
   - Each prompt shows the rows or cells affected and their %, counted by code before anything is applied.
