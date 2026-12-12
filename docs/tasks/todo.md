@@ -55,8 +55,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T6: Rules (S)
 
-- [ ] `flag(profile)` returns flags with ids for: duplicates, missing, negatives, zeros, extra spaces, blank values. Constant columns and inf/nan stay profile facts (checkpoint A).
-- [ ] On the sample: duplicates 79, `CustomerID` missing 1,205, `Quantity` negatives
+- [x] `flag(profile)` returns flags with ids for: duplicates, missing, negatives, zeros, extra spaces, blank values. Constant columns and inf/nan stay profile facts (checkpoint A).
+- [x] On the sample: duplicates 79, `CustomerID` missing 1,205, `Quantity` negatives
 - Files: `src/eda_agent/stages/rules.py`, `tests/test_rules.py`
 
 ### T7: Triage agent (M)
