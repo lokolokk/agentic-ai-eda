@@ -10,9 +10,14 @@ class IngestError(Exception):
     """The input could not be loaded. The message is one line, meant for the user."""
 
 
-def ingest(csv_path: Path, run_dir: Path) -> Path:
+def check_input(csv_path: Path) -> None:
+    """The cheap checks, so callers can fail before spending anything."""
     if not csv_path.is_file():
         raise IngestError(f"file not found: {csv_path}")
+
+
+def ingest(csv_path: Path, run_dir: Path) -> Path:
+    check_input(csv_path)
     parquet_path = run_dir / "data.parquet"
     try:
         with duckdb.connect() as con:

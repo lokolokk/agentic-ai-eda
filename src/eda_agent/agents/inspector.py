@@ -116,8 +116,3 @@ def _tidy(reply: InspectorReply, flags: list[Flag], raw: dict[str, str]) -> Insp
         if m.column in raw
     ]
     return InspectorResult(issues=ranked, dismissed=dismissed, column_meanings=meanings)
-
-
-def inspector(profile: Profile) -> list[Issue]:
-    """Stub the graph still calls; T10 wires `inspect_profile` in and removes it."""
-    return []

@@ -94,10 +94,12 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T10: Graph and approve node (M)
 
-- [ ] New nodes `rules`, `inspector`, `planner`, `measure`, `approve`; `approve` only calls `interrupt()` with all pending operations
-- [ ] `InMemorySaver` with the schemas allow-list; no msgpack warning; `thread_id` per run
-- [ ] `Config` and the sender are never in graph state (the checkpointer would store the key); nodes get them by closure
-- [ ] `test_graph` updated (approved): step order, checkpointer, state keys, files
+- [x] New nodes `rules`, `inspector`, `planner`, `measure`, `approve`; `approve` only calls `interrupt()` with all pending operations
+- [x] `InMemorySaver` with the schemas allow-list; no msgpack warning; `thread_id` per run
+- [x] `Config` and the sender are never in graph state (the checkpointer would store the key); nodes get them by closure
+- [x] `test_graph` updated (approved): step order, checkpointer, state keys, files
+- Done together with a minimal CLI (`--yes` required, `EDA_AGENT_REPLIES=<folder>` plays saved replies, no-terminal error) because `test_cli` and `/verify` step 3 need the new graph to run. T11 adds prompts and `--question`.
+- Added: `approval.py` (what runs alone, what waits, what `--yes` does), `replay.py` (saved-reply sender), `Decision.source`, `Pending`, hand-written replies in `tests/replies/{tiny,sample}`. `/verify` step 3 now runs on those replies.
 - Files: `src/eda_agent/graph.py`, `tests/test_graph.py`
 
 ### T11: CLI (M)

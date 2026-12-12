@@ -20,23 +20,27 @@ uv run ruff format --check .
 uv run pytest -q
 ```
 
-Default tests replay recorded Qwen replies (cassettes), so they need no API key and cost nothing.
+Default tests use hand-written fake replies and saved reply files (`tests/replies/`), so they need no API key and cost nothing.
 Do not run `pytest -m live` here: live tests hit the paid API and run only when the user asks.
 
 ## 3. Use it like a user (real run)
 
-Run the pipeline on the sample CSV. It needs no API key and costs nothing.
+Run the pipeline on the sample CSV, answering from saved replies. It needs no API key and costs nothing.
 
 ```
-uv run eda-agent samples/online_retail_5k.csv
+EDA_AGENT_REPLIES=tests/replies/sample uv run eda-agent samples/online_retail_5k.csv --yes
 ```
+
+(PowerShell: `$env:EDA_AGENT_REPLIES="tests/replies/sample"; uv run eda-agent samples/online_retail_5k.csv --yes`)
 
 It passes only if all of these hold:
 
 - Exit code 0, and it prints `Report: runs/<date_time>/report.html`.
-- That run folder holds `data.parquet`, `profile.json` and `report.html`.
+- That run folder holds `data.parquet`, `llm_log.jsonl`, `profile.json` and `report.html`.
 - `profile.json` says `rows` 5000 and `duplicate_rows` 79.
 - `report.html` has one table row for each of the 8 columns. A section that is not built yet says "Not built yet".
+
+A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
 
 ## Rules
 

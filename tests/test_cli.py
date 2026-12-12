@@ -29,16 +29,26 @@ def freeze_clock(monkeypatch: pytest.MonkeyPatch) -> Path:
     return Path("runs") / "2026-12-07_143005"
 
 
+REPLIES = Path(__file__).parent / "replies"
+
+
+@pytest.fixture
+def replay_sample(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Answer from hand-written replies: free, and needs no key."""
+    monkeypatch.setenv("EDA_AGENT_REPLIES", str(REPLIES / "sample"))
+
+
 def test_sample_runs_end_to_end(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], replay_sample: None
 ) -> None:
     run_dir = freeze_clock(monkeypatch)
 
-    assert cli.main([str(SAMPLE)]) == 0
+    assert cli.main([str(SAMPLE), "--yes"]) == 0
 
     assert capsys.readouterr().out == "Report: runs/2026-12-07_143005/report.html\n"
     assert sorted(p.name for p in run_dir.iterdir()) == [
         "data.parquet",
+        "llm_log.jsonl",
         "profile.json",
         "report.html",
     ]
@@ -47,6 +57,48 @@ def test_sample_runs_end_to_end(
     nulls = {c.name: c.nulls for c in profile.columns}
     assert (profile.rows, profile.duplicate_rows) == (5000, 79)
     assert (nulls["CustomerID"], nulls["Description"]) == (1205, 12)
+
+
+def test_without_yes_nobody_approves_so_it_stops_before_any_llm_call(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    freeze_clock(monkeypatch)
+    # An empty replay folder: any LLM call would fail, so this also proves none was made.
+    monkeypatch.setenv("EDA_AGENT_REPLIES", str(tmp_path / "empty"))
+
+    assert cli.main([str(TINY)]) == 1
+
+    assert capsys.readouterr().err == "Error: no one to approve operations; add --yes\n"
+    assert list(Path("runs").iterdir()) == []
+
+
+def test_a_missing_key_is_one_line_naming_the_setting(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name in ("EDA_AGENT_REPLIES", "DASHSCOPE_API_KEY", "QWEN_BASE_URL", "QWEN_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+
+    assert cli.main([str(TINY), "--yes"]) == 1
+
+    assert capsys.readouterr().err.startswith("Error: missing setting: DASHSCOPE_API_KEY")
+    assert list(Path("runs").iterdir()) == []
+
+
+def test_a_qwen_failure_is_one_line_and_keeps_the_data_and_profile(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    run_dir = freeze_clock(monkeypatch)
+    monkeypatch.setenv("EDA_AGENT_REPLIES", str(tmp_path / "no_replies_here"))
+
+    assert cli.main([str(TINY), "--yes"]) == 1
+
+    assert capsys.readouterr().err.startswith("Error: no saved reply 1 for inspector")
+    # The log is written even for a failed call: a failed paid run is when you need the tokens.
+    assert sorted(p.name for p in run_dir.iterdir()) == [
+        "data.parquet",
+        "llm_log.jsonl",
+        "profile.json",
+    ]
 
 
 def test_bad_input_prints_one_line_and_leaves_no_run_folder(

@@ -244,8 +244,3 @@ def _tidy(reply: PlannerReply, profile: Profile, raw: dict[str, str]) -> Cleanin
             op.model_copy(update={"column": name, "mapping": mapping, "value": value})
         )
     return CleaningPlan(operations=operations, skipped=list(reply.skipped))
-
-
-def planner(issues: list[Issue]) -> CleaningPlan:
-    """Stub the graph still calls; T10 wires `plan_operations` in and removes it."""
-    return CleaningPlan()
