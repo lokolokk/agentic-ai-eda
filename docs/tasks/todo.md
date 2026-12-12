@@ -37,10 +37,11 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### Checkpoint A (after T4)
 
-- [ ] `/verify` passes; Qwen accepts our schemas; review with you
-- [ ] Confirm with you: `cap_outliers` takes a method and code computes the limits (changed from LLM-typed limits in T2)
-- [ ] Decide with you: the Qwen `temperature` (not set yet; matters for repeatable runs and the eval)
-- [ ] Decide with you: constant-column and inf/nan flags have no issue kind or operation (profile facts only, or change the lists)
+- [x] `/verify` passes; Qwen accepts our schemas; review with you
+- [x] Confirm with you: `cap_outliers` takes a method and code computes the limits (changed from LLM-typed limits in T2)
+- [x] Decide with you: the Qwen `temperature` (not set yet; matters for repeatable runs and the eval)
+- [x] Decide with you: constant-column and inf/nan flags have no issue kind or operation (profile facts only, or change the lists)
+- Decided 2026-12-12: `cap_outliers` keeps its method; temperature 0, logged; constant-column and inf/nan are profile facts only (no code flag, no new kind or operation)
 
 ## Phase 2: the agents
 
@@ -53,7 +54,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T6: Rules (S)
 
-- [ ] `flag(profile)` returns flags with ids for: duplicates, missing, negatives, zeros, extra spaces, empty strings, inf/nan, constant columns
+- [ ] `flag(profile)` returns flags with ids for: duplicates, missing, negatives, zeros, extra spaces, empty strings. Constant columns and inf/nan stay profile facts (checkpoint A).
 - [ ] On the sample: duplicates 79, `CustomerID` missing 1,205, `Quantity` negatives
 - Files: `src/eda_agent/stages/rules.py`, `tests/test_rules.py`
 

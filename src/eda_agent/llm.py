@@ -18,6 +18,7 @@ from eda_agent.schemas import strict_schema
 
 ATTEMPTS = 3
 TIMEOUT_SECONDS = 120  # the SDK default is 600 s per try
+TEMPERATURE = 0  # most repeatable answers; logged with every call
 
 
 class LLMError(Exception):
@@ -137,6 +138,7 @@ def _log(
     line = {
         "prompt": prompt.name,
         "model": config.model,
+        "temperature": TEMPERATURE,
         "input_tokens": tokens_in,
         "output_tokens": tokens_out,
         "cost": cost,
@@ -163,6 +165,7 @@ def qwen_sender(config: Config, client: openai.OpenAI | None = None) -> Sender:
                     "type": "json_schema",
                     "json_schema": {"name": name, "strict": True, "schema": schema},
                 },
+                temperature=TEMPERATURE,
                 extra_body={"enable_thinking": False},
             )
         except openai.AuthenticationError:

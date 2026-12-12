@@ -94,6 +94,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (triage, planne
   - `--yes` approves proposed operations only; dismissed issues stay dismissed.
   - Qwen fails after 3 retries: stop with a one-line error; the run folder keeps the data and profile.
   - No terminal and no `--yes`: stop at the start, before any LLM call.
+  - Qwen temperature is 0 and logged. `cap_outliers` takes a method (`iqr`, `percentile_1_99`); code computes the limits. Constant columns and inf/nan are profile facts only, with no code flag.
   - Run state is kept in memory during approval; on disk comes with the app (M6).
   - Each run writes `llm_log.jsonl` (model, prompt version, tokens, cost, retries; never the key).
 - **Out of scope:** applying fixes (M4); answering the question (M5); the LLM re-planning from a note (M6); the app (M6); sample rows for the LLM (later, only if the eval shows they help); resuming a run after quitting; cross-column checks; non-CSV input.

@@ -66,6 +66,7 @@ def test_a_good_reply_is_parsed_and_logged(tmp_path: Path) -> None:
         {
             "prompt": "triage_v1",
             "model": "qwen-test",
+            "temperature": 0,
             "input_tokens": 100,
             "output_tokens": 20,
             "cost": 0.0002,
@@ -221,6 +222,7 @@ def test_qwen_sender_asks_for_strict_json_with_thinking_off() -> None:
         "json_schema": {"name": "pick", "strict": True, "schema": {"type": "object"}},
     }
     assert client.request["extra_body"] == {"enable_thinking": False}
+    assert client.request["temperature"] == 0
     assert "max_tokens" not in client.request
 
 
