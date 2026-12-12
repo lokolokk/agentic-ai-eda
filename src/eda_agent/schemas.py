@@ -5,8 +5,19 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
+class ValueCount(BaseModel):
+    """A value and how many rows hold it. Values are cut to 50 characters (ADR-0009)."""
+
+    value: str
+    count: int
+
+
 class ColumnProfile(BaseModel):
-    """Stats for one column. Dates in min and max are stored as text so they survive JSON."""
+    """Stats for one column. Dates in min and max are stored as text so they survive JSON.
+
+    The extra checks are None (or empty) when they do not apply: number checks only for number
+    columns, text checks only for text columns.
+    """
 
     name: str
     dtype: str
@@ -16,6 +27,21 @@ class ColumnProfile(BaseModel):
     min: int | float | str | None = None
     max: int | float | str | None = None
     mean: float | None = None
+    # Numbers. Counts and std cover finite values only; inf and nan are in `non_finite`.
+    negatives: int | None = None
+    zeros: int | None = None
+    non_finite: int | None = None  # floats only
+    std: float | None = None
+    # Text. `padded` has leading or trailing whitespace; `blanks` is empty or whitespace only.
+    padded: int | None = None
+    blanks: int | None = None
+    min_length: int | None = None
+    max_length: int | None = None
+    top_values: list[ValueCount] = Field(default_factory=list)  # all if <= 20 distinct, else 5
+    shapes: list[ValueCount] = Field(default_factory=list)  # letters -> A, digits -> 9
+    # Any column.
+    constant: bool = False  # a single distinct value
+    all_unique: bool = False  # no nulls and every row differs
 
 
 class Profile(BaseModel):

@@ -2,17 +2,22 @@
 
 from pathlib import Path
 
-from eda_agent.schemas import ColumnProfile, Profile
+from eda_agent.schemas import ColumnProfile, Profile, ValueCount
 from eda_agent.stages.ingest import ingest
 from eda_agent.stages.profile import profile
 
 TINY = Path(__file__).parent / "fixtures" / "tiny.csv"
+SAMPLE = Path(__file__).parent.parent / "samples" / "online_retail_5k.csv"
 
 
 def column(name: str, dtype: str, nulls: int, null_pct: float, distinct: int, **stats):
     return ColumnProfile(
         name=name, dtype=dtype, nulls=nulls, null_pct=null_pct, distinct=distinct, **stats
     )
+
+
+def counts(*pairs: tuple[str, int]) -> list[ValueCount]:
+    return [ValueCount(value=value, count=count) for value, count in pairs]
 
 
 def test_profile_matches_hand_counted_values(tmp_path: Path) -> None:
@@ -22,9 +27,47 @@ def test_profile_matches_hand_counted_values(tmp_path: Path) -> None:
         rows=6,
         duplicate_rows=1,
         columns=[
-            column("InvoiceNo", "VARCHAR", 0, 0.0, 5),
-            column("Description", "VARCHAR", 1, 16.67, 3),
-            column("Quantity", "BIGINT", 0, 0.0, 4, min=-2, max=12, mean=5.0),
+            column(
+                "InvoiceNo",
+                "VARCHAR",
+                0,
+                0.0,
+                5,
+                padded=0,
+                blanks=0,
+                min_length=6,
+                max_length=7,
+                top_values=counts(
+                    ("536365", 2), ("536366", 1), ("536367", 1), ("536369", 1), ("C536368", 1)
+                ),
+                shapes=counts(("999999", 5), ("A999999", 1)),
+            ),
+            column(
+                "Description",
+                "VARCHAR",
+                1,
+                16.67,
+                3,
+                padded=0,
+                blanks=0,
+                min_length=3,
+                max_length=7,
+                top_values=counts(("MUG", 3), ("HOLDER", 1), ("LANTERN", 1)),
+                shapes=counts(("AAA", 3), ("AAAAAA", 1), ("AAAAAAA", 1)),
+            ),
+            column(
+                "Quantity",
+                "BIGINT",
+                0,
+                0.0,
+                4,
+                min=-2,
+                max=12,
+                mean=5.0,
+                negatives=1,
+                zeros=0,
+                std=4.5166,
+            ),
             column(
                 "InvoiceDate",
                 "TIMESTAMP",
@@ -34,8 +77,33 @@ def test_profile_matches_hand_counted_values(tmp_path: Path) -> None:
                 min="2010-12-01 08:26:00",
                 max="2010-12-02 12:00:00",
             ),
-            column("UnitPrice", "DOUBLE", 0, 0.0, 4, min=1.5, max=4.5, mean=2.75),
-            column("CustomerID", "BIGINT", 2, 33.33, 2, min=13047, max=17850, mean=15448.5),
+            column(
+                "UnitPrice",
+                "DOUBLE",
+                0,
+                0.0,
+                4,
+                min=1.5,
+                max=4.5,
+                mean=2.75,
+                negatives=0,
+                zeros=0,
+                non_finite=0,
+                std=0.9874,
+            ),
+            column(
+                "CustomerID",
+                "BIGINT",
+                2,
+                33.33,
+                2,
+                min=13047,
+                max=17850,
+                mean=15448.5,
+                negatives=0,
+                zeros=0,
+                std=2773.0133,
+            ),
         ],
     )
 
@@ -87,3 +155,75 @@ def test_a_mean_too_big_to_hold_is_left_blank(tmp_path: Path) -> None:
     [a] = profile(ingest(csv, tmp_path), tmp_path).columns
 
     assert a.mean is None
+
+
+def profile_of(tmp_path: Path, csv_text: str) -> Profile:
+    csv = tmp_path / "in.csv"
+    csv.write_text(csv_text, encoding="utf-8")
+    return profile(ingest(csv, tmp_path), tmp_path)
+
+
+def test_text_checks_count_padding_and_blanks(tmp_path: Path) -> None:
+    # Unquoted and quoted empty cells become missing at ingest, so only blank-but-not-empty
+    # text ("   ") is left for the blank count.
+    [a, _] = profile_of(tmp_path, 'a,b\nx,1\n"  y ",2\n"   ",3\nx,4\n,5\n"",6\n').columns
+
+    assert (a.nulls, a.padded, a.blanks) == (2, 2, 1)
+    assert (a.min_length, a.max_length) == (1, 4)
+    assert a.top_values == counts(("x", 2), ("   ", 1), ("  y ", 1))
+    assert a.shapes == counts(("A", 2), ("   ", 1), ("  A ", 1))
+
+
+def test_few_values_are_all_listed_many_are_cut_to_five(tmp_path: Path) -> None:
+    few = "c\n" + "".join(f"v{i % 3}\n" for i in range(7))
+    many = "c\n" + "".join(f"v{i % 25:02}\n" for i in range(50))
+
+    [c_few] = profile_of(tmp_path, few).columns
+    [c_many] = profile_of(tmp_path, many).columns
+
+    assert c_few.top_values == counts(("v0", 3), ("v1", 2), ("v2", 2))
+    assert len(c_many.top_values) == 5
+    assert c_many.top_values[0] == ValueCount(value="v00", count=2)
+
+
+def test_unique_and_constant_columns_are_flagged(tmp_path: Path) -> None:
+    ids, same, mixed = profile_of(tmp_path, "id,same,mixed\nu1,k,a\nu2,k,a\nu3,k,b\n").columns
+
+    assert (ids.all_unique, ids.constant, ids.top_values) == (True, False, [])
+    assert (same.all_unique, same.constant) == (False, True)
+    assert (mixed.all_unique, mixed.constant) == (False, False)
+
+
+def test_stored_values_are_cut_to_fifty_characters(tmp_path: Path) -> None:
+    [c] = profile_of(tmp_path, "c\n" + "x" * 60 + "\n" + "x" * 60 + "\n").columns
+
+    [top] = c.top_values
+    assert len(top.value) == 50 and top.value.endswith("…") and top.count == 2
+
+
+def test_shapes_are_left_out_of_long_text(tmp_path: Path) -> None:
+    [c] = profile_of(tmp_path, "c\n" + "a" * 21 + "\n" + "b" * 21 + "\n").columns
+
+    assert (c.max_length, c.shapes) == (21, [])
+
+
+def test_number_checks_count_signs_and_non_finite(tmp_path: Path) -> None:
+    [a] = profile_of(tmp_path, "a\n1.5\ninf\n-inf\nnan\n0\n-2\n").columns
+
+    # Counts cover finite values only: -inf is not a negative, and 1.5 and -2 and 0 are.
+    assert (a.negatives, a.zeros, a.non_finite) == (1, 1, 3)
+    assert a.std == 1.7559
+
+
+def test_sample_counts_match_what_a_second_tool_finds(tmp_path: Path) -> None:
+    # Expected numbers: samples/README.md, plus DuckDB queries run by hand on the CSV.
+    result = profile(ingest(SAMPLE, tmp_path), tmp_path)
+    by_name = {c.name: c for c in result.columns}
+
+    assert by_name["Description"].padded == 962
+    assert by_name["UnitPrice"].zeros == 12
+    assert by_name["Quantity"].negatives == 72
+    assert by_name["InvoiceNo"].shapes == counts(("999999", 4930), ("A999999", 70))
+    assert len(by_name["Country"].top_values) == 7
+    assert ValueCount(value="EIRE", count=24) in by_name["Country"].top_values
+    assert by_name["CustomerID"].all_unique is False

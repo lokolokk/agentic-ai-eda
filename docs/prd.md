@@ -79,7 +79,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (triage, planne
 - **Decisions:**
   - `--question` only re-ranks issues and fixes in M3. It is answered in M5, after cleaning. The eval runs without it.
   - Issues: code rules flag the obvious ones. The LLM ranks, explains and adds issues; code drops additions whose column or kind is unknown. The LLM may soft-dismiss a rule flag with a reason; the user sees it and can restore it.
-  - Profile adds: counts of negatives, zeros, leading or trailing spaces, and inf/nan; top values, value shapes (letters → A, digits → 9), std, text length min/max, empty-string count, constant flag, all-unique flag. The LLM labels what a column means in Triage.
+  - Profile adds: counts of negatives, zeros, leading or trailing spaces, and inf/nan; top values, value shapes (letters → A, digits → 9), std, text length min/max, blank count (empty or whitespace-only text; CSV ingest already turns empty cells into missing), constant flag, all-unique flag. Text columns with 20 distinct values or fewer list all values; otherwise the 5 most common. Stored values are cut to 50 characters. The LLM labels what a column means in Triage.
   - Fix whitelist (8): `trim_whitespace`, `parse_type`, `drop_duplicates`, `fill_missing`, `merge_categories`, `cap_outliers`, `drop_rows_where`, `empty_to_missing`. Code decides which are lossless (auto) and which ask.
   - Approval: one destructive fix at a time, y/n/note. `--yes` approves all. A note is recorded only; `n` always skips the fix.
   - Tests: hand-written fake replies for odd cases, recorded Qwen replies for normal runs, `pytest -m live` by hand.
