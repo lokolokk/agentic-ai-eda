@@ -7,37 +7,17 @@ from types import SimpleNamespace
 import httpx
 import openai
 import pytest
+from fakes import KEY, FakeSend, config
 from pydantic import BaseModel, ConfigDict
 
-from eda_agent.config import Config
 from eda_agent.llm import Answer, LLMError, Prompt, ask, qwen_sender
 
-KEY = "sk-test-not-real-1234"
 PROMPT = Prompt(name="inspector_v1", text="You rank data issues.")
 
 
 class Pick(BaseModel):
     model_config = ConfigDict(extra="forbid")
     column: str
-
-
-def config(**prices: float) -> Config:
-    return Config(api_key=KEY, base_url="https://example.test/v1", model="qwen-test", **prices)
-
-
-class FakeSend:
-    """Plays back canned answers and records the messages it was sent."""
-
-    def __init__(self, *texts: str | None, finish: str = "stop") -> None:
-        self.texts = list(texts)
-        self.finish = finish
-        self.calls: list[list[dict]] = []
-
-    def __call__(self, messages: list[dict], name: str, schema: dict) -> Answer:
-        self.calls.append([dict(m) for m in messages])
-        return Answer(
-            text=self.texts.pop(0), input_tokens=100, output_tokens=20, finish_reason=self.finish
-        )
 
 
 def log_lines(path: Path) -> list[dict]:

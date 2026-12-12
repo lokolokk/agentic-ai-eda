@@ -61,9 +61,10 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T7: Inspector agent (M)
 
-- [ ] Prompt `prompts/inspector_v1.txt`; profile, flags and question delimited and truncated
-- [ ] Checks: unknown kind → retry (schema); labels out of order → retry (`check`); after `ask` returns, agent code drops issues with an unknown column and adds back any missing flag
-- [ ] Tests on fake replies; `test_stub_agents` updated (approved)
+- [x] Prompt `prompts/inspector_v1.txt`; profile, flags and question delimited and truncated
+- [x] Checks: unknown kind → retry (schema); labels out of order → retry (`check`); after `ask` returns, agent code drops issues with an unknown column and adds back any missing flag
+- [x] Tests on fake replies; `test_stub_agents` updated (approved)
+- Note: the real agent is `inspect_profile`; the old stub `inspector(profile)` stays until T10 wires the graph (and `test_stub_agents` line goes then). `agents/summary.py` turns the profile into marked, truncated text; `llm.load_prompt` reads `prompts/`; `tests/fakes.py` holds the fake sender.
 - Files: `src/eda_agent/agents/inspector.py`, `src/eda_agent/prompts/inspector_v1.txt`, `tests/test_inspector.py`, `tests/test_stub_agents.py`
 
 ### T8: Planner agent (M)

@@ -115,6 +115,18 @@ class InspectorReply(Reply):
     dismissed: list[DismissedIssue]
 
 
+class RankedIssue(Issue):
+    """An Issue after the checks: numbered I1, I2... in rank order. Never sent to Qwen."""
+
+    id: str
+
+
+class InspectorResult(BaseModel):
+    issues: list[RankedIssue]
+    dismissed: list[DismissedIssue]
+    column_meanings: list[ColumnMeaning]
+
+
 class MergePair(Reply):
     old: str
     new: str

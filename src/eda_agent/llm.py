@@ -7,6 +7,7 @@ key must not be stored with it.
 import json
 from collections.abc import Callable
 from dataclasses import dataclass
+from importlib import resources
 from pathlib import Path
 from typing import Protocol
 
@@ -41,6 +42,12 @@ class Answer:
     input_tokens: int | None
     output_tokens: int | None
     finish_reason: str | None
+
+
+def load_prompt(name: str) -> Prompt:
+    """Read a versioned prompt file from `prompts/`, e.g. "inspector_v1"."""
+    text = resources.files("eda_agent").joinpath("prompts", f"{name}.txt").read_text("utf-8")
+    return Prompt(name=name, text=text.strip())
 
 
 class Sender(Protocol):
