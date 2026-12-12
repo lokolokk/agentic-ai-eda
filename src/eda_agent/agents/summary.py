@@ -9,6 +9,7 @@ from eda_agent.schemas import ColumnProfile, Flag, Profile, ValueCount
 NAME_MAX = 60
 QUESTION_MAX = 300
 VALUE_MAX = 40
+NOTE_MAX = 400  # longest Qwen sentence kept
 
 
 def clean(text: str, limit: int) -> str:
@@ -33,14 +34,24 @@ def shown_names(profile: Profile) -> dict[str, str]:
     return shown
 
 
-def describe(profile: Profile, flags: list[Flag], question: str | None = None) -> str:
-    """The `<data>` block: table facts, column facts, flags, and the question if there is one."""
+def describe(
+    profile: Profile,
+    flags: list[Flag],
+    question: str | None = None,
+    notes: list[str] | None = None,
+) -> str:
+    """The `<data>` block: table facts, column facts, flags, and the question if there is one.
+
+    `notes` are extra lines the caller built. Any text in them that came from Qwen (it may echo
+    text from the file) must already be passed through `clean()`.
+    """
     names = shown_names(profile)
     lines = [f"table: {profile.rows:,} rows, {profile.duplicate_rows:,} duplicate rows"]
     lines += [_column(c, names[c.name]) for c in profile.columns]
     if flags:
         lines.append("flags:")
         lines += [_flag(f, names) for f in flags]
+    lines += notes or []
     block = "<data>\n" + "\n".join(lines) + "\n</data>"
     if question:
         block += f"\n<question>{clean(question, QUESTION_MAX)}</question>"
@@ -77,6 +88,11 @@ def _column(c: ColumnProfile, shown: str) -> str:
     if c.shapes:
         parts.append("shapes: " + _counts(c.shapes))
     return " | ".join(parts)
+
+
+def shown_values(column: ColumnProfile) -> dict[str, str]:
+    """Shown value -> the real value, for the values listed in the profile."""
+    return {clean(v.value, VALUE_MAX): v.value for v in reversed(column.top_values)}
 
 
 def _counts(items: list[ValueCount]) -> str:

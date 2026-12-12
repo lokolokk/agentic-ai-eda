@@ -206,7 +206,10 @@ class PlannerReply(Reply):
 
 
 class CleaningPlan(BaseModel):
+    """What the Planner proposes. `skipped` holds the issues it chose not to fix."""
+
     operations: list[Operation] = Field(default_factory=list)
+    skipped: list[SkippedIssue] = Field(default_factory=list)
 
 
 class Decision(BaseModel):
