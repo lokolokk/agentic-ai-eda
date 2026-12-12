@@ -1,0 +1,146 @@
+"""Impact: count the rows or cells each operation would touch. Plain code, no LLM.
+
+It only reads. Values from the plan are bound as query parameters, never pasted into SQL, and
+numbers are bound as numbers, so `Quantity < 4.5` works on a whole-number column.
+"""
+
+import re
+from pathlib import Path
+
+import duckdb
+
+from eda_agent.schemas import CleaningPlan, Impact, Operation, is_lossless
+from eda_agent.stages.profile import NUMBER_TYPES
+
+COMPARE = {"==": "=", "!=": "<>", "<": "<", "<=": "<=", ">": ">", ">=": ">="}
+TARGET_TYPES = {"integer": "BIGINT", "decimal": "DOUBLE", "date": "DATE", "timestamp": "TIMESTAMP"}
+# Whitespace is `\s` everywhere (profile, here, and the cleaning in milestone 4), never trim().
+EDGES = r"^\s+|\s+$"
+BLANK = r"^\s*$"
+
+
+def measure(parquet_path: Path, plan: CleaningPlan) -> list[Impact]:
+    """One Impact per operation, in plan order. Changes nothing."""
+    with duckdb.connect() as con:
+        con.read_parquet(str(parquet_path)).create_view("data")
+        rows = con.execute("SELECT count(*) FROM data").fetchall()[0][0]
+        types = {name: dtype for name, dtype, *_ in con.execute("DESCRIBE data").fetchall()}
+        return [_measure(con, op, types, rows) for op in plan.operations]
+
+
+def _measure(
+    con: duckdb.DuckDBPyConnection, op: Operation, types: dict[str, str], rows: int
+) -> Impact:
+    col = '"' + op.column.replace('"', '""') + '"'
+    dtype = types.get(op.column, "")
+    unit, detail, all_convert = "cells", "", False
+
+    def count(where: str, params: list | None = None) -> int:
+        sql = f"SELECT count(*) FROM data WHERE {where}"
+        return con.execute(sql, params or []).fetchall()[0][0]
+
+    match op.op:
+        case "drop_duplicates":
+            unit = "rows"
+            distinct = con.execute("SELECT count(*) FROM (SELECT DISTINCT * FROM data)")
+            found = rows - distinct.fetchall()[0][0]
+        case "drop_rows_where":
+            unit = "rows"
+            found = count(*_condition(col, dtype, op))
+        case "fill_missing":
+            found = count(f"{col} IS NULL")
+            detail = f"fill with {_fill_value(con, col, op)}"
+        case "trim_whitespace":
+            found = count(f"{col} <> regexp_replace({col}, '{EDGES}', '', 'g')")
+        case "blank_to_missing":
+            found = count(f"regexp_matches({col}, '{BLANK}')")
+        case "merge_categories":
+            changing = [p for p in op.mapping if p.old != p.new]
+            marks = ", ".join("?" for _ in changing)
+            found = count(f"{col} IN ({marks})", [p.old for p in changing]) if changing else 0
+        case "cap_outliers":
+            low, high = cap_limits(con, col, op.method)
+            if low is None or high is None:
+                found, detail = 0, "no values"
+            else:
+                found = count(f"{col} < ? OR {col} > ?", [low, high])
+                detail = f"limits {_number(low)} to {_number(high)}"
+        case "parse_type":
+            found = count(f"{col} IS NOT NULL")
+            all_convert = _round_trips(con, col, op.target_type)
+        case _:
+            raise ValueError(f"unknown operation {op.op}")
+    return Impact(
+        issue_id=op.issue_id,
+        count=found,
+        unit=unit,
+        pct=round(100 * found / rows, 2) if rows else 0.0,
+        detail=detail,
+        all_convert=all_convert,
+        lossless=is_lossless(op, all_convert=all_convert),
+    )
+
+
+def _condition(col: str, dtype: str, op: Operation) -> tuple[str, list]:
+    if op.operator == "is_missing":
+        return f"{col} IS NULL", []
+    sql_operator = COMPARE[op.operator]
+    if dtype in NUMBER_TYPES:
+        number = int(op.value) if re.fullmatch(r"-?\d+", op.value) else float(op.value)
+        return f"{col} {sql_operator} ?", [number]
+    if dtype == "VARCHAR":
+        return f"{col} {sql_operator} ?", [op.value]
+    return f"{col} {sql_operator} CAST(? AS {dtype})", [op.value]
+
+
+def _fill_value(con: duckdb.DuckDBPyConnection, col: str, op: Operation) -> str:
+    if op.method == "fixed":
+        return op.value
+    if op.method == "most_common":
+        sql = (
+            f"SELECT {col} FROM data WHERE {col} IS NOT NULL "
+            f"GROUP BY {col} ORDER BY count(*) DESC, {col} LIMIT 1"
+        )
+    else:
+        sql = f"SELECT {'median' if op.method == 'median' else 'avg'}({col}) FROM data"
+    found = con.execute(sql).fetchall()
+    return _number(found[0][0]) if found and found[0][0] is not None else "nothing"
+
+
+def cap_limits(
+    con: duckdb.DuckDBPyConnection, col: str, method: str
+) -> tuple[float | None, float | None]:
+    """The limits `cap_outliers` pulls values in to. Milestone 4 reuses this."""
+    if method == "iqr":
+        q1, q3 = con.execute(
+            f"SELECT quantile_cont({col}, 0.25), quantile_cont({col}, 0.75) FROM data"
+        ).fetchall()[0]
+        if q1 is None or q3 is None:
+            return None, None
+        spread = 1.5 * (q3 - q1)
+        return q1 - spread, q3 + spread
+    low, high = con.execute(
+        f"SELECT quantile_cont({col}, 0.01), quantile_cont({col}, 0.99) FROM data"
+    ).fetchall()[0]
+    return low, high
+
+
+def _round_trips(con: duckdb.DuckDBPyConnection, col: str, target: str) -> bool:
+    """True if every non-null value, cast to the target and back to text, is unchanged."""
+    if target == "text":
+        return True
+    kind = TARGET_TYPES[target]
+    broken = con.execute(
+        f"""SELECT count(*) FROM data WHERE {col} IS NOT NULL AND (
+                TRY_CAST({col} AS {kind}) IS NULL
+                OR CAST(TRY_CAST({col} AS {kind}) AS VARCHAR) <> CAST({col} AS VARCHAR))"""
+    ).fetchall()[0][0]
+    return broken == 0
+
+
+def _number(value: object) -> str:
+    if isinstance(value, float):
+        value = round(value, 4)
+        if value == int(value):
+            return str(int(value))
+    return str(value)

@@ -78,11 +78,12 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T9: Impact counts (S)
 
-- [ ] `measure()` counts rows or cells each operation would touch, with bound parameters; changes nothing
-- [ ] Whitespace means the same everywhere: `\s`, trimmed with `regexp_replace(col, '^\s+|\s+$', '', 'g')`, never `trim()` (which strips spaces only). M4's trim uses it too.
-- [ ] `all_convert` = round trip: every non-null value cast to the target type and back equals the original (so `"007"` → 7 → `"7"` is not lossless; a double `2.5` → integer is not; BIGINT → text is)
-- [ ] Bind comparison values as numbers, not cast to the column type, so `Quantity < 0.5` works on a BIGINT column
-- [ ] Sample: drop duplicates 79 rows, `UnitPrice = 0` 12 rows, trim `Description` 962 cells
+- [x] `measure()` counts rows or cells each operation would touch, with bound parameters; changes nothing
+- [x] Whitespace means the same everywhere: `\s`, trimmed with `regexp_replace(col, '^\s+|\s+$', '', 'g')`, never `trim()` (which strips spaces only). M4's trim uses it too.
+- [x] `all_convert` = round trip: every non-null value cast to the target type and back equals the original (so `"007"` → 7 → `"7"` is not lossless; a double `2.5` → integer is not; BIGINT → text is)
+- [x] Bind comparison values as numbers, not cast to the column type, so `Quantity < 0.5` works on a BIGINT column
+- [x] Sample: drop duplicates 79 rows, `UnitPrice = 0` 12 rows, trim `Description` 962 cells
+- Note: `measure()` also says if an operation is lossless (`Impact.lossless`, from `is_lossless` and the round trip) and shows a detail line (cap limits, fill value). `cap_limits` is reused by milestone 4.
 - Files: `src/eda_agent/stages/impact.py`, `tests/test_impact.py`
 
 ### Checkpoint B (after T9)

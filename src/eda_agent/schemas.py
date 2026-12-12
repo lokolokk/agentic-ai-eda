@@ -220,6 +220,18 @@ class Decision(BaseModel):
     note: str = ""
 
 
+class Impact(BaseModel):
+    """What one operation would touch, counted by code before the user answers."""
+
+    issue_id: str
+    count: int
+    unit: Literal["rows", "cells"]
+    pct: float  # of all rows in the table
+    detail: str = ""  # e.g. "limits 1 to 9" or "fill with 5"
+    all_convert: bool = False  # parse_type only: every value survives a round trip
+    lossless: bool = False  # code's call, from the operation and all_convert
+
+
 def is_lossless(operation: Operation, *, all_convert: bool) -> bool:
     """Code decides, never the LLM. `all_convert` comes from measuring the data."""
     if operation.op == "trim_whitespace":
