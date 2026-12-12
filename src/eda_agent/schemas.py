@@ -213,11 +213,12 @@ class CleaningPlan(BaseModel):
 
 
 class Decision(BaseModel):
-    """The user's answer for one operation, keyed by its issue or dismissed flag id."""
+    """The answer for one operation, keyed by its issue or dismissed flag id."""
 
     issue_id: str
     approved: bool
     note: str = ""
+    source: Literal["auto", "you", "--yes"] = "you"  # how it was decided
 
 
 class Impact(BaseModel):
@@ -230,6 +231,17 @@ class Impact(BaseModel):
     detail: str = ""  # e.g. "limits 1 to 9" or "fill with 5"
     all_convert: bool = False  # parse_type only: every value survives a round trip
     lossless: bool = False  # code's call, from the operation and all_convert
+
+
+class Pending(BaseModel):
+    """An operation that waits for the user, with what a prompt needs to show."""
+
+    issue_id: str
+    operation: Operation
+    impact: Impact
+    severity: str  # "" for a dismissed issue
+    explanation: str  # the issue's explanation, or the reason it was dismissed
+    restore: bool  # True: the issue was dismissed, so approving also restores it
 
 
 def is_lossless(operation: Operation, *, all_convert: bool) -> bool:

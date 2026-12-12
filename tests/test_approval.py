@@ -1,0 +1,133 @@
+"""Approval rules: code decides what runs by itself and what waits for the user."""
+
+import pytest
+
+from eda_agent.approval import approve_all, check_answers, sort_operations
+from eda_agent.schemas import (
+    CleaningPlan,
+    Decision,
+    DismissedIssue,
+    Impact,
+    InspectorResult,
+    Operation,
+    RankedIssue,
+)
+
+
+def op(issue_id: str, name: str, column: str = "", **fields: object) -> Operation:
+    base = {
+        "issue_id": issue_id,
+        "op": name,
+        "column": column,
+        "operator": "",
+        "value": "",
+        "method": "",
+        "target_type": "",
+        "mapping": [],
+        "reason": "because",
+    }
+    return Operation.model_validate({**base, **fields})
+
+
+def impact(issue_id: str, *, lossless: bool, count: int = 5) -> Impact:
+    return Impact(issue_id=issue_id, count=count, unit="rows", pct=1.0, lossless=lossless)
+
+
+INSPECTED = InspectorResult(
+    issues=[
+        RankedIssue(
+            id="I1",
+            flag_id="F1",
+            kind="duplicate",
+            column="",
+            severity="HIGH",
+            explanation="inflates totals",
+        ),
+        RankedIssue(
+            id="I2",
+            flag_id="F2",
+            kind="whitespace",
+            column="Description",
+            severity="LOW",
+            explanation="spaces",
+        ),
+    ],
+    dismissed=[
+        DismissedIssue(flag_id="F3", reason="returns"),
+        DismissedIssue(flag_id="F4", reason="padding is harmless"),
+    ],
+    column_meanings=[],
+)
+PLAN = CleaningPlan(
+    operations=[
+        op("I1", "drop_duplicates"),
+        op("I2", "trim_whitespace", "Description"),
+        op("F3", "drop_rows_where", "Quantity", operator="<", value="0"),
+        op("F4", "trim_whitespace", "Country"),
+    ]
+)
+IMPACTS = [
+    impact("I1", lossless=False),
+    impact("I2", lossless=True),
+    impact("F3", lossless=False),
+    impact("F4", lossless=True),
+]
+
+
+def test_a_lossless_operation_for_a_kept_issue_runs_by_itself() -> None:
+    _, auto = sort_operations(PLAN, IMPACTS, INSPECTED)
+
+    assert auto == [Decision(issue_id="I2", approved=True, source="auto")]
+
+
+def test_destructive_operations_and_dismissed_issues_wait_for_the_user() -> None:
+    pending, _ = sort_operations(PLAN, IMPACTS, INSPECTED)
+
+    # F4 is lossless, but its issue was dismissed: restoring it is still the user's call.
+    assert [(p.issue_id, p.restore) for p in pending] == [
+        ("I1", False),
+        ("F3", True),
+        ("F4", True),
+    ]
+
+
+def test_a_pending_operation_carries_what_the_prompt_shows() -> None:
+    pending, _ = sort_operations(PLAN, IMPACTS, INSPECTED)
+    kept, dismissed, _ = pending
+
+    assert (kept.severity, kept.explanation) == ("HIGH", "inflates totals")
+    assert kept.operation.op == "drop_duplicates" and kept.impact.count == 5
+    assert (dismissed.severity, dismissed.explanation) == ("", "returns")
+
+
+def test_nothing_pending_when_everything_is_lossless_and_kept() -> None:
+    plan = CleaningPlan(operations=[PLAN.operations[1]])
+
+    pending, auto = sort_operations(plan, [IMPACTS[1]], INSPECTED)
+
+    assert pending == [] and [d.issue_id for d in auto] == ["I2"]
+
+
+def test_yes_approves_what_was_proposed_and_restores_nothing() -> None:
+    pending, _ = sort_operations(PLAN, IMPACTS, INSPECTED)
+
+    decisions = approve_all(pending)
+
+    assert [(d.issue_id, d.approved, d.source) for d in decisions] == [
+        ("I1", True, "--yes"),
+        ("F3", False, "--yes"),
+        ("F4", False, "--yes"),
+    ]
+
+
+def test_every_pending_operation_needs_exactly_one_answer() -> None:
+    pending, _ = sort_operations(PLAN, IMPACTS, INSPECTED)
+    answers = approve_all(pending)
+
+    check_answers(pending, answers)  # fine
+    with pytest.raises(ValueError, match="F3"):
+        check_answers(pending, answers[:1] + answers[2:])
+    with pytest.raises(ValueError, match="I9"):
+        check_answers(pending, [*answers, Decision(issue_id="I9", approved=True)])
+    with pytest.raises(ValueError, match="I1"):
+        check_answers(pending, [*answers, answers[0]])
