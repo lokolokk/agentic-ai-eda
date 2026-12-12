@@ -108,6 +108,10 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [ ] No terminal and no `--yes` → `Error: no one to approve operations; add --yes`, before any LLM call, no run folder left
 - [ ] `LLMError` and `ConfigError` → one line, exit 1
 - [ ] `test_cli` updated (approved): `--yes`, saved replies, new files
+- [ ] A real terminal check with `sys.stdin.isatty()` and its own error type (today the error fires whenever `--yes` is missing). Test with `isatty` patched; check PowerShell and Git Bash (mintty may report no terminal)
+- [ ] Ctrl+C at a prompt prints one line, not a traceback, and keeps the files already written
+- [ ] Answers: the first letter is y or n and the rest is the note; anything else asks again. Typed answers get `source="you"`; `check_answers` refuses `source="auto"` from outside the graph
+- [ ] `--question` is passed through to `run_pipeline`
 - Files: `src/eda_agent/cli.py`, `tests/test_cli.py`
 
 ### T12: Report and `plan.json` (S)
@@ -126,6 +130,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T13: Saved replies (S, paid: ask first)
 
 - [ ] A `live` test records Qwen's replies for `tiny.csv` and the sample into `tests/replies/`; default tests replay them
+- [ ] Store a fingerprint with each recorded reply (prompt name + hash of the user message); a mismatch fails with "saved reply is stale: the prompt or data changed since recording" instead of replaying it
 - Files: `tests/test_live.py`, `tests/replies/`, `tests/conftest.py`
 
 ### T14: Docs and `/verify` step 3 (S)

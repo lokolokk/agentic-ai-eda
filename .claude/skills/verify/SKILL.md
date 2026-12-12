@@ -31,7 +31,7 @@ Run the pipeline on the sample CSV, answering from saved replies. It needs no AP
 EDA_AGENT_REPLIES=tests/replies/sample uv run eda-agent samples/online_retail_5k.csv --yes
 ```
 
-(PowerShell: `$env:EDA_AGENT_REPLIES="tests/replies/sample"; uv run eda-agent samples/online_retail_5k.csv --yes`)
+(PowerShell: `$env:EDA_AGENT_REPLIES="tests/replies/sample"; uv run eda-agent samples/online_retail_5k.csv --yes; Remove-Item Env:EDA_AGENT_REPLIES`. Always unset it: left set, it makes real runs play these replies. The command prints "Using saved replies" when it is on.)
 
 It passes only if all of these hold:
 

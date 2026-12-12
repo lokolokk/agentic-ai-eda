@@ -59,6 +59,18 @@ def test_sample_runs_end_to_end(
     assert (nulls["CustomerID"], nulls["Description"]) == (1205, 12)
 
 
+def test_saved_replies_are_announced_so_they_never_pass_for_real_qwen(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], replay_sample: None
+) -> None:
+    freeze_clock(monkeypatch)
+
+    cli.main([str(SAMPLE), "--yes"])
+
+    assert (
+        f"Using saved replies from {REPLIES / 'sample'}: no Qwen calls\n" in capsys.readouterr().err
+    )
+
+
 def test_without_yes_nobody_approves_so_it_stops_before_any_llm_call(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
@@ -68,7 +80,9 @@ def test_without_yes_nobody_approves_so_it_stops_before_any_llm_call(
 
     assert cli.main([str(TINY)]) == 1
 
-    assert capsys.readouterr().err == "Error: no one to approve operations; add --yes\n"
+    assert capsys.readouterr().err.splitlines()[-1] == (
+        "Error: no one to approve operations; add --yes"
+    )
     assert list(Path("runs").iterdir()) == []
 
 
@@ -92,7 +106,9 @@ def test_a_qwen_failure_is_one_line_and_keeps_the_data_and_profile(
 
     assert cli.main([str(TINY), "--yes"]) == 1
 
-    assert capsys.readouterr().err.startswith("Error: no saved reply 1 for inspector")
+    assert (
+        capsys.readouterr().err.splitlines()[-1].startswith("Error: no saved reply 1 for inspector")
+    )
     # The log is written even for a failed call: a failed paid run is when you need the tokens.
     assert sorted(p.name for p in run_dir.iterdir()) == [
         "data.parquet",
