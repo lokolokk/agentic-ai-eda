@@ -59,7 +59,9 @@ def test_duplicates_count_the_extra_rows(tiny: Path) -> None:
     ("fields", "rows"),
     [
         ({"column": "Quantity", "operator": "<", "value": "0"}, 1),
-        ({"column": "Quantity", "operator": "<", "value": "4.5"}, 3),  # a decimal on a BIGINT
+        # A decimal on a BIGINT column must not be rounded: rounded, these would give 1 and 3.
+        ({"column": "Quantity", "operator": "<", "value": "4.4"}, 3),
+        ({"column": "Quantity", "operator": ">", "value": "3.6"}, 5),
         ({"column": "CustomerID", "operator": "is_missing"}, 2),
         ({"column": "InvoiceNo", "operator": "==", "value": "536365"}, 2),
         ({"column": "InvoiceNo", "operator": "!=", "value": "536365"}, 4),
@@ -91,11 +93,14 @@ def test_a_value_is_bound_never_pasted_into_the_query(tmp_path: Path) -> None:
 
 
 def test_fill_missing_counts_the_gaps_and_names_the_value(tiny: Path) -> None:
+    price = impact_of(tiny, op("fill_missing", "UnitPrice", method="median"))
     median = impact_of(tiny, op("fill_missing", "CustomerID", method="median"))
     common = impact_of(tiny, op("fill_missing", "Description", method="most_common"))
     fixed = impact_of(tiny, op("fill_missing", "CustomerID", method="fixed", value="0"))
 
-    assert (median.count, median.unit, median.detail) == (2, "cells", "fill with 15448.5")
+    # A whole-number column gets a whole number: 15448.5 rounds to 15449, as milestone 4 will write.
+    assert (median.count, median.unit, median.detail) == (2, "cells", "fill with 15449")
+    assert price.detail == "fill with 2.5"
     assert (common.count, common.detail) == (1, "fill with MUG")
     assert fixed.detail == "fill with 0"
 
@@ -130,7 +135,9 @@ def test_trim_and_blank_count_cells_that_would_change(tmp_path: Path) -> None:
     trim = impact_of(path, op("trim_whitespace", "v"))
     blank = impact_of(path, op("blank_to_missing", "v"))
 
-    assert (trim.count, trim.unit, trim.lossless) == (2, "cells", True)
+    # Trim counts text with content plus edge spaces (as the profile's `padded` does);
+    # whitespace-only cells belong to blank_to_missing.
+    assert (trim.count, trim.unit, trim.lossless) == (1, "cells", True)
     assert (blank.count, blank.lossless) == (1, False)
 
 

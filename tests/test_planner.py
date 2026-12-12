@@ -42,6 +42,7 @@ PROFILE = Profile(
         col("Description", "VARCHAR", padded=4),
         col("InvoiceDate", "TIMESTAMP"),
         col("UnitPrice", "DOUBLE", zeros=2),
+        col("Active", "BOOLEAN"),
         col(
             "Notes",
             "VARCHAR",
@@ -210,23 +211,101 @@ def only(issue: RankedIssue) -> InspectorResult:
 VARIANTS = only(ranked(1, "", "spelling_variants", "Country", "HIGH", "variants"))
 
 
-def test_columns_and_values_in_the_plan_are_the_real_ones(tmp_path: Path) -> None:
-    # Qwen sees the cleaned form "EIRE ‹x›"; the plan must carry the file's own "EIRE <x>",
-    # both for the value it merges away and for the value it merges into.
-    merge = op(
-        "I1",
-        "merge_categories",
-        "Country",
-        mapping=[{"old": "Eire", "new": "EIRE ‹x›"}, {"old": "EIRE ‹x›", "new": "Ireland"}],
-    )
+@pytest.mark.parametrize(
+    ("pair", "expected"),
+    [
+        # Qwen sees "EIRE ‹x›"; the plan must carry the file's own "EIRE <x>", whether the
+        # value is merged away (old) or merged into (new).
+        ({"old": "EIRE ‹x›", "new": "Ireland"}, ("EIRE <x>", "Ireland")),
+        ({"old": "Eire", "new": "EIRE ‹x›"}, ("Eire", "EIRE <x>")),
+    ],
+)
+def test_columns_and_values_in_the_plan_are_the_real_ones(
+    tmp_path: Path, pair: dict, expected: tuple[str, str]
+) -> None:
+    merge = op("I1", "merge_categories", "Country", mapping=[pair])
 
     plan = run(FakeSend(reply([merge])), tmp_path, inspected=VARIANTS)
 
     [merged] = plan.operations
-    assert [(p.old, p.new) for p in merged.mapping] == [
-        ("Eire", "EIRE <x>"),
-        ("EIRE <x>", "Ireland"),
-    ]
+    assert [(p.old, p.new) for p in merged.mapping] == [expected]
+
+
+@pytest.mark.parametrize(
+    ("mapping", "hint"),
+    [
+        (
+            [{"old": "Eire", "new": "UK"}, {"old": "UK", "new": "Ireland"}],
+            "chain",
+        ),
+        ([{"old": "Eire", "new": "UK"}, {"old": "Eire", "new": "Ireland"}], "listed twice"),
+    ],
+)
+def test_a_merge_may_not_chain_or_repeat_a_value(
+    tmp_path: Path, mapping: list[dict], hint: str
+) -> None:
+    bad = reply([op("I1", "merge_categories", "Country", mapping=mapping)])
+    fine = reply([op("I1", "merge_categories", "Country", mapping=[mapping[0]])])
+    send = FakeSend(bad, fine)
+
+    run(send, tmp_path, inspected=VARIANTS)
+
+    assert hint in send.calls[1][-1]["content"]
+
+
+@pytest.mark.parametrize(
+    ("fields", "hint"),
+    [
+        (
+            {"column": "InvoiceDate", "operator": ">=", "value": "2010-13-45"},
+            "is not a date",
+        ),
+        (
+            {"column": "InvoiceDate", "operator": ">=", "value": "2010-12-01xyz"},
+            "is not a date",
+        ),
+        (
+            {"column": "Active", "operator": "==", "value": "true"},
+            "number, text or date column",
+        ),
+    ],
+)
+def test_a_value_that_would_crash_the_count_is_retried(
+    tmp_path: Path, fields: dict, hint: str
+) -> None:
+    issue = only(ranked(1, "", "impossible_value", fields["column"], "HIGH", "bad"))
+    bad = reply([op("I1", "drop_rows_where", **fields)])
+    fine = reply([op("I1", "drop_rows_where", fields["column"], operator="is_missing")])
+    send = FakeSend(bad, fine)
+
+    run(send, tmp_path, inspected=issue)
+
+    assert hint in send.calls[1][-1]["content"]
+
+
+def test_real_dates_are_accepted(tmp_path: Path) -> None:
+    issue = only(ranked(1, "", "impossible_value", "InvoiceDate", "HIGH", "late"))
+    for value in ("2010-12-01", "2010-12-01 08:26:00"):
+        answer = reply([op("I1", "drop_rows_where", "InvoiceDate", operator=">", value=value)])
+
+        plan = run(FakeSend(answer), tmp_path, inspected=issue)
+
+        assert plan.operations[0].value == value
+
+
+def test_converting_text_to_text_is_refused(tmp_path: Path) -> None:
+    same = reply(
+        [
+            op("I1", "drop_duplicates"),
+            op("I3", "parse_type", "Description", target_type="text"),
+        ],
+        [{"issue_id": "I2", "reason": "r"}, {"issue_id": "F3", "reason": "r"}],
+    )
+    send = FakeSend(same, GOOD)
+
+    run(send, tmp_path)
+
+    assert "already text" in send.calls[1][-1]["content"]
 
 
 def test_a_text_value_in_a_condition_is_mapped_back_too(tmp_path: Path) -> None:

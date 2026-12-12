@@ -15,6 +15,7 @@ from eda_agent.stages.profile import NUMBER_TYPES
 COMPARE = {"==": "=", "!=": "<>", "<": "<", "<=": "<=", ">": ">", ">=": ">="}
 TARGET_TYPES = {"integer": "BIGINT", "decimal": "DOUBLE", "date": "DATE", "timestamp": "TIMESTAMP"}
 # Whitespace is `\s` everywhere (profile, here, and the cleaning in milestone 4), never trim().
+PADDED = r"^\s+\S|\S\s+$"  # content plus edge spaces; whitespace-only cells are blanks
 EDGES = r"^\s+|\s+$"
 BLANK = r"^\s*$"
 
@@ -49,9 +50,9 @@ def _measure(
             found = count(*_condition(col, dtype, op))
         case "fill_missing":
             found = count(f"{col} IS NULL")
-            detail = f"fill with {_fill_value(con, col, op)}"
+            detail = f"fill with {_fill_value(con, col, op, dtype)}"
         case "trim_whitespace":
-            found = count(f"{col} <> regexp_replace({col}, '{EDGES}', '', 'g')")
+            found = count(f"regexp_matches({col}, '{PADDED}')")
         case "blank_to_missing":
             found = count(f"regexp_matches({col}, '{BLANK}')")
         case "merge_categories":
@@ -93,7 +94,8 @@ def _condition(col: str, dtype: str, op: Operation) -> tuple[str, list]:
     return f"{col} {sql_operator} CAST(? AS {dtype})", [op.value]
 
 
-def _fill_value(con: duckdb.DuckDBPyConnection, col: str, op: Operation) -> str:
+def _fill_value(con: duckdb.DuckDBPyConnection, col: str, op: Operation, dtype: str) -> str:
+    """The value a fill would write. A whole-number column gets a whole number (rounded)."""
     if op.method == "fixed":
         return op.value
     if op.method == "most_common":
@@ -102,7 +104,9 @@ def _fill_value(con: duckdb.DuckDBPyConnection, col: str, op: Operation) -> str:
             f"GROUP BY {col} ORDER BY count(*) DESC, {col} LIMIT 1"
         )
     else:
-        sql = f"SELECT {'median' if op.method == 'median' else 'avg'}({col}) FROM data"
+        stat = f"{'median' if op.method == 'median' else 'avg'}({col})"
+        whole = dtype in NUMBER_TYPES and dtype not in ("FLOAT", "DOUBLE")
+        sql = f"SELECT {f'round({stat})' if whole else stat} FROM data"
     found = con.execute(sql).fetchall()
     return _number(found[0][0]) if found and found[0][0] is not None else "nothing"
 

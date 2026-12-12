@@ -83,7 +83,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [x] `all_convert` = round trip: every non-null value cast to the target type and back equals the original (so `"007"` → 7 → `"7"` is not lossless; a double `2.5` → integer is not; BIGINT → text is)
 - [x] Bind comparison values as numbers, not cast to the column type, so `Quantity < 0.5` works on a BIGINT column
 - [x] Sample: drop duplicates 79 rows, `UnitPrice = 0` 12 rows, trim `Description` 962 cells
-- Note: `measure()` also says if an operation is lossless (`Impact.lossless`, from `is_lossless` and the round trip) and shows a detail line (cap limits, fill value). `cap_limits` is reused by milestone 4.
+- Note: `measure()` also says if an operation is lossless (`Impact.lossless`, from `is_lossless` and the round trip) and shows a detail line (cap limits, fill value). `cap_limits` is reused by milestone 4. For milestone 4: trim skips whitespace-only cells (they are `blank_to_missing`'s), a whole-number fill value is `round()`ed as `measure` shows, and merge mappings apply all at once (chains are refused in the Planner).
 - Files: `src/eda_agent/stages/impact.py`, `tests/test_impact.py`
 
 ### Checkpoint B (after T9)

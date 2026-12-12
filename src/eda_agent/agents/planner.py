@@ -7,6 +7,7 @@ decides later which operations need approval.
 
 import math
 import re
+from datetime import datetime
 from pathlib import Path
 
 from eda_agent.agents.summary import (
@@ -34,7 +35,6 @@ from eda_agent.stages.profile import NUMBER_TYPES
 
 DECIMAL_TYPES = {"FLOAT", "DOUBLE"}
 
-ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
 ORDERING = ("<", "<=", ">", ">=")
 
 
@@ -157,13 +157,21 @@ def _operation_problems(
             )
         elif op.operator not in ("is_missing", ""):
             found += _value_problems(op, column, whole=False)
-            if when and not ISO_DATE.match(op.value):
-                found.append(f"{op.issue_id} value {op.value} is not a date like 2010-12-01")
     if op.op == "parse_type" and not text and op.target_type != "text":
         found.append(f"{start} to {op.target_type}: only text columns can be converted")
+    if op.op == "parse_type" and text and op.target_type == "text":
+        found.append(f"{start}: the column is already text")
     if op.op == "merge_categories":
         usable, shown = shown_values(column), all_shown_values(column)
+        olds = [pair.old for pair in op.mapping]
+        for twice in sorted({o for o in olds if olds.count(o) > 1}):
+            found.append(f"{op.issue_id} {twice} is listed twice; list each old value once")
         for pair in op.mapping:
+            if pair.new in olds and pair.new != pair.old:
+                found.append(
+                    f"{op.issue_id} {pair.old} -> {pair.new} makes a chain: {pair.new} is also "
+                    "merged away. Merge each value straight into its final value"
+                )
             if pair.old not in shown:
                 found.append(
                     f"{op.issue_id} {pair.old} is not a value of {op.column}; "
@@ -185,6 +193,14 @@ def _value_problems(op: Operation, column: ColumnProfile, *, whole: bool = True)
     elif column.dtype == "VARCHAR":
         if op.value in all_shown_values(column) and op.value not in shown_values(column):
             return [_cut_value(op, op.value)]
+    elif column.dtype == "DATE" or column.dtype.startswith("TIMESTAMP"):
+        if not _is_date(op.value):
+            return [f"{op.issue_id} value {op.value} is not a date like 2010-12-01"]
+    else:
+        return [
+            f"{op.issue_id} {op.op} on {op.column}: values only work on a number, "
+            "text or date column"
+        ]
     return []
 
 
@@ -193,6 +209,14 @@ def _cut_value(op: Operation, value: str) -> str:
         f"{op.issue_id} {value} is shortened or ambiguous in the summary and cannot be used; "
         "pick another value"
     )
+
+
+def _is_date(value: str) -> bool:
+    try:
+        datetime.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _is_number(value: str) -> bool:
