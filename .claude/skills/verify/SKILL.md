@@ -25,7 +25,7 @@ Do not run `pytest -m live` here: live tests hit the paid API and run only when 
 
 ## 3. Use it like a user (real run)
 
-Run the pipeline on the sample CSV, answering from saved replies. It needs no API key and costs nothing.
+Run the pipeline on the sample CSV, answering from the hand-written saved replies. It needs no API key and costs nothing. (Not the recorded ones: they go stale when a prompt changes, and re-recording is paid. `tests/test_recorded.py` already replays those.)
 
 ```
 EDA_AGENT_REPLIES=tests/replies/sample uv run eda-agent samples/online_retail_5k.csv --yes

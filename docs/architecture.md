@@ -2,13 +2,14 @@
 
 **Core rule:** the LLM decides, code computes. The LLM sees summaries, never raw rows, and every LLM output is validated before code acts on it.
 
-## Built so far (milestone 2)
+## Built so far (milestone 3)
 
-- **Runs:** `uv run eda-agent <file.csv>` (or `python -m eda_agent`) writes `runs/<date_time>/` with `data.parquet`, `profile.json` and `report.html`.
-- **Real:** ingest (DuckDB, UTF-8 CSV only), profile (DuckDB stats only; fg-data-profiling comes later), report (Jinja2, auto-escaped, in `templates/`).
-- **Stubs:** the 4 agents return empty answers and make no LLM call.
-- **Not built:** Approve, Clean, Verify, `llm.py`, `config.py`, `prompts/`, `app/`, `eval/`.
-- **Graph:** a straight line with no checkpointer. The profile step's node is `profiler`, because a node cannot share its name with a state key.
+- **Runs:** `uv run eda-agent <file.csv> [--question TEXT] [--yes]` writes `runs/<date_time>/` with `data.parquet`, `profile.json`, `llm_log.jsonl`, `plan.json` and `report.html`. The data is not changed yet.
+- **Real:** ingest, profile (DuckDB stats, plus counts the rules need), rules (code flags), Inspector and Planner agents (Qwen through `llm.py`: validate, retry, log), measure (how many rows or cells each operation would touch), approve (pauses with `interrupt()`; the CLI asks y/n/note), report (issues, plan, decisions).
+- **Stubs:** the chart and insight agents return empty answers and make no LLM call.
+- **Not built:** Clean, Verify, `app/`, `eval/`.
+- **Graph:** a straight line: ingest, profiler, rules, inspector, planner, measure, approve, chart, insight, report. It has an `InMemorySaver` checkpointer that knows the `schemas.py` types. A node cannot share its name with a state key, hence `profiler` and `inspector`. Config and the Qwen sender reach the nodes by closure, never through state, so the checkpointer never stores the key.
+- **Approval:** an operation runs by itself only if code judges it lossless and its issue was kept. Everything else waits. `--yes` approves what was proposed and restores nothing; typed answers are recorded with their note. No terminal and no `--yes` stops before any LLM call.
 
 The rest of this document describes the finished design.
 
@@ -17,9 +18,11 @@ The rest of this document describes the finished design.
 ```mermaid
 flowchart TD
     A[Ingest] --> B[Profile]
-    B --> C[Inspector agent]
+    B --> R[Rules]
+    R --> C[Inspector agent]
     C --> D[Planner agent]
-    D --> E{{Approve: human}}
+    D --> M[Measure]
+    M --> E{{Approve: human}}
     E --> F[Clean]
     F --> G[Verify]
     G --> H[Chart agent]
@@ -31,8 +34,10 @@ flowchart TD
 |---|---|---|---|
 | Ingest | stage | `stages/ingest.py` | uploaded file → Parquet + column types (encoding, delimiter and types detected) |
 | Profile | stage | `stages/profile.py` | Parquet → `Profile` (fg-data-profiling + DuckDB stats) |
+| Rules | stage | `stages/rules.py` | `Profile` → flags with ids (duplicates, missing, negatives, zeros, extra spaces, blanks) |
 | Inspector | agent | `agents/inspector.py` | `Profile` + rule-based flags → ranked, explained `Issue` list |
 | Plan | agent | `agents/planner.py` | issues → `CleaningPlan` of whitelisted operations (validated JSON) |
+| Measure | stage | `stages/impact.py` | plan + Parquet → rows or cells each operation would touch (nothing changes) |
 | Approve | graph node | `graph.py` | plan → user decision per operation (`interrupt()`) |
 | Clean | stage | `stages/clean.py` | Parquet + approved operations → cleaned Parquet |
 | Verify | stage | `stages/verify.py` | before/after profiles → per-operation diff, out-of-scope changes flagged |
@@ -40,8 +45,8 @@ flowchart TD
 | Insights | agent | `agents/insight.py` | profile → `Claim` list; each value recomputed, unsupported claims dropped |
 | Report | stage | `stages/report.py` | everything → HTML report, cleaned data, cleaning log, reproduction script |
 
-- **Agents** (4) call the LLM. Each has its own name, prompt file and role. Their tests replay recorded LLM replies.
-- **Stages** (5) are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
+- **Agents** (4) call the LLM. Each has its own name, prompt file and role. Their tests replay saved LLM replies.
+- **Stages** (7) are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
 - There is no "coder" agent. Code that runs on the data is always ours; the "LLM writes free code" style exists only as an eval baseline.
 
 ## Modules
@@ -49,17 +54,19 @@ flowchart TD
 ```
 src/eda_agent/
 ├── config.py       # settings from env vars (API key, base URL, model)
+├── approval.py     # what runs alone, what waits, what --yes does, how answers are read
 ├── llm.py          # the ONLY place that calls Qwen; validate + retry; logs model, prompt version, tokens, cost
-├── schemas.py      # Pydantic: Profile, Issue, CleaningPlan, ChartSpec, Claim
+├── replay.py       # saved replies instead of Qwen (tests, /verify); recorder; fingerprints
+├── schemas.py      # Pydantic: Profile, Issue, Operation, CleaningPlan, Decision, ChartSpec, Claim
 ├── prompts/        # prompt text files, versioned
 ├── agents/         # inspector, planner, chart, insight (LLM)
-├── stages/         # ingest, profile, clean, verify, report (plain code)
+├── stages/         # ingest, profile, rules, impact, clean, verify, report (plain code)
 ├── templates/      # report HTML template
 ├── cli.py          # the eda-agent command (__main__.py runs it too)
 └── graph.py        # LangGraph wiring only
 app/                # Streamlit app: no pipeline logic
 eval/               # injected-error evaluation (real Qwen, run manually)
-tests/              # pytest; tests/replies/ holds saved Qwen replies
+tests/              # pytest; tests/replies/ holds saved Qwen replies (hand-written and recorded)
 ```
 
 ## Data flow
@@ -67,7 +74,7 @@ tests/              # pytest; tests/replies/ holds saved Qwen replies
 - Data lives on disk as Parquet, keyed by run. Graph state holds the **path** and small summaries, never a DataFrame (checkpointers serialize state at every step).
 - The LLM receives profiles and issue summaries. Column names and sample values are delimited, truncated and marked as data.
 - Every LLM reply is parsed into a Pydantic model. A failed parse is retried with the error message.
-- The approved plan is exported as a JSON list of operations plus a standalone pandas/DuckDB script.
+- `plan.json` holds the operations with their size and decision (`SavedPlan`); milestone 4 applies the approved ones. Later the approved plan is also exported with a standalone pandas/DuckDB script.
 
 ## App
 
@@ -79,8 +86,9 @@ Single wizard page (`app/main.py`): upload → working → approve → results. 
 
 ## Testing
 
-- Default `pytest`: fast, free, no API key. Agent tests replay saved Qwen reply texts (one JSON file per call, no URLs or headers) and hand-written fake replies for odd cases.
-- `pytest -m live`: real Qwen calls, run by hand.
+- Default `pytest`: fast, free, no API key. The Qwen settings are removed from the environment in every non-`live` test, so a test that forgets to fake Qwen fails instead of billing.
+- Saved replies come in two kinds. **Hand-written** (`tests/replies/tiny`, `sample`): made up for odd cases, such as the restore prompt. **Recorded** (`tests/replies/recorded/`): real Qwen replies, each with a fingerprint of the prompt, data and schema it answered; if any of them changes, replay fails with "saved reply is stale".
+- `pytest -m live`: real Qwen calls, paid, run by hand. `tests/test_live.py` re-records the recordings.
 - CI on every PR: ruff, pytest, gitleaks.
 
 Decisions behind this design: [docs/adr/](adr/).

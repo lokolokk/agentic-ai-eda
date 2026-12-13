@@ -27,6 +27,15 @@ An agentic EDA pipeline whose cleaning is **gated, verified and measured**:
 6. The pipeline draws charts and writes insights. Every number in an insight is recomputed, and unsupported claims are dropped.
 7. The user downloads an HTML report, the cleaned dataset, the cleaning log, and a standalone script that reproduces the cleaning without the LLM.
 
+## Why the question comes first
+
+The right cleaning depends on what you want to learn. Same sample, two runs of the real Qwen model (2026-12-13):
+
+- Asked "which countries buy the most?", it ranked repeated rows first and missing customer ids low: country totals do not need a customer id.
+- Asked nothing, it ranked missing customer ids first and added a type issue on that column.
+
+A repeated row is a bad idea to keep when you total sales. A missing customer id only hurts when you count buyers. So the question is optional, but it is asked up front: it steers which destructive fixes are proposed first. Until milestone 5 it only steers; it is answered after cleaning.
+
 ## Scope
 
 In scope:

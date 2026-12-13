@@ -67,3 +67,13 @@ _Avoid_: Safe fix, auto fix
 **Destructive operation**:
 An operation that drops or changes values, so it waits for the user's approval.
 _Avoid_: Risky fix
+
+### Tests
+
+**Saved reply**:
+A file holding one Qwen reply, played back instead of calling Qwen. Hand-written ones cover odd cases; recorded ones are real answers.
+_Avoid_: Mock reply, cassette
+
+**Fingerprint**:
+A hash of everything Qwen was sent (prompt, data, schema), stored next to a recorded reply. A different hash means the reply is stale.
+_Avoid_: Checksum, cache key
