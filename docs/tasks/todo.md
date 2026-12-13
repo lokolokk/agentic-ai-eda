@@ -88,7 +88,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### Checkpoint B (after T9)
 
-- [ ] `/verify` passes; each agent works on saved fake replies; review with you
+- [x] `/verify` passes; each agent works on saved fake replies; review with you (you reviewed 2026-12-13, with the T15 review)
 
 ## Phase 3: approval, CLI, report
 
@@ -146,6 +146,6 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T15: PR
 
-- [ ] `review-2axis` on the branch; fix real findings
+- [x] `review-2axis` on the branch; fix real findings (no hard violations; 5 small fixes in `52e95c2`; refactor smells and the `llm.py` retry text left as is)
 - [ ] PR `m3-llm-brain` → `main` with the `pr` skill; ask before push
 - [ ] CI green; you approve and merge (no squash)
