@@ -105,11 +105,11 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T11: CLI (M)
 
 - [x] `--question`, `--yes`; y/n/note per destructive operation; restore prompt for dismissed issues; `--yes` restores nothing
-- [x] No terminal and no `--yes` → `Error: no one to approve operations; add --yes`, before any LLM call, no run folder left
+- [ ] No terminal and no `--yes` → `Error: no one to approve operations; add --yes`, before any LLM call, no run folder left. Done for a pipe or no stdin. **Gap:** `< NUL` / `< /dev/null` on Windows count as a terminal, so the Inspector and Planner run (paid calls) before it stops at the first prompt. Fix = also check the console mode of the stdin handle on win32 (waits for your OK)
 - [x] `LLMError` and `ConfigError` → one line, exit 1
 - [x] `test_cli` updated (approved): `--yes`, saved replies, new files
-- [x] A real terminal check with `sys.stdin.isatty()` and its own error type (today the error fires whenever `--yes` is missing). Test with `isatty` patched; check PowerShell and Git Bash (mintty may report no terminal)
-- [x] Ctrl+C at a prompt prints one line, not a traceback, and keeps the files already written
+- [ ] A real terminal check with `sys.stdin.isatty()` and its own error type (today the error fires whenever `--yes` is missing). Test with `isatty` patched; check PowerShell and Git Bash (mintty may report no terminal). Done: `isatty` check, `NoTerminalError`, PowerShell reports a terminal. **Left: you check Git Bash**
+- [x] Ctrl+C at a prompt prints one line, not a traceback, and keeps the files already written (tested with a faked `input`; one hand check at a real prompt is left for you)
 - [x] Answers: the first letter is y or n and the rest is the note; anything else asks again. Typed answers get `source="you"`; `check_answers` refuses `source="auto"` from outside the graph
 - [x] `--question` is passed through to `run_pipeline`
 - Note: `parse_answer` (in `approval.py`) reads `y`/`yes`/`n`/`no` (any case) then the note; `yes` is not "y" + note "es". Empty Enter, `maybe`, `nope` ask again: never a default yes. `NoTerminalError`, `describe`, `prompt_line` and `ask_each` live in `cli.py`. Ctrl+C, Ctrl+Z or closed input at a prompt: "Stopped. Files written so far are kept in <run folder>", exit 130. PowerShell reports a terminal (checked). Known limits: Git Bash (mintty) may report no terminal, so it needs `--yes` (not checked); `< NUL` or `< /dev/null` count as a terminal on Windows, so they stop at the first prompt (exit 130) instead of the no-terminal error.
