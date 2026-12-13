@@ -126,6 +126,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### Checkpoint C (after T12)
 
 - [ ] `/verify` passes; one real paid run on the sample (ask first) works end to end; review with you
+- Result (2026-12-13, `qwen4-max`, `--yes --question "which countries buy the most?"`): exit 0, no retries, temperature 0 accepted. Inspector 2,117 in / 450 out tokens, Planner 2,525 / 332. Cost is null (no prices set). Run wrote `data.parquet`, `llm_log.jsonl`, `plan.json`, `profile.json`, `report.html`. Waiting for your review of the report.
 
 ## Phase 4: ship
 
