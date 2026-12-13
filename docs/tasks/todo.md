@@ -105,10 +105,10 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T11: CLI (M)
 
 - [x] `--question`, `--yes`; y/n/note per destructive operation; restore prompt for dismissed issues; `--yes` restores nothing
-- [ ] No terminal and no `--yes` → `Error: no one to approve operations; add --yes`, before any LLM call, no run folder left. Done for a pipe or no stdin. **Gap:** `< NUL` / `< /dev/null` on Windows count as a terminal, so the Inspector and Planner run (paid calls) before it stops at the first prompt. Fix = also check the console mode of the stdin handle on win32 (waits for your OK)
+- [x] No terminal and no `--yes` → `Error: no one to approve operations; add --yes`, before any LLM call, no run folder left (also for `< NUL`, which `isatty()` calls a terminal on Windows: `_has_terminal` checks the console mode too)
 - [x] `LLMError` and `ConfigError` → one line, exit 1
 - [x] `test_cli` updated (approved): `--yes`, saved replies, new files
-- [ ] A real terminal check with `sys.stdin.isatty()` and its own error type (today the error fires whenever `--yes` is missing). Test with `isatty` patched; check PowerShell and Git Bash (mintty may report no terminal). Done: `isatty` check, `NoTerminalError`, PowerShell reports a terminal. **Left: you check Git Bash**
+- [ ] A real terminal check with `sys.stdin.isatty()` and its own error type (today the error fires whenever `--yes` is missing). Test with `isatty` patched; check PowerShell and Git Bash (mintty may report no terminal). Done: `isatty` + console-mode check, `NoTerminalError`, PowerShell reaches the prompt. **Left: you check Git Bash**
 - [x] Ctrl+C at a prompt prints one line, not a traceback, and keeps the files already written (tested with a faked `input`; one hand check at a real prompt is left for you)
 - [x] Answers: the first letter is y or n and the rest is the note; anything else asks again. Typed answers get `source="you"`; `check_answers` refuses `source="auto"` from outside the graph
 - [x] `--question` is passed through to `run_pipeline`

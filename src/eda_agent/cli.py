@@ -38,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
         # Cheap checks first, so a mistake never costs an LLM call.
         check_input(args.csv)
         config, send = _backend()
-        if not args.yes and not sys.stdin.isatty():
+        if not args.yes and not _has_terminal():
             raise NoTerminalError("no one to approve operations; add --yes")
         report_path = run_pipeline(
             args.csv,
@@ -59,6 +59,20 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"Report: {report_path.as_posix()}")
     return 0
+
+
+def _has_terminal() -> bool:
+    """True only if a person can type here. On Windows `isatty()` is also True for NUL."""
+    if not sys.stdin.isatty():
+        return False
+    if sys.platform != "win32":
+        return True
+    import ctypes
+    import msvcrt
+
+    mode = ctypes.c_uint32()  # GetConsoleMode only works on a real console
+    handle = msvcrt.get_osfhandle(sys.stdin.fileno())
+    return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
 
 
 def _drop_if_empty(run_dir: Path) -> None:

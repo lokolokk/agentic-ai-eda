@@ -1,5 +1,6 @@
 """CLI: one command turns a CSV into a run folder, and failures are one readable line."""
 
+import os
 import subprocess
 import sys
 from datetime import datetime
@@ -33,7 +34,7 @@ REPLIES = Path(__file__).parent / "replies"
 
 
 def no_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(sys.stdin, "isatty", lambda: False)
+    monkeypatch.setattr(cli, "_has_terminal", lambda: False)
 
 
 def at_a_terminal(monkeypatch: pytest.MonkeyPatch, typed: list[str]) -> list[str]:
@@ -45,7 +46,7 @@ def at_a_terminal(monkeypatch: pytest.MonkeyPatch, typed: list[str]) -> list[str
         prompts.append(prompt)
         return next(lines)
 
-    monkeypatch.setattr(sys.stdin, "isatty", lambda: True)
+    monkeypatch.setattr(cli, "_has_terminal", lambda: True)
     monkeypatch.setattr("builtins.input", fake_input)
     return prompts
 
@@ -131,6 +132,14 @@ def test_without_yes_nobody_approves_so_it_stops_before_any_llm_call(
 
 def test_stdin_that_is_a_terminal_is_a_different_error_from_bad_input() -> None:
     assert not issubclass(cli.NoTerminalError, cli.IngestError)
+
+
+def test_an_empty_input_device_is_not_a_terminal(monkeypatch: pytest.MonkeyPatch) -> None:
+    # On Windows, NUL (`< NUL`) answers isatty() with True, but nobody can type into it.
+    with open(os.devnull, encoding="utf-8") as nothing:
+        monkeypatch.setattr(sys, "stdin", nothing)
+
+        assert cli._has_terminal() is False
 
 
 def test_prompts_show_what_each_operation_does_and_how_much_it_touches() -> None:
