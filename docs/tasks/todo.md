@@ -21,11 +21,11 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T3: `llm.py` (M)
 
-- [x] `ask()` sends strict `json_schema` with thinking off, validates with Pydantic, runs `check`, retries up to 3 times with the error message, then raises `LLMError`
+- [x] `ask()` sends strict `json_schema` with thinking off, validates with Pydantic, runs `check`, makes 3 tries in all (2 retries with the error message), then raises `LLMError`
 - [x] Each call appends one line to `llm_log.jsonl`: model, prompt version, tokens, cost (or null), retries. A test checks the key never appears.
 - [x] Tests use a fake client: good reply; bad JSON then good (1 retry); failed check ×3 → `LLMError`
 - [x] The retry message holds only field path + message from `errors()`, not the echoed reply
-- [x] Only bad answers retry; a bug in a check or a network error does not. Client timeout 120 s. Auth errors never show the key.
+- [x] Only bad answers retry (a check signals a broken rule with `ValueError`; any other error in a check is a bug and does not retry). The OpenAI SDK retries a network error itself (up to 3 times, not logged). Client timeout 120 s. Auth errors never show the key.
 - Files: `src/eda_agent/llm.py`, `tests/test_llm.py`
 
 ### T4: Paid schema probe (XS, paid: ask first)
@@ -110,7 +110,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [x] `test_cli` updated (approved): `--yes`, saved replies, new files
 - [x] A real terminal check with `sys.stdin.isatty()` and its own error type (today the error fires whenever `--yes` is missing). Test with `isatty` patched; check PowerShell and Git Bash (mintty may report no terminal). Done: `isatty` + console-mode check, `NoTerminalError`, PowerShell reaches the prompt. PowerShell and Git Bash both show the prompts (you checked by hand, 2026-12-13)
 - [x] Ctrl+C at a prompt prints one line, not a traceback, and keeps the files already written (tested with a faked `input`; you pressed Ctrl+C at a real PowerShell prompt on 2026-12-13: one line, no traceback)
-- [x] Answers: the first letter is y or n and the rest is the note; anything else asks again. Typed answers get `source="you"`; `check_answers` refuses `source="auto"` from outside the graph
+- [x] Answers: `y`, `yes`, `n` or `no` (any case), then an optional note; anything else (`maybe`, `nope`, empty) asks again. Typed answers get `source="you"`; `check_answers` refuses `source="auto"` from outside the graph
 - [x] `--question` is passed through to `run_pipeline`
 - Note: `parse_answer` (in `approval.py`) reads `y`/`yes`/`n`/`no` (any case) then the note; `yes` is not "y" + note "es". Empty Enter, `maybe`, `nope` ask again: never a default yes. `NoTerminalError`, `describe`, `prompt_line` and `ask_each` live in `cli.py`. Ctrl+C, Ctrl+Z or closed input at a prompt: "Stopped. Files written so far are kept in <run folder>", exit 130. `_has_terminal()` also checks the Windows console mode, because `isatty()` is True for `< NUL`. Prompts checked by hand in PowerShell and Git Bash.
 - Files: `src/eda_agent/cli.py`, `src/eda_agent/approval.py`, `tests/test_cli.py`, `tests/test_approval.py`

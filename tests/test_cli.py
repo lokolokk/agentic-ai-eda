@@ -326,6 +326,23 @@ def test_ctrl_c_at_a_prompt_is_one_line_and_keeps_what_was_written(
     ]
 
 
+def test_ctrl_c_before_anything_is_written_says_so_and_leaves_no_folder(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    run_dir = freeze_clock(monkeypatch)
+
+    def stopped(csv: Path) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "check_input", stopped)
+
+    assert cli.main([str(SAMPLE), "--yes"]) == 130
+
+    err = capsys.readouterr().err.splitlines()
+    assert err[-1] == "Stopped. Nothing was written."
+    assert not run_dir.exists()
+
+
 @pytest.mark.parametrize(
     ("extra", "expected"),
     [

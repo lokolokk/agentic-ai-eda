@@ -53,8 +53,11 @@ def main(argv: list[str] | None = None) -> int:
         return _fail(str(error))
     except (KeyboardInterrupt, EOFError):  # Ctrl+C, or Ctrl+Z / closed input at a prompt
         print(file=sys.stderr)
-        _drop_if_empty(run_dir)
-        print(f"Stopped. Files written so far are kept in {run_dir.as_posix()}", file=sys.stderr)
+        if _drop_if_empty(run_dir):
+            message = "Stopped. Nothing was written."
+        else:
+            message = f"Stopped. Files written so far are kept in {run_dir.as_posix()}"
+        print(message, file=sys.stderr)
         return 130
 
     print(f"Report: {report_path.as_posix()}")
@@ -75,9 +78,12 @@ def _has_terminal() -> bool:
     return bool(ctypes.windll.kernel32.GetConsoleMode(handle, ctypes.byref(mode)))
 
 
-def _drop_if_empty(run_dir: Path) -> None:
-    if not any(run_dir.iterdir()):
-        run_dir.rmdir()
+def _drop_if_empty(run_dir: Path) -> bool:
+    """Remove the run folder if nothing was written to it. True if it was removed."""
+    if any(run_dir.iterdir()):
+        return False
+    run_dir.rmdir()
+    return True
 
 
 def prompt_line(p: Pending) -> str:

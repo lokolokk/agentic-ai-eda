@@ -88,7 +88,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
 - **Decisions:**
   - `--question` only re-ranks issues and fixes in M3. It is answered in M5, after cleaning. The eval runs without it.
   - Issues: code rules flag the obvious ones. The LLM ranks, explains and adds issues; code drops additions whose column or kind is unknown. The LLM may soft-dismiss a rule flag with a reason; the user sees it and can restore it.
-  - Profile adds: counts of negatives, zeros, leading or trailing spaces, and inf/nan; top values, value shapes (letters → A, digits → 9), std, text length min/max, blank count (empty or whitespace-only text; CSV ingest already turns empty cells into missing), constant flag, all-unique flag. Text columns with 20 distinct values or fewer list all values; otherwise the 5 most common. Stored values are cut to 50 characters. The LLM labels what a column means in Inspector.
+  - Profile adds: counts of negatives, zeros, leading or trailing spaces, and inf/nan; top values, value shapes (letters → A, digits → 9), std, text length min/max, blank count (empty or whitespace-only text; CSV ingest already turns empty cells into missing), constant flag, all-unique flag. Text columns with 20 distinct values or fewer list all values; otherwise the 5 most common. A text column where every value is different lists none, and shapes are skipped for values longer than 20 characters. Stored values are cut to 50 characters. The LLM labels what a column means in Inspector.
   - Fix whitelist (8): `trim_whitespace`, `parse_type`, `drop_duplicates`, `fill_missing`, `merge_categories`, `cap_outliers`, `drop_rows_where`, `blank_to_missing` (whitespace-only text becomes missing; renamed from `empty_to_missing` on 2026-12-12 because empty cells already load as missing). Code decides which are lossless (auto) and which ask.
   - Approval: one destructive fix at a time, y/n/note. `--yes` approves all. A note is recorded only; `n` always skips the fix.
   - Tests: hand-written fake replies for odd cases, recorded Qwen replies for normal runs, `pytest -m live` by hand.
@@ -101,7 +101,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - The Planner proposes at most one operation per issue, or none with a reason. It also plans one for each dismissed issue, off unless the user restores it at the same prompt.
   - Each prompt shows the rows or cells affected and their %, counted by code before anything is applied.
   - `--yes` approves proposed operations only; dismissed issues stay dismissed.
-  - Qwen fails after 3 retries: stop with a one-line error; the run folder keeps the data and profile.
+  - Qwen gives no valid answer in 3 tries (2 retries): stop with a one-line error; the run folder keeps the data and profile.
   - No terminal and no `--yes`: stop at the start, before any LLM call.
   - Qwen temperature is 0 and logged. `cap_outliers` takes a method (`iqr`, `percentile_1_99`); code computes the limits. Constant columns and inf/nan are profile facts only, with no code flag.
   - Run state is kept in memory during approval; on disk comes with the app (M6).

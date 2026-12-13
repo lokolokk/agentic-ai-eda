@@ -37,22 +37,24 @@ def load_config() -> Config            # key, base URL, model, optional prices; 
 
 # llm.py (the only Qwen caller)
 class LLMError(Exception): ...
-def ask(prompt: str, data: str, reply: type[T], *, check: Callable[[T], None] | None,
-        log_path: Path, client: Client | None = None) -> T
-# Client = OpenAI SDK by default; tests pass a client that replays saved replies
+def ask(prompt: Prompt, data: str, reply: type[T], *, config: Config, log_path: Path,
+        check: Callable[[T], None] | None = None, send: Sender | None = None) -> T
+# Sender = one Qwen call as a function. Default: qwen_sender(config) (OpenAI SDK).
+# Tests and EDA_AGENT_REPLIES pass replay_sender(folder), which plays saved reply texts.
 
 # stages/rules.py
 def flag(profile: Profile) -> list[Flag]
 # stages/impact.py
 def measure(parquet_path: Path, plan: CleaningPlan) -> list[Impact]   # counts only, changes nothing
 
-# agents/inspector.py, agents/planner.py
-def inspector(profile, flags, question, log_path) -> InspectorResult        # issues + dismissed
-def planner(profile, inspector, question, log_path) -> CleaningPlan
+# agents/inspector.py, agents/planner.py (both take config, log_path, send as keywords)
+def inspect_profile(profile, flags, question, *, config, log_path, send=None) -> InspectorResult
+def plan_operations(profile, flags, inspected, question, *, config, log_path, send=None) -> CleaningPlan
 
 # graph.py
-ingest → profiler → rules → inspector → planner → measure → approve (interrupt) → report
-def run_pipeline(csv_path, run_dir, *, question=None, decide: Callable[[list[Pending]], list[Decision]]) -> Path
+ingest → profiler → rules → inspector → planner → measure → approve (interrupt) → chart → insight → report
+def run_pipeline(csv_path, run_dir, *, config, decide: Callable[[list[Pending]], list[Decision]],
+                 question=None, send=None) -> Path
 
 # cli.py
 eda-agent <csv> [--question TEXT] [--yes]
