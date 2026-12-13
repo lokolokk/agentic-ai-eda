@@ -2,7 +2,7 @@
 
 import pytest
 
-from eda_agent.approval import approve_all, check_answers, sort_operations
+from eda_agent.approval import approve_all, check_answers, parse_answer, sort_operations
 from eda_agent.schemas import (
     CleaningPlan,
     Decision,
@@ -131,3 +131,36 @@ def test_every_pending_operation_needs_exactly_one_answer() -> None:
         check_answers(pending, [*answers, Decision(issue_id="I9", approved=True)])
     with pytest.raises(ValueError, match="I1"):
         check_answers(pending, [*answers, answers[0]])
+
+
+@pytest.mark.parametrize(
+    ("typed", "approved", "note"),
+    [
+        ("y", True, ""),
+        ("Y", True, ""),
+        ("yes", True, ""),
+        ("  n  ", False, ""),
+        ("no", False, ""),
+        ("n not sure", False, "not sure"),
+        ("n: returns are real", False, "returns are real"),
+        ("YES, looks right", True, "looks right"),
+    ],
+)
+def test_an_answer_starts_with_y_or_n_and_the_rest_is_the_note(
+    typed: str, approved: bool, note: str
+) -> None:
+    assert parse_answer(typed) == (approved, note)
+
+
+@pytest.mark.parametrize("typed", ["", "   ", "maybe", "nope", "yep", "?", "1"])
+def test_anything_else_is_not_an_answer(typed: str) -> None:
+    assert parse_answer(typed) is None
+
+
+def test_answers_cannot_claim_to_be_auto_decisions() -> None:
+    pending, _ = sort_operations(PLAN, IMPACTS, INSPECTED)
+    answers = approve_all(pending)
+    answers[0] = answers[0].model_copy(update={"source": "auto"})
+
+    with pytest.raises(ValueError, match="I1.*auto"):
+        check_answers(pending, answers)

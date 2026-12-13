@@ -104,15 +104,16 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T11: CLI (M)
 
-- [ ] `--question`, `--yes`; y/n/note per destructive operation; restore prompt for dismissed issues; `--yes` restores nothing
-- [ ] No terminal and no `--yes` → `Error: no one to approve operations; add --yes`, before any LLM call, no run folder left
-- [ ] `LLMError` and `ConfigError` → one line, exit 1
-- [ ] `test_cli` updated (approved): `--yes`, saved replies, new files
-- [ ] A real terminal check with `sys.stdin.isatty()` and its own error type (today the error fires whenever `--yes` is missing). Test with `isatty` patched; check PowerShell and Git Bash (mintty may report no terminal)
-- [ ] Ctrl+C at a prompt prints one line, not a traceback, and keeps the files already written
-- [ ] Answers: the first letter is y or n and the rest is the note; anything else asks again. Typed answers get `source="you"`; `check_answers` refuses `source="auto"` from outside the graph
-- [ ] `--question` is passed through to `run_pipeline`
-- Files: `src/eda_agent/cli.py`, `tests/test_cli.py`
+- [x] `--question`, `--yes`; y/n/note per destructive operation; restore prompt for dismissed issues; `--yes` restores nothing
+- [x] No terminal and no `--yes` → `Error: no one to approve operations; add --yes`, before any LLM call, no run folder left
+- [x] `LLMError` and `ConfigError` → one line, exit 1
+- [x] `test_cli` updated (approved): `--yes`, saved replies, new files
+- [x] A real terminal check with `sys.stdin.isatty()` and its own error type (today the error fires whenever `--yes` is missing). Test with `isatty` patched; check PowerShell and Git Bash (mintty may report no terminal)
+- [x] Ctrl+C at a prompt prints one line, not a traceback, and keeps the files already written
+- [x] Answers: the first letter is y or n and the rest is the note; anything else asks again. Typed answers get `source="you"`; `check_answers` refuses `source="auto"` from outside the graph
+- [x] `--question` is passed through to `run_pipeline`
+- Note: `parse_answer` (in `approval.py`) reads `y`/`yes`/`n`/`no` (any case) then the note; `yes` is not "y" + note "es". Empty Enter, `maybe`, `nope` ask again: never a default yes. `NoTerminalError`, `describe`, `prompt_line` and `ask_each` live in `cli.py`. Ctrl+C, Ctrl+Z or closed input at a prompt: "Stopped. Files written so far are kept in <run folder>", exit 130. PowerShell reports a terminal (checked). Known limits: Git Bash (mintty) may report no terminal, so it needs `--yes` (not checked); `< NUL` or `< /dev/null` count as a terminal on Windows, so they stop at the first prompt (exit 130) instead of the no-terminal error.
+- Files: `src/eda_agent/cli.py`, `src/eda_agent/approval.py`, `tests/test_cli.py`, `tests/test_approval.py`
 
 ### T12: Report and `plan.json` (S)
 

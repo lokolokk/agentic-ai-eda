@@ -3,6 +3,8 @@
 Plain code, no LLM. Code decides which operations are lossless; Qwen never does (ADR-0013).
 """
 
+import re
+
 from eda_agent.schemas import CleaningPlan, Decision, Impact, InspectorResult, Pending
 
 
@@ -43,11 +45,31 @@ def approve_all(pending: list[Pending]) -> list[Decision]:
     return [Decision(issue_id=p.issue_id, approved=not p.restore, source="--yes") for p in pending]
 
 
+_ANSWER = re.compile(r"(yes|no|y|n)(?![a-z])[\s:,;.\-]*(.*)", re.IGNORECASE | re.DOTALL)
+
+
+def parse_answer(text: str) -> tuple[bool, str] | None:
+    """Read what the user typed: y/yes or n/no, then an optional note. None means ask again.
+
+    `y`, `yes returns look fine` and `n: not sure` work. An empty line or `maybe` never counts:
+    a destructive operation is never approved by default.
+    """
+    found = _ANSWER.fullmatch(text.strip())
+    if found is None:
+        return None
+    return found.group(1).lower().startswith("y"), found.group(2).strip()
+
+
 def check_answers(pending: list[Pending], answers: list[Decision]) -> None:
     """Every pending operation needs exactly one answer. Answers come from outside the graph."""
     wanted = [p.issue_id for p in pending]
     given = [a.issue_id for a in answers]
-    problems = [f"{i} has no answer" for i in wanted if i not in given]
+    problems = [
+        f"{a.issue_id} is marked auto: only code decides that"
+        for a in answers
+        if a.source == "auto"
+    ]
+    problems += [f"{i} has no answer" for i in wanted if i not in given]
     problems += [f"{i} is not waiting for an answer" for i in sorted(set(given) - set(wanted))]
     problems += [
         f"{i} is answered twice"
