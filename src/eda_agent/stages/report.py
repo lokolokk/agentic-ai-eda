@@ -65,6 +65,7 @@ def report(
         question=question,
         inspected=inspected,
         rows=rows,
+        skipped=plan.skipped if plan else [],
         charts=charts,
         claims=claims,
     )

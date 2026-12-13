@@ -14,6 +14,7 @@ from eda_agent.schemas import (
     Profile,
     RankedIssue,
     SavedPlan,
+    SkippedIssue,
 )
 from eda_agent.stages.report import report, write_plan
 
@@ -230,3 +231,25 @@ def test_plan_json_is_written_even_when_nothing_is_proposed(tmp_path: Path) -> N
     path = write_plan(tmp_path, None, CleaningPlan(), [], [])
 
     assert json.loads(path.read_text(encoding="utf-8")) == {"question": None, "operations": []}
+
+
+def test_issues_with_no_fix_show_the_planner_reason(tmp_path: Path) -> None:
+    plan = PLAN.model_copy(
+        update={
+            "skipped": [
+                SkippedIssue(issue_id="I9", reason="An id: never invent one."),
+                SkippedIssue(issue_id="I8", reason="Needs <b>a human</b>."),
+            ]
+        }
+    )
+
+    path = report(PROFILE, tmp_path, inspected=INSPECTED, plan=plan, impacts=IMPACTS, decisions=YES)
+
+    html = path.read_text(encoding="utf-8")
+    assert "<h3>No fix proposed</h3>" in html
+    assert "<li>I9: An id: never invent one.</li>" in html
+    assert "<li>I8: Needs &lt;b&gt;a human&lt;/b&gt;.</li>" in html
+
+
+def test_no_fix_heading_is_left_out_when_every_issue_has_one(tmp_path: Path) -> None:
+    assert "No fix proposed" not in render_plan(tmp_path, YES)

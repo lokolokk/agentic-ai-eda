@@ -265,6 +265,8 @@ def test_yes_on_the_sample_saves_the_plan_and_restores_nothing(
     html = (run_dir / "report.html").read_text(encoding="utf-8")
     assert "<td>I1</td><td>HIGH</td>" in html and "<td>I5</td><td>LOW</td>" in html
     assert "F4: A negative quantity is a return." in html
+    assert "<li>I2: An id: leave it missing, never invent one.</li>" in html
+    assert "<li>I5: There is no name to fill in.</li>" in html
 
 
 def test_what_you_type_is_recorded_in_the_plan_and_the_report(

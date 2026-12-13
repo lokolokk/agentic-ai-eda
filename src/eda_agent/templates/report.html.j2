@@ -68,6 +68,12 @@
 </table>
 </div>
 {% endif %}
+{% if skipped %}
+<h3>No fix proposed</h3>
+<ul>
+{% for k in skipped %}<li>{{ k.issue_id }}: {{ k.reason }}</li>
+{% endfor %}</ul>
+{% endif %}
 <h2>Charts</h2>
 {% if not charts %}<p>Not built yet (milestone 5).</p>{% endif %}
 <h2>Insights</h2>
