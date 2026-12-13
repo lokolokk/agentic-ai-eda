@@ -38,7 +38,7 @@ from eda_agent.schemas import (
 from eda_agent.stages.impact import measure
 from eda_agent.stages.ingest import ingest
 from eda_agent.stages.profile import profile
-from eda_agent.stages.report import report
+from eda_agent.stages.report import report, write_plan
 from eda_agent.stages.rules import flag
 
 
@@ -86,6 +86,24 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
         by_id = {d.issue_id: d for d in [*auto, *answers]}
         return {"decisions": [by_id[op.issue_id] for op in state["plan"].operations]}
 
+    def report_step(state: PipelineState) -> dict:
+        write_plan(
+            state["run_dir"], state["question"], state["plan"], state["impacts"], state["decisions"]
+        )
+        return {
+            "report_path": report(
+                state["profile"],
+                state["run_dir"],
+                question=state["question"],
+                inspected=state["inspected"],
+                plan=state["plan"],
+                impacts=state["impacts"],
+                decisions=state["decisions"],
+                charts=state["charts"],
+                claims=state["claims"],
+            )
+        }
+
     # A node may not share its name with a state key, hence "profiler" and "inspector".
     steps: dict[str, Callable[[PipelineState], dict]] = {
         "ingest": lambda s: {"parquet_path": ingest(s["csv_path"], s["run_dir"])},
@@ -111,16 +129,7 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
         "approve": approve,
         "chart": lambda s: {"charts": chart(s["profile"])},
         "insight": lambda s: {"claims": insight(s["profile"])},
-        "report": lambda s: {
-            "report_path": report(
-                s["profile"],
-                s["run_dir"],
-                issues=s["inspected"].issues,
-                plan=s["plan"],
-                charts=s["charts"],
-                claims=s["claims"],
-            )
-        },
+        "report": report_step,
     }
     builder = StateGraph(PipelineState)
     for name, step in steps.items():

@@ -46,6 +46,7 @@ def test_run_pipeline_writes_the_run_files(tmp_path: Path) -> None:
     assert sorted(p.name for p in tmp_path.iterdir()) == [
         "data.parquet",
         "llm_log.jsonl",
+        "plan.json",
         "profile.json",
         "report.html",
     ]

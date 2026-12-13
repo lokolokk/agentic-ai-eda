@@ -6,12 +6,12 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from eda_agent.approval import approve_all, parse_answer
+from eda_agent.approval import approve_all, describe, describe_impact, parse_answer
 from eda_agent.config import Config, ConfigError, load_config
 from eda_agent.graph import run_pipeline
 from eda_agent.llm import LLMError, Sender
 from eda_agent.replay import replay_sender
-from eda_agent.schemas import Decision, Operation, Pending
+from eda_agent.schemas import Decision, Pending
 from eda_agent.stages.ingest import IngestError, check_input
 
 
@@ -80,39 +80,12 @@ def _drop_if_empty(run_dir: Path) -> None:
         run_dir.rmdir()
 
 
-def describe(operation: Operation) -> str:
-    """The operation in plain words, for a prompt."""
-    column = operation.column
-    match operation.op:
-        case "drop_duplicates":
-            return "drop duplicate rows"
-        case "drop_rows_where":
-            if operation.operator == "is_missing":
-                return f"drop rows where {column} is missing"
-            return f"drop rows where {column} {operation.operator} {operation.value}"
-        case "trim_whitespace":
-            return f"trim spaces in {column}"
-        case "blank_to_missing":
-            return f"turn blank {column} values into missing"
-        case "parse_type":
-            return f"convert {column} to {operation.target_type}"
-        case "fill_missing":
-            how = operation.value if operation.method == "fixed" else operation.method
-            return f"fill missing {column} with {how}"
-        case "merge_categories":
-            return f"merge {len(operation.mapping)} spellings in {column}"
-        case "cap_outliers":
-            return f"cap outliers in {column} ({operation.method})"
-
-
 def prompt_line(p: Pending) -> str:
     """One line per operation: what it does, how much it touches, what to type."""
     action = describe(p.operation)
     if p.operation.op == "drop_duplicates":
         action = f"drop {p.impact.count} duplicate rows"
-    size = f"{p.impact.count} {p.impact.unit} ({p.impact.pct:.2f}%)"
-    if p.impact.detail:
-        size += f", {p.impact.detail}"
+    size = describe_impact(p.impact)
     question = "restore and apply? y/n/note: " if p.restore else "y/n/note: "
     return f"{action}   -> {size}   {question}"
 

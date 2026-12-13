@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from eda_agent import cli
-from eda_agent.schemas import Decision, Impact, Operation, Pending, Profile
+from eda_agent.schemas import Decision, Impact, Operation, Pending, Profile, SavedPlan
 
 SAMPLE = Path(__file__).parents[1] / "samples" / "online_retail_5k.csv"
 TINY = Path(__file__).parent / "fixtures" / "tiny.csv"
@@ -92,6 +92,7 @@ def test_sample_runs_end_to_end(
     assert sorted(p.name for p in run_dir.iterdir()) == [
         "data.parquet",
         "llm_log.jsonl",
+        "plan.json",
         "profile.json",
         "report.html",
     ]
@@ -235,6 +236,55 @@ def test_the_sample_asks_three_questions_and_the_third_is_a_restore(
         "drop rows where Quantity < 0   -> 72 rows (1.44%)   restore and apply? y/n/note: ",
     ]
     assert (run_dir / "report.html").exists()
+
+
+def saved_plan(run_dir: Path) -> SavedPlan:
+    return SavedPlan.model_validate_json((run_dir / "plan.json").read_text(encoding="utf-8"))
+
+
+def test_yes_on_the_sample_saves_the_plan_and_restores_nothing(
+    monkeypatch: pytest.MonkeyPatch, replay_sample: None
+) -> None:
+    run_dir = freeze_clock(monkeypatch)
+
+    assert cli.main([str(SAMPLE), "--yes", "--question", "which countries buy the most?"]) == 0
+
+    saved = saved_plan(run_dir)
+    assert saved.question == "which countries buy the most?"
+    # Counts are hand counts on the sample: 79 duplicates, 12 zero prices, 962 untrimmed
+    # Descriptions, 72 negative quantities, all of 5000 rows (962 / 5000 = 19.24%).
+    assert [
+        (o.operation.issue_id, o.impact.count, o.impact.pct, o.decision.approved, o.decision.source)
+        for o in saved.operations
+    ] == [
+        ("I1", 79, 1.58, True, "--yes"),
+        ("I3", 12, 0.24, True, "--yes"),
+        ("I4", 962, 19.24, True, "auto"),
+        ("F4", 72, 1.44, False, "--yes"),
+    ]
+    html = (run_dir / "report.html").read_text(encoding="utf-8")
+    assert "<td>I1</td><td>HIGH</td>" in html and "<td>I5</td><td>LOW</td>" in html
+    assert "F4: A negative quantity is a return." in html
+
+
+def test_what_you_type_is_recorded_in_the_plan_and_the_report(
+    monkeypatch: pytest.MonkeyPatch, replay_sample: None
+) -> None:
+    run_dir = freeze_clock(monkeypatch)
+    at_a_terminal(monkeypatch, ["y", "n zero price is a gift", "yes restore it"])
+
+    assert cli.main([str(SAMPLE)]) == 0
+
+    decisions = {o.decision.issue_id: o.decision for o in saved_plan(run_dir).operations}
+    assert [(d.approved, d.note, d.source) for d in decisions.values()] == [
+        (True, "", "you"),
+        (False, "zero price is a gift", "you"),
+        (True, "", "auto"),
+        (True, "restore it", "you"),
+    ]
+    html = (run_dir / "report.html").read_text(encoding="utf-8")
+    assert "<td>not approved</td><td>you</td><td>zero price is a gift</td>" in html
+    assert "<td>restored and approved</td><td>you</td><td>restore it</td>" in html
 
 
 def test_yes_at_a_terminal_asks_nothing(

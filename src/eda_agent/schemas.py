@@ -244,6 +244,21 @@ class Pending(BaseModel):
     restore: bool  # True: the issue was dismissed, so approving also restores it
 
 
+class PlannedOperation(BaseModel):
+    """One line of plan.json: the operation, what it touches, and how it was decided."""
+
+    operation: Operation
+    impact: Impact
+    decision: Decision
+
+
+class SavedPlan(BaseModel):
+    """The contents of plan.json. Milestone 4 reads it back to apply the approved operations."""
+
+    question: str | None
+    operations: list[PlannedOperation]
+
+
 def is_lossless(operation: Operation, *, all_convert: bool) -> bool:
     """Code decides, never the LLM. `all_convert` comes from measuring the data."""
     if operation.op == "trim_whitespace":

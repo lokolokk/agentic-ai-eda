@@ -36,9 +36,9 @@ EDA_AGENT_REPLIES=tests/replies/sample uv run eda-agent samples/online_retail_5k
 It passes only if all of these hold:
 
 - Exit code 0, and it prints `Report: runs/<date_time>/report.html`.
-- That run folder holds `data.parquet`, `llm_log.jsonl`, `profile.json` and `report.html`.
+- That run folder holds `data.parquet`, `llm_log.jsonl`, `plan.json`, `profile.json` and `report.html`.
 - `profile.json` says `rows` 5000 and `duplicate_rows` 79.
-- `report.html` has one table row for each of the 8 columns. A section that is not built yet says "Not built yet".
+- `report.html` has one table row for each of the 8 columns. The Charts and Insights sections say "Not built yet" (milestone 5).
 
 A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
 
