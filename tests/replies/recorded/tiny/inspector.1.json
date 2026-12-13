@@ -1,0 +1,19 @@
+{
+  "column_meanings": [
+    {"column": "InvoiceNo", "meaning": "invoice number; C prefix marks cancellation"},
+    {"column": "Description", "meaning": "product description"},
+    {"column": "Quantity", "meaning": "units sold, negative for returns"},
+    {"column": "InvoiceDate", "meaning": "invoice timestamp"},
+    {"column": "UnitPrice", "meaning": "price per unit"},
+    {"column": "CustomerID", "meaning": "customer identifier stored as integer"}
+  ],
+  "issues": [
+    {"flag_id": "F1", "kind": "duplicate", "column": "", "severity": "HIGH", "explanation": "Repeated row inflates quantities and revenue totals by one sixth."},
+    {"flag_id": "F4", "kind": "missing", "column": "CustomerID", "severity": "MEDIUM", "explanation": "A third of rows lack customer id, blocking customer-level grouping."},
+    {"flag_id": "F2", "kind": "missing", "column": "Description", "severity": "MEDIUM", "explanation": "One row has no product description, so it cannot be assigned to a product."},
+    {"flag_id": "", "kind": "wrong_type", "column": "CustomerID", "severity": "LOW", "explanation": "Identifier kept as BIGINT invites meaningless averaging and risks formatting loss."}
+  ],
+  "dismissed": [
+    {"flag_id": "F3", "reason": "Negative quantity pairs with invoice C536368, a legitimate return, not an impossible value."}
+  ]
+}

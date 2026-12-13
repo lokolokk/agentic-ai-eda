@@ -1,0 +1,55 @@
+{
+  "operations": [
+    {
+      "issue_id": "I2",
+      "op": "trim_whitespace",
+      "column": "Description",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Trimming padding reunites identical product descriptions without altering text content."
+    },
+    {
+      "issue_id": "I3",
+      "op": "drop_duplicates",
+      "column": "",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Fully identical rows are likely re-entries; removing them prevents inflated totals."
+    },
+    {
+      "issue_id": "I5",
+      "op": "parse_type",
+      "column": "CustomerID",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "text",
+      "mapping": [],
+      "reason": "Identifier should be a string key, not a numeric measure."
+    }
+  ],
+  "skipped": [
+    {
+      "issue_id": "I1",
+      "reason": "Cannot invent customer ids; filling would fabricate identities and corrupt grouping."
+    },
+    {
+      "issue_id": "I4",
+      "reason": "Zero prices may be free items or adjustments; no safe replacement value known."
+    },
+    {
+      "issue_id": "I6",
+      "reason": "Only 12 missing labels; guessing descriptions risks mislabelling products."
+    },
+    {
+      "issue_id": "F4",
+      "reason": "Negative quantities are genuine returns/cancellations, valid invoice data."
+    }
+  ]
+}
