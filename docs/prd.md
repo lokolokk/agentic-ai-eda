@@ -29,7 +29,7 @@ An agentic EDA pipeline whose cleaning is **gated, verified and measured**:
 
 ## Why the question comes first
 
-The right cleaning depends on what you want to learn. Same sample, two runs of the real Qwen model (2026-12-13):
+The right cleaning depends on what you want to learn. Same sample, one run each of the real Qwen model (2026-12-13), so an example, not a measured effect:
 
 - Asked "which countries buy the most?", it ranked repeated rows first and missing customer ids low: country totals do not need a customer id.
 - Asked nothing, it ranked missing customer ids first and added a type issue on that column.
