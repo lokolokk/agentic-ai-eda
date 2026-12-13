@@ -140,8 +140,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T14: Docs and `/verify` step 3 (S)
 
 - [x] `architecture.md` "Built so far", ADR-0002 (if D1), README usage, `handoff.md`
-- [ ] Verify step 3 runs the sample with `--yes` on saved replies (D3, needs your OK). Kept on the hand-written replies, waiting for your OK on hand-written vs recorded
-- Note: ADR-0002 already had the plain-`openai` change (D1). D3: step 3 stays on the hand-written replies for now (recorded ones go stale on a prompt edit); your OK is still open. Also updated: `GLOSSARY.md` (saved reply, fingerprint), `prd.md` ("Why the question comes first"), `handoff.md` now hands over to milestone 4.
+- [x] Verify step 3 runs the sample with `--yes` on saved replies (D3, you OK'd hand-written: it reaches the lossy-drop and restore prompts and never goes stale; recorded replies are covered by `test_recorded.py`)
+- Note: ADR-0002 already had the plain-`openai` change (D1). D3: step 3 stays on the hand-written replies (you OK'd it; recorded ones go stale on a prompt edit). Also updated: `GLOSSARY.md` (saved reply, fingerprint), `prd.md` ("Why the question comes first"), `handoff.md` now hands over to milestone 4.
 - Files: `docs/`, `README.md`, `.claude/skills/verify/SKILL.md`
 
 ### T15: PR
