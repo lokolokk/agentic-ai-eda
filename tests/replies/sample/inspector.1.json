@@ -1,0 +1,22 @@
+{
+  "column_meanings": [
+    {"column": "InvoiceNo", "meaning": "invoice number; a leading C marks a cancellation"},
+    {"column": "StockCode", "meaning": "product code"},
+    {"column": "Description", "meaning": "product name"},
+    {"column": "Quantity", "meaning": "units per line"},
+    {"column": "InvoiceDate", "meaning": "when the invoice was made"},
+    {"column": "UnitPrice", "meaning": "price per unit in GBP"},
+    {"column": "CustomerID", "meaning": "customer id"},
+    {"column": "Country", "meaning": "customer country"}
+  ],
+  "issues": [
+    {"flag_id": "F1", "kind": "duplicate", "column": "", "severity": "HIGH", "explanation": "Repeated rows count some sales twice."},
+    {"flag_id": "F6", "kind": "missing", "column": "CustomerID", "severity": "MEDIUM", "explanation": "A quarter of the sales cannot be tied to a customer."},
+    {"flag_id": "F5", "kind": "impossible_value", "column": "UnitPrice", "severity": "MEDIUM", "explanation": "A price of zero is not a real sale."},
+    {"flag_id": "F3", "kind": "whitespace", "column": "Description", "severity": "LOW", "explanation": "Extra spaces make the same product look different."},
+    {"flag_id": "F2", "kind": "missing", "column": "Description", "severity": "LOW", "explanation": "A few lines have no product name."}
+  ],
+  "dismissed": [
+    {"flag_id": "F4", "reason": "A negative quantity is a return."}
+  ]
+}

@@ -8,7 +8,7 @@ The first 5,000 rows of the UCI **Online Retail** dataset, unchanged apart from 
 - **Licence:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 - **Columns:** `InvoiceNo`, `StockCode`, `Description` (text), `Quantity` (int), `InvoiceDate` (datetime), `UnitPrice` (float, GBP), `CustomerID`, `Country` (category)
 
-Real mess in these rows (useful for testing triage and cleaning):
+Real mess in these rows (useful for testing the inspector and cleaning):
 
 | Issue | Rows |
 |---|---|

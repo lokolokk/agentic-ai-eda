@@ -16,6 +16,8 @@
 <h1>EDA report</h1>
 <p>{{ "{:,}".format(profile.rows) }} rows · {{ profile.columns|length }} columns · {{ "{:,}".format(profile.duplicate_rows) }} duplicate rows</p>
 
+{% if question %}<p><strong>Your question:</strong> {{ question }} <em>(answered after cleaning, in a later milestone)</em></p>{% endif %}
+
 <h2>Columns</h2>
 <div class="scroll">
 <table>
@@ -31,9 +33,47 @@
 </div>
 
 <h2>Issues</h2>
-{% if not issues %}<p>Not built yet (milestone 3).</p>{% endif %}
+{% if not inspected or not inspected.issues %}<p>No issues found.</p>{% else %}
+<div class="scroll">
+<table>
+<thead>
+<tr><th>ID</th><th>Label</th><th>Column</th><th>Kind</th><th>Why it matters</th></tr>
+</thead>
+<tbody>
+{% for i in inspected.issues %}
+<tr><td>{{ i.id }}</td><td>{{ i.severity }}</td><td>{{ i.column or "(whole table)" }}</td><td>{{ i.kind }}</td><td>{{ i.explanation }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+{% if inspected and inspected.dismissed %}
+<h3>Dismissed by the Inspector</h3>
+<ul>
+{% for d in inspected.dismissed %}<li>{{ d.flag_id }}: {{ d.reason }}</li>
+{% endfor %}</ul>
+{% endif %}
 <h2>Cleaning plan</h2>
-{% if not plan or not plan.operations %}<p>Not built yet (milestone 3).</p>{% endif %}
+{% if not rows %}<p>No operations proposed.</p>{% else %}
+<div class="scroll">
+<table>
+<thead>
+<tr><th>Issue</th><th>Operation</th><th>Size</th><th>Decision</th><th>By</th><th>Note</th></tr>
+</thead>
+<tbody>
+{% for r in rows %}
+<tr><td>{{ r.issue }}</td><td>{{ r.what }}</td><td>{{ r.size }}</td><td>{{ r.how }}</td><td>{{ r.by }}</td><td>{{ r.note }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+{% if skipped %}
+<h3>No fix proposed</h3>
+<ul>
+{% for k in skipped %}<li>{{ k.issue_id }}: {{ k.reason }}</li>
+{% endfor %}</ul>
+{% endif %}
 <h2>Charts</h2>
 {% if not charts %}<p>Not built yet (milestone 5).</p>{% endif %}
 <h2>Insights</h2>

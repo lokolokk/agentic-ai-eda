@@ -1,0 +1,40 @@
+{
+  "operations": [
+    {
+      "issue_id": "I1",
+      "op": "drop_duplicates",
+      "column": "",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Exact repeated row inflates totals; removing it restores correct quantities and revenue."
+    },
+    {
+      "issue_id": "I4",
+      "op": "parse_type",
+      "column": "CustomerID",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "text",
+      "mapping": [],
+      "reason": "Identifier should be text to prevent meaningless averaging and formatting loss."
+    }
+  ],
+  "skipped": [
+    {
+      "issue_id": "I2",
+      "reason": "Never fill an id column; imputing customer ids would fabricate identities."
+    },
+    {
+      "issue_id": "I3",
+      "reason": "No operation can recover the true product description; filling or dropping loses information."
+    },
+    {
+      "issue_id": "F3",
+      "reason": "Negative quantity matches cancellation invoice C536368; legitimate return, not an error."
+    }
+  ]
+}

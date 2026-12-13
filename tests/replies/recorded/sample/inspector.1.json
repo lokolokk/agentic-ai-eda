@@ -1,0 +1,23 @@
+{
+  "column_meanings": [
+    {"column": "InvoiceNo", "meaning": "invoice identifier, numeric or A-prefixed"},
+    {"column": "StockCode", "meaning": "product stock code"},
+    {"column": "Description", "meaning": "product description text"},
+    {"column": "Quantity", "meaning": "units sold per line, negative for returns"},
+    {"column": "InvoiceDate", "meaning": "invoice timestamp"},
+    {"column": "UnitPrice", "meaning": "price per unit"},
+    {"column": "CustomerID", "meaning": "customer identifier"},
+    {"column": "Country", "meaning": "customer country name"}
+  ],
+  "issues": [
+    {"flag_id": "F6", "kind": "missing", "column": "CustomerID", "severity": "HIGH", "explanation": "24% of rows lack customer id, blocking any customer-level grouping or counting."},
+    {"flag_id": "F3", "kind": "whitespace", "column": "Description", "severity": "MEDIUM", "explanation": "962 padded descriptions split identical products into separate groups when aggregating by description."},
+    {"flag_id": "F1", "kind": "duplicate", "column": "", "severity": "MEDIUM", "explanation": "79 repeated rows inflate totals and counts if not genuine repeat purchases."},
+    {"flag_id": "F5", "kind": "impossible_value", "column": "UnitPrice", "severity": "MEDIUM", "explanation": "12 zero prices understate revenue and distort average price calculations."},
+    {"flag_id": "", "kind": "wrong_type", "column": "CustomerID", "severity": "LOW", "explanation": "Identifier stored as BIGINT; mean and std are meaningless, should be a string key."},
+    {"flag_id": "F2", "kind": "missing", "column": "Description", "severity": "LOW", "explanation": "Only 12 missing descriptions; minor impact on product labelling."}
+  ],
+  "dismissed": [
+    {"flag_id": "F4", "reason": "Negative quantities are cancellations/returns, valid in invoice data, not impossible values."}
+  ]
+}

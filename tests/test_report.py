@@ -1,9 +1,22 @@
 """Report: one row per column, honest placeholders, and user text never becomes HTML."""
 
+import json
 from pathlib import Path
 
-from eda_agent.schemas import ColumnProfile, Profile
-from eda_agent.stages.report import report
+from eda_agent.schemas import (
+    CleaningPlan,
+    ColumnProfile,
+    Decision,
+    DismissedIssue,
+    Impact,
+    InspectorResult,
+    Operation,
+    Profile,
+    RankedIssue,
+    SavedPlan,
+    SkippedIssue,
+)
+from eda_agent.stages.report import report, write_plan
 
 PROFILE = Profile(
     rows=5000,
@@ -49,7 +62,9 @@ def test_unbuilt_sections_say_so(tmp_path: Path) -> None:
 
     for section in ("Issues", "Cleaning plan", "Charts", "Insights"):
         assert f"<h2>{section}</h2>" in html
-    assert html.count("Not built yet") == 4
+    assert html.count("Not built yet") == 2
+    assert "No issues found." in html
+    assert "No operations proposed." in html
 
 
 def test_column_names_are_shown_as_text(tmp_path: Path) -> None:
@@ -57,3 +72,184 @@ def test_column_names_are_shown_as_text(tmp_path: Path) -> None:
 
     assert "<script>" not in html
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+
+
+def operation(issue_id: str, op: str, column: str = "", **fields: object) -> Operation:
+    base = {
+        "issue_id": issue_id,
+        "op": op,
+        "column": column,
+        "operator": "",
+        "value": "",
+        "method": "",
+        "target_type": "",
+        "mapping": [],
+        "reason": "because",
+    }
+    return Operation.model_validate({**base, **fields})
+
+
+INSPECTED = InspectorResult(
+    issues=[
+        RankedIssue(
+            id="I1",
+            flag_id="F1",
+            kind="duplicate",
+            column="",
+            severity="HIGH",
+            explanation="Repeated rows count some sales twice.",
+        ),
+        RankedIssue(
+            id="I2",
+            flag_id="F3",
+            kind="whitespace",
+            column="Description",
+            severity="LOW",
+            explanation="Extra <b>spaces</b> split one product in two.",
+        ),
+    ],
+    dismissed=[DismissedIssue(flag_id="F4", reason="A negative quantity is a return.")],
+    column_meanings=[],
+)
+PLAN = CleaningPlan(
+    operations=[
+        operation("I1", "drop_duplicates"),
+        operation("I2", "trim_whitespace", "Description"),
+        operation("F4", "drop_rows_where", "Quantity", operator="<", value="0"),
+    ]
+)
+IMPACTS = [
+    Impact(issue_id="I1", count=79, unit="rows", pct=1.58),
+    Impact(issue_id="I2", count=962, unit="cells", pct=19.24, lossless=True),
+    Impact(issue_id="F4", count=72, unit="rows", pct=1.44),
+]
+YES = [
+    Decision(issue_id="I1", approved=True, source="--yes"),
+    Decision(issue_id="I2", approved=True, source="auto"),
+    Decision(issue_id="F4", approved=False, source="--yes"),
+]
+
+
+def render_plan(tmp_path: Path, decisions: list[Decision], question: str | None = None) -> str:
+    path = report(
+        PROFILE,
+        tmp_path,
+        question=question,
+        inspected=INSPECTED,
+        plan=PLAN,
+        impacts=IMPACTS,
+        decisions=decisions,
+    )
+    return path.read_text(encoding="utf-8")
+
+
+def test_issues_show_their_label_and_dismissed_ones_show_the_reason(tmp_path: Path) -> None:
+    html = render_plan(tmp_path, YES)
+
+    assert (
+        "<td>I1</td><td>HIGH</td><td>(whole table)</td><td>duplicate</td>"
+        "<td>Repeated rows count some sales twice.</td>"
+    ) in html
+    assert "<td>I2</td><td>LOW</td><td>Description</td><td>whitespace</td>" in html
+    assert "F4: A negative quantity is a return." in html
+    assert "Not built yet (milestone 3)" not in html
+
+
+def test_each_operation_shows_its_size_and_how_it_was_decided(tmp_path: Path) -> None:
+    html = render_plan(tmp_path, YES)
+
+    assert (
+        "<td>I1</td><td>drop duplicate rows</td><td>79 rows (1.58%)</td>"
+        "<td>approved</td><td>--yes</td><td></td>"
+    ) in html
+    assert (
+        "<td>I2</td><td>trim spaces in Description</td><td>962 cells (19.24%)</td>"
+        "<td>approved</td><td>code, lossless</td>"
+    ) in html
+    assert (
+        "<td>F4</td><td>drop rows where Quantity &lt; 0</td><td>72 rows (1.44%)</td>"
+        "<td>stays dismissed</td><td>--yes</td>"
+    ) in html
+
+
+def test_a_restored_issue_shows_your_note(tmp_path: Path) -> None:
+    mine = [
+        YES[0],
+        YES[1],
+        Decision(issue_id="F4", approved=True, note="returns <script> are real", source="you"),
+    ]
+
+    html = render_plan(tmp_path, mine, question="which <i>countries</i> buy the most?")
+
+    assert (
+        "<td>restored and approved</td><td>you</td><td>returns &lt;script&gt; are real</td>"
+    ) in html
+    assert "which &lt;i&gt;countries&lt;/i&gt; buy the most?" in html
+    assert "answered after cleaning" in html
+    assert "<script>" not in html and "<i>" not in html
+
+
+def test_a_no_from_you_shows_not_approved_and_the_note(tmp_path: Path) -> None:
+    mine = [
+        Decision(issue_id="I1", approved=False, note="keep them", source="you"),
+        *YES[1:],
+    ]
+
+    html = render_plan(tmp_path, mine)
+
+    assert "<td>not approved</td><td>you</td><td>keep them</td>" in html
+
+
+def test_without_a_question_the_report_does_not_mention_one(tmp_path: Path) -> None:
+    assert "Your question" not in render_plan(tmp_path, YES)
+
+
+def test_plan_json_holds_operations_with_size_decision_and_note(tmp_path: Path) -> None:
+    mine = [YES[0], YES[1], Decision(issue_id="F4", approved=True, note="ok", source="you")]
+
+    path = write_plan(tmp_path, "which countries?", PLAN, IMPACTS, mine)
+
+    assert path == tmp_path / "plan.json"
+    saved = SavedPlan.model_validate_json(path.read_text(encoding="utf-8"))
+    assert saved.question == "which countries?"
+    assert [
+        (o.operation.issue_id, o.impact.count, o.decision.approved) for o in saved.operations
+    ] == [
+        ("I1", 79, True),
+        ("I2", 962, True),
+        ("F4", 72, True),
+    ]
+    assert json.loads(path.read_text(encoding="utf-8"))["operations"][2]["decision"] == {
+        "issue_id": "F4",
+        "approved": True,
+        "note": "ok",
+        "source": "you",
+    }
+
+
+def test_plan_json_is_written_even_when_nothing_is_proposed(tmp_path: Path) -> None:
+    path = write_plan(tmp_path, None, CleaningPlan(), [], [])
+
+    assert json.loads(path.read_text(encoding="utf-8")) == {"question": None, "operations": []}
+
+
+def test_issues_with_no_fix_show_the_planner_reason(tmp_path: Path) -> None:
+    plan = PLAN.model_copy(
+        update={
+            "skipped": [
+                SkippedIssue(issue_id="I9", reason="An id: never invent one."),
+                SkippedIssue(issue_id="I8", reason="Needs <b>a human</b>."),
+            ]
+        }
+    )
+
+    path = report(PROFILE, tmp_path, inspected=INSPECTED, plan=plan, impacts=IMPACTS, decisions=YES)
+
+    html = path.read_text(encoding="utf-8")
+    assert "<h3>No fix proposed</h3>" in html
+    assert "<li>I9: An id: never invent one.</li>" in html
+    assert "<li>I8: Needs &lt;b&gt;a human&lt;/b&gt;.</li>" in html
+
+
+def test_no_fix_heading_is_left_out_when_every_issue_has_one(tmp_path: Path) -> None:
+    assert "No fix proposed" not in render_plan(tmp_path, YES)

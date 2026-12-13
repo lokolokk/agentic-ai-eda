@@ -1,10 +1,23 @@
 """Pydantic models passed between pipeline steps."""
 
-from pydantic import BaseModel, Field
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class ValueCount(BaseModel):
+    """A value and how many rows hold it. Values are cut to 50 characters (ADR-0009)."""
+
+    value: str
+    count: int
 
 
 class ColumnProfile(BaseModel):
-    """Stats for one column. Dates in min and max are stored as text so they survive JSON."""
+    """Stats for one column. Dates in min and max are stored as text so they survive JSON.
+
+    The extra checks are None (or empty) when they do not apply: number checks only for number
+    columns, text checks only for text columns.
+    """
 
     name: str
     dtype: str
@@ -14,6 +27,21 @@ class ColumnProfile(BaseModel):
     min: int | float | str | None = None
     max: int | float | str | None = None
     mean: float | None = None
+    # Numbers. Counts and std cover finite values only; inf and nan are in `non_finite`.
+    negatives: int | None = None
+    zeros: int | None = None
+    non_finite: int | None = None  # floats only
+    std: float | None = None
+    # Text. `padded` has content plus leading or trailing whitespace; `blanks` is whitespace only.
+    padded: int | None = None
+    blanks: int | None = None
+    min_length: int | None = None
+    max_length: int | None = None
+    top_values: list[ValueCount] = Field(default_factory=list)  # all if <= 20 distinct, else 5
+    shapes: list[ValueCount] = Field(default_factory=list)  # letters -> A, digits -> 9
+    # Any column.
+    constant: bool = False  # a single distinct value
+    all_unique: bool = False  # no nulls and every row differs
 
 
 class Profile(BaseModel):
@@ -22,14 +50,240 @@ class Profile(BaseModel):
     columns: list[ColumnProfile]
 
 
-class Issue(BaseModel):
-    """A data-quality issue. Fields arrive in milestone 3 (Triage)."""
+IssueKind = Literal[
+    "missing",
+    "duplicate",
+    "whitespace",
+    "wrong_type",
+    "spelling_variants",
+    "outlier",
+    "impossible_value",
+    "blank",
+]
+Severity = Literal["HIGH", "MEDIUM", "LOW"]
+OpName = Literal[
+    "trim_whitespace",
+    "parse_type",
+    "drop_duplicates",
+    "fill_missing",
+    "merge_categories",
+    "cap_outliers",
+    "drop_rows_where",
+    "blank_to_missing",
+]
+FILL_METHODS = ("median", "mean", "most_common", "fixed")
+CAP_METHODS = ("iqr", "percentile_1_99")
+WHOLE_TABLE = ""  # a column of "" means the whole table
+
+
+class Reply(BaseModel):
+    """Base for models Qwen answers in. Extra keys fail validation, so the schema stays closed."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class Flag(BaseModel):
+    """Found by a code rule. Its id lets the Inspector keep or dismiss it."""
+
+    id: str
+    kind: IssueKind
+    column: str
+    detail: str
+
+
+class ColumnMeaning(Reply):
+    column: str
+    meaning: str = Field(description="what the column is, in a few words, e.g. 'customer id'")
+
+
+class Issue(Reply):
+    flag_id: str = Field(description="the flag this issue comes from, or '' if you found it")
+    kind: IssueKind
+    column: str = Field(description="column name, or '' for the whole table")
+    severity: Severity
+    explanation: str = Field(description="one line: why it matters")
+
+
+class DismissedIssue(Reply):
+    flag_id: str
+    reason: str = Field(description="one line: why this flag is a false alarm")
+
+
+class InspectorReply(Reply):
+    column_meanings: list[ColumnMeaning]
+    issues: list[Issue] = Field(description="most important first; HIGH before MEDIUM before LOW")
+    dismissed: list[DismissedIssue]
+
+
+class RankedIssue(Issue):
+    """An Issue after the checks: numbered I1, I2... in rank order. Never sent to Qwen."""
+
+    id: str
+
+
+class InspectorResult(BaseModel):
+    issues: list[RankedIssue]
+    dismissed: list[DismissedIssue]
+    column_meanings: list[ColumnMeaning]
+
+
+class MergePair(Reply):
+    old: str
+    new: str
+
+
+class Operation(Reply):
+    """One whitelisted operation. Every field is always present; unused ones are '' or []."""
+
+    issue_id: str = Field(description="the issue (I1, I2...) or dismissed flag (F1...) it fixes")
+    op: OpName
+    column: str = Field(description="column name, or '' for drop_duplicates (whole table)")
+    operator: Literal["", "==", "!=", "<", "<=", ">", ">=", "is_missing"] = Field(
+        description="drop_rows_where only"
+    )
+    value: str = Field(description="drop_rows_where value, or fill_missing fixed value")
+    method: Literal["", *FILL_METHODS, *CAP_METHODS] = Field(
+        description="fill_missing: median, mean, most_common or fixed; cap_outliers: iqr or "
+        "percentile_1_99 (code computes the limits)"
+    )
+    target_type: Literal["", "integer", "decimal", "date", "timestamp", "text"] = Field(
+        description="parse_type only"
+    )
+    mapping: list[MergePair] = Field(description="merge_categories only: old value -> new value")
+    reason: str = Field(description="one line: why this operation")
+
+    @model_validator(mode="after")
+    def _check_parameters(self) -> "Operation":
+        needs = _PARAMETERS[self.op]
+        if self.op == "drop_duplicates":
+            if self.column != WHOLE_TABLE:
+                raise ValueError("drop_duplicates works on the whole table: column must be ''")
+        elif not self.column:
+            raise ValueError(f"{self.op} needs column")
+        for name in needs:
+            if not getattr(self, name):
+                raise ValueError(f"{self.op} needs {name}")
+        if self.op == "fill_missing" and self.method not in FILL_METHODS:
+            raise ValueError(f"fill_missing method must be one of {', '.join(FILL_METHODS)}")
+        if self.op == "cap_outliers" and self.method not in CAP_METHODS:
+            raise ValueError(f"cap_outliers method must be one of {', '.join(CAP_METHODS)}")
+        if self.op == "fill_missing" and self.method == "fixed" and not self.value:
+            raise ValueError("fill_missing with fixed needs value")
+        if self.op == "drop_rows_where" and self.operator != "is_missing" and not self.value:
+            raise ValueError(f"drop_rows_where with {self.operator} needs value")
+        # Clear what this operation does not use: noise, not worth a paid retry.
+        uses_value = self.op == "drop_rows_where" or (
+            self.op == "fill_missing" and self.method == "fixed"
+        )
+        for name, empty in (("operator", ""), ("method", ""), ("target_type", ""), ("mapping", [])):
+            if name not in needs:
+                object.__setattr__(self, name, empty)
+        if not uses_value or self.operator == "is_missing":
+            object.__setattr__(self, "value", "")
+        return self
+
+
+_PARAMETERS: dict[str, tuple[str, ...]] = {
+    "trim_whitespace": (),
+    "parse_type": ("target_type",),
+    "drop_duplicates": (),
+    "fill_missing": ("method",),
+    "merge_categories": ("mapping",),
+    "cap_outliers": ("method",),
+    "drop_rows_where": ("operator",),
+    "blank_to_missing": (),
+}
+
+
+class SkippedIssue(Reply):
+    issue_id: str
+    reason: str = Field(description="one line: why no operation, e.g. 'returns are real sales'")
+
+
+class PlannerReply(Reply):
+    operations: list[Operation] = Field(description="at most one per issue")
+    skipped: list[SkippedIssue] = Field(description="issues you chose not to fix")
 
 
 class CleaningPlan(BaseModel):
-    """Operations arrive in milestone 3 (ADR-0003)."""
+    """What the Planner proposes. `skipped` holds the issues it chose not to fix."""
 
-    operations: list[dict] = Field(default_factory=list)
+    operations: list[Operation] = Field(default_factory=list)
+    skipped: list[SkippedIssue] = Field(default_factory=list)
+
+
+class Decision(BaseModel):
+    """The answer for one operation, keyed by its issue or dismissed flag id."""
+
+    issue_id: str
+    approved: bool
+    note: str = ""
+    source: Literal["auto", "you", "--yes"] = "you"  # how it was decided
+
+
+class Impact(BaseModel):
+    """What one operation would touch, counted by code before the user answers."""
+
+    issue_id: str
+    count: int
+    unit: Literal["rows", "cells"]
+    pct: float  # of all rows in the table
+    detail: str = ""  # e.g. "limits 1 to 9" or "fill with 5"
+    all_convert: bool = False  # parse_type only: every value survives a round trip
+    lossless: bool = False  # code's call, from the operation and all_convert
+
+
+class Pending(BaseModel):
+    """An operation that waits for the user, with what a prompt needs to show."""
+
+    issue_id: str
+    operation: Operation
+    impact: Impact
+    severity: str  # "" for a dismissed issue
+    explanation: str  # the issue's explanation, or the reason it was dismissed
+    restore: bool  # True: the issue was dismissed, so approving also restores it
+
+
+class PlannedOperation(BaseModel):
+    """One line of plan.json: the operation, what it touches, and how it was decided."""
+
+    operation: Operation
+    impact: Impact
+    decision: Decision
+
+
+class SavedPlan(BaseModel):
+    """The contents of plan.json. Milestone 4 reads it back to apply the approved operations."""
+
+    question: str | None
+    operations: list[PlannedOperation]
+
+
+def is_lossless(operation: Operation, *, all_convert: bool) -> bool:
+    """Code decides, never the LLM. `all_convert` comes from measuring the data."""
+    if operation.op == "trim_whitespace":
+        return True
+    return operation.op == "parse_type" and all_convert
+
+
+def strict_schema(model: type[BaseModel]) -> dict:
+    """The JSON schema sent to Qwen: refs inlined, titles and defaults dropped, all closed."""
+    schema = model.model_json_schema()
+    defs = schema.pop("$defs", {})
+
+    def clean(node: dict) -> dict:
+        if "$ref" in node:
+            node = defs[node["$ref"].rsplit("/", 1)[1]]
+        out = {k: v for k, v in node.items() if k not in ("title", "default")}
+        if "properties" in out:
+            out["properties"] = {k: clean(v) for k, v in out["properties"].items()}
+            out["required"] = list(out["properties"])
+            out["additionalProperties"] = False
+        if "items" in out:
+            out["items"] = clean(out["items"])
+        return out
+
+    return clean(schema)
 
 
 class ChartSpec(BaseModel):

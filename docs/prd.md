@@ -19,13 +19,22 @@ An agentic EDA pipeline whose cleaning is **gated, verified and measured**:
 
 ## What it does
 
-1. Upload a table (CSV, Excel, Parquet or SQL query result).
+1. Upload a table (CSV, Excel, Parquet or SQL query result), optionally with an EDA question ("which countries buy the most?"). The question steers which issues and fixes come first and, after cleaning, gets an answer from checked numbers.
 2. The pipeline profiles it and lists the data-quality issues it found, ranked and explained.
 3. It proposes a cleaning plan made of whitelisted operations.
 4. Lossless fixes (trim whitespace, parse types and dates) apply on their own. Destructive fixes (drop duplicates, impute, merge categories, cap outliers) wait for the user to approve or reject each one.
 5. Code applies the approved operations, re-profiles, and shows what each one changed.
 6. The pipeline draws charts and writes insights. Every number in an insight is recomputed, and unsupported claims are dropped.
 7. The user downloads an HTML report, the cleaned dataset, the cleaning log, and a standalone script that reproduces the cleaning without the LLM.
+
+## Why the question comes first
+
+The right cleaning depends on what you want to learn. Same sample, one run each of the real Qwen model (2026-12-13), so an example, not a measured effect:
+
+- Asked "which countries buy the most?", it ranked repeated rows first and missing customer ids low: country totals do not need a customer id.
+- Asked nothing, it ranked missing customer ids first and added a type issue on that column.
+
+A repeated row is a bad idea to keep when you total sales. A missing customer id only hurts when you count buyers. So the question is optional, but it is asked up front: it steers which destructive fixes are proposed first. Until milestone 5 it only steers; it is answered after cleaning.
 
 ## Scope
 
@@ -58,7 +67,7 @@ Out of scope:
 
 ## Milestones
 
-A living plan: 1 setup ✓, 2 skeleton (no LLM), 3 LLM brain (triage, planner, approval), 4 cleaning (apply, re-profile, verify), 5 charts and insights, 6 app (repo goes public), 7 eval, 8 polish and deploy.
+A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, planner, approval), 4 cleaning (apply, re-profile, verify), 5 charts and insights, 6 app (repo goes public), 7 eval, 8 polish and deploy.
 
 ### Milestone 2 intent (confirmed 2026-12-07)
 
@@ -68,5 +77,35 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM), 3 LLM brain (triage, planner, a
 - **Success:** a run writes `runs/<date_time>/` with `data.parquet`, `profile.json` and `report.html`. The report has one row per column and a "not built yet" note per agent section. `/verify` passes all 3 steps.
 - **Constraint:** profile with DuckDB only (fg-data-profiling comes later, see ADR-0001). No LLM calls. Stub agents return empty lists.
 - **Out of scope:** fg-data-profiling, cleaning, charts, real agents, the Streamlit app, and Excel, Parquet or SQL input (CSV only).
+
+### Milestone 3 intent (confirmed 2026-12-09)
+
+- **Outcome:** `uv run eda-agent <csv> [--question "..."] [--yes]` lists the issues, proposes fixes from the whitelist, asks y/n/note for each destructive fix, then writes `plan.json` and a report with the issues, the plan and the decisions. The data is not changed yet.
+- **User:** the developer while building, plus `/verify` and CI.
+- **Why now:** M4 (cleaning) needs an approved plan to apply.
+- **Success:** a real Qwen run on the sample works end to end. Default `pytest` stays free and needs no key. `/verify` passes; the PR has green CI and is merged by the user.
+- **Constraint:** the LLM sees the profile, never rows. Code validates every LLM reply. Only `llm.py` calls Qwen. Paid calls only when the user says so.
+- **Decisions:**
+  - `--question` only re-ranks issues and fixes in M3. It is answered in M5, after cleaning. The eval runs without it.
+  - Issues: code rules flag the obvious ones. The LLM ranks, explains and adds issues; code drops additions whose column or kind is unknown. The LLM may soft-dismiss a rule flag with a reason; the user sees it and can restore it.
+  - Profile adds: counts of negatives, zeros, leading or trailing spaces, and inf/nan; top values, value shapes (letters → A, digits → 9), std, text length min/max, blank count (empty or whitespace-only text; CSV ingest already turns empty cells into missing), constant flag, all-unique flag. Text columns with 20 distinct values or fewer list all values; otherwise the 5 most common. A text column where every value is different lists none, and shapes are skipped for values longer than 20 characters. Stored values are cut to 50 characters. The LLM labels what a column means in Inspector.
+  - Fix whitelist (8): `trim_whitespace`, `parse_type`, `drop_duplicates`, `fill_missing`, `merge_categories`, `cap_outliers`, `drop_rows_where`, `blank_to_missing` (whitespace-only text becomes missing; renamed from `empty_to_missing` on 2026-12-12 because empty cells already load as missing). Code decides which are lossless (auto) and which ask.
+  - Approval: one destructive fix at a time, y/n/note. `--yes` approves all. A note is recorded only; `n` always skips the fix.
+  - Tests: hand-written fake replies for odd cases, recorded Qwen replies for normal runs, `pytest -m live` by hand.
+  - The user approved updating 5 existing tests (`test_stub_agents`, `test_graph`, `test_report`, `test_profile`, `test_cli`), expected values only.
+- **Grill decisions (2026-12-10):**
+  - Terms: Flag, Issue, Dismissed issue, Operation, Whitelist, Lossless and Destructive operation (see `GLOSSARY.md`). Issue design: ADR-0013.
+  - Lossless (no approval): `trim_whitespace`, and `parse_type` only when every value converts. All other operations ask.
+  - Issue kinds (8): `missing`, `duplicate`, `whitespace`, `wrong_type`, `spelling_variants`, `outlier`, `impossible_value`, `blank`.
+  - Issues are ranked and labelled HIGH / MEDIUM / LOW; code rejects a reply where a lower label sits above a higher one.
+  - The Planner proposes at most one operation per issue, or none with a reason. It also plans one for each dismissed issue, off unless the user restores it at the same prompt.
+  - Each prompt shows the rows or cells affected and their %, counted by code before anything is applied.
+  - `--yes` approves proposed operations only; dismissed issues stay dismissed.
+  - Qwen gives no valid answer in 3 tries (2 retries): stop with a one-line error; the run folder keeps the data and profile.
+  - No terminal and no `--yes`: stop at the start, before any LLM call.
+  - Qwen temperature is 0 and logged. `cap_outliers` takes a method (`iqr`, `percentile_1_99`); code computes the limits. Constant columns and inf/nan are profile facts only, with no code flag.
+  - Run state is kept in memory during approval; on disk comes with the app (M6).
+  - Each run writes `llm_log.jsonl` (model, prompt version, tokens, cost, retries; never the key).
+- **Out of scope:** applying fixes (M4); answering the question (M5); the LLM re-planning from a note (M6); the app (M6); sample rows for the LLM (later, only if the eval shows they help); resuming a run after quitting; cross-column checks; non-CSV input.
 
 Background research: [research report](research/reports/Agentic%20EDA%20prior%20art%20and%20stack.md). Decisions: [docs/adr/](adr/).

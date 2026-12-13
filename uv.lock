@@ -10,12 +10,12 @@ dependencies = [
     { name = "duckdb" },
     { name = "jinja2" },
     { name = "langgraph" },
+    { name = "openai" },
     { name = "pydantic" },
 ]
 
 [package.dev-dependencies]
 dev = [
-    { name = "openai" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "ruff" },
@@ -26,12 +26,12 @@ requires-dist = [
     { name = "duckdb", specifier = ">=2.0.1" },
     { name = "jinja2", specifier = ">=3.1.6" },
     { name = "langgraph", specifier = "==1.2.25" },
+    { name = "openai", specifier = ">=3.65.0" },
     { name = "pydantic", specifier = ">=2.14" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "openai", specifier = ">=3.65.0" },
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest" },
     { name = "ruff" },
