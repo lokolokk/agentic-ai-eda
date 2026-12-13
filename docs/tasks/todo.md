@@ -112,7 +112,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [x] Ctrl+C at a prompt prints one line, not a traceback, and keeps the files already written (tested with a faked `input`; you pressed Ctrl+C at a real PowerShell prompt on 2026-12-13: one line, no traceback)
 - [x] Answers: the first letter is y or n and the rest is the note; anything else asks again. Typed answers get `source="you"`; `check_answers` refuses `source="auto"` from outside the graph
 - [x] `--question` is passed through to `run_pipeline`
-- Note: `parse_answer` (in `approval.py`) reads `y`/`yes`/`n`/`no` (any case) then the note; `yes` is not "y" + note "es". Empty Enter, `maybe`, `nope` ask again: never a default yes. `NoTerminalError`, `describe`, `prompt_line` and `ask_each` live in `cli.py`. Ctrl+C, Ctrl+Z or closed input at a prompt: "Stopped. Files written so far are kept in <run folder>", exit 130. PowerShell reports a terminal (checked). Known limit: `< NUL` or `< /dev/null` count as a terminal on Windows, so they stop at the first prompt (exit 130) instead of the no-terminal error.
+- Note: `parse_answer` (in `approval.py`) reads `y`/`yes`/`n`/`no` (any case) then the note; `yes` is not "y" + note "es". Empty Enter, `maybe`, `nope` ask again: never a default yes. `NoTerminalError`, `describe`, `prompt_line` and `ask_each` live in `cli.py`. Ctrl+C, Ctrl+Z or closed input at a prompt: "Stopped. Files written so far are kept in <run folder>", exit 130. `_has_terminal()` also checks the Windows console mode, because `isatty()` is True for `< NUL`. Prompts checked by hand in PowerShell and Git Bash.
 - Files: `src/eda_agent/cli.py`, `src/eda_agent/approval.py`, `tests/test_cli.py`, `tests/test_approval.py`
 
 ### T12: Report and `plan.json` (S)
