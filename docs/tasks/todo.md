@@ -77,7 +77,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### Checkpoint B (after T7)
 
-- [ ] `/verify` passes on the hand-written sample replies; you read the report; one real paid run only if you ask
+- [x] `/verify` passes on the hand-written sample replies; you read the report; one real paid run only if you ask
+- Done 2026-12-14: you read the sample report and said OK; the advisor reviewed T7 first (one fix: the convert column is a field now).
 
 ## Phase 3: ship
 
