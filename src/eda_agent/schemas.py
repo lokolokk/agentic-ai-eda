@@ -264,6 +264,24 @@ class SavedPlan(BaseModel):
     operations: list[PlannedOperation]
 
 
+class CleanedOperation(BaseModel):
+    """One line of the cleaning log: an approved operation that ran."""
+
+    issue_id: str
+    description: str
+    planned: int  # what the prompt said, counted on the input data
+    unit: Literal["rows", "cells"]
+    status: Literal["applied", "undone"] = "applied"
+
+
+class CleaningLog(BaseModel):
+    """What Clean did: the operations in the order they ran, and the table size before and after."""
+
+    rows_before: int
+    rows_after: int
+    operations: list[CleanedOperation]
+
+
 def is_lossless(operation: Operation, *, all_convert: bool) -> bool:
     """Code decides, never the LLM. `all_convert` comes from measuring the data."""
     if operation.op == "trim_whitespace":

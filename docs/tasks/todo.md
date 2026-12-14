@@ -23,12 +23,13 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T3: Clean, text and row operations (M)
 
-- [ ] `clean()` adds `__row_id`, runs approved operations in the fixed order, writes `cleaned.parquet` and `cleaned.csv` without `__row_id`; declined and dismissed operations never run
-- [ ] `merge_categories`, `trim_whitespace` (`\s`, whitespace-only cells left alone), `blank_to_missing`, `drop_duplicates` (groups on every column except `__row_id`, keeps the lowest `__row_id`), `drop_rows_where` (bound values, as `measure`)
-- [ ] One apply function per operation kind, looked up in a table, so T5's test can swap in a faulty one
-- [ ] Order test: the MUG table (`"MUG "` and `"MUG"`, both 6) with dedup ranked above trim → 1 row
-- [ ] Sample test: dedup drops 79 rows; trim changes 962 `Description` cells
+- [x] `clean()` adds `__row_id`, runs approved operations in the fixed order, writes `cleaned.parquet` and `cleaned.csv` without `__row_id`; declined and dismissed operations never run
+- [x] `merge_categories`, `trim_whitespace` (`\s`, whitespace-only cells left alone), `blank_to_missing`, `drop_duplicates` (groups on every column except `__row_id`, keeps the lowest `__row_id`), `drop_rows_where` (bound values, as `measure`)
+- [x] One apply function per operation kind, looked up in a table, so T5's test can swap in a faulty one
+- [x] Order test: the MUG table (`"MUG "` and `"MUG"`, both 6) with dedup ranked above trim → 1 row
+- [x] Sample test: dedup drops 79 rows; trim changes 962 `Description` cells
 - Files: `src/eda_agent/stages/clean.py`, `src/eda_agent/stages/impact.py` (helpers public), `tests/test_clean.py`
+- Note: `clean(parquet_path, saved: SavedPlan, run_dir) -> CleaningLog` (`CleanedOperation`, `CleaningLog` in `schemas.py`). Each kind has an apply function in the `APPLY` table that returns `(select_sql, params)`; the runner builds one new table per operation (T5's undo keeps or drops it, and swaps a faulty function in through `APPLY`). The hidden row number is `__row_id`, from `file_row_number`; a column of that name is refused. `drop_rows_where` uses `IS NOT TRUE`, so rows with a missing value stay. Cap, fill and convert raise "not built yet" until T4. `impact.py` now exports `condition` and `quote`. Two deliberate breaks (plan order; `NOT` instead of `IS NOT TRUE`) fail the right tests.
 
 ### T4: Clean, cap, fill and convert (M)
 

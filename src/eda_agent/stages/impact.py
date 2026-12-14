@@ -20,6 +20,11 @@ EDGES = r"^\s+|\s+$"
 BLANK = r"^\s*$"
 
 
+def quote(name: str) -> str:
+    """A column name from the user's file, safe to put in SQL. Milestone 4's Clean uses it too."""
+    return '"' + name.replace('"', '""') + '"'
+
+
 def measure(parquet_path: Path, plan: CleaningPlan) -> list[Impact]:
     """One Impact per operation, in plan order. Changes nothing."""
     with duckdb.connect() as con:
@@ -32,7 +37,7 @@ def measure(parquet_path: Path, plan: CleaningPlan) -> list[Impact]:
 def _measure(
     con: duckdb.DuckDBPyConnection, op: Operation, types: dict[str, str], rows: int
 ) -> Impact:
-    col = '"' + op.column.replace('"', '""') + '"'
+    col = quote(op.column)
     dtype = types.get(op.column, "")
     unit, detail, all_convert = "cells", "", False
     fill_value: int | float | str | None = None
@@ -50,7 +55,7 @@ def _measure(
             found = rows - distinct.fetchall()[0][0]
         case "drop_rows_where":
             unit = "rows"
-            found = count(*_condition(col, dtype, op))
+            found = count(*condition(col, dtype, op))
         case "fill_missing":
             found = count(f"{col} IS NULL")
             fill_value = _fill_value(con, col, op, dtype)
@@ -92,7 +97,7 @@ def _measure(
     )
 
 
-def _condition(col: str, dtype: str, op: Operation) -> tuple[str, list]:
+def condition(col: str, dtype: str, op: Operation) -> tuple[str, list]:
     if op.operator == "is_missing":
         return f"{col} IS NULL", []
     sql_operator = COMPARE[op.operator]
