@@ -116,6 +116,18 @@ def test_profile_is_saved_as_json(tmp_path: Path) -> None:
     assert Profile.model_validate_json(saved) == result
 
 
+def test_the_profile_file_name_can_be_chosen(tmp_path: Path) -> None:
+    # The cleaned data is profiled into its own file, so profile.json keeps describing the input.
+    parquet = ingest(TINY, tmp_path)
+    first = profile(parquet, tmp_path)
+
+    second = profile(parquet, tmp_path, "profile_clean.json")
+
+    saved = (tmp_path / "profile_clean.json").read_text(encoding="utf-8")
+    assert Profile.model_validate_json(saved) == second
+    assert Profile.model_validate_json((tmp_path / "profile.json").read_text("utf-8")) == first
+
+
 def test_column_names_are_data_not_sql(tmp_path: Path) -> None:
     csv = tmp_path / "odd.csv"
     csv.write_text('"a ""b""; DROP TABLE t","select"\n1,2\n', encoding="utf-8")

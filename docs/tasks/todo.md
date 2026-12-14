@@ -61,9 +61,10 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T6: Graph node and files (M)
 
-- [ ] Node `cleaner` after `approve`: writes `plan.json`, runs `clean()`, then `profile(..., name="profile_clean.json")`
-- [ ] `test_graph` updated (approved): files, step order, state keys
+- [x] Node `cleaner` after `approve`: writes `plan.json`, runs `clean()`, then `profile(..., name="profile_clean.json")`
+- [x] `test_graph` updated (approved): files, step order, state keys
 - Files: `src/eda_agent/graph.py`, `src/eda_agent/stages/profile.py`, `src/eda_agent/stages/report.py`, `tests/test_graph.py`, `tests/test_profile.py`
+- Note: node `cleaner` (after `approve`) saves `plan.json`, reads it back as a `SavedPlan` and cleans from that, so the file really is the contract; it also profiles `cleaned.parquet` into `profile_clean.json` (`profile()` takes a file name). `report_step` no longer writes `plan.json`. New state keys `cleaning` and `cleaned_profile`. Approved test edits: file lists in `test_graph` and the first one in `test_cli`, step order, state keys. New tests: cleaned copy and `profile_clean.json` in `test_graph`, the sample ends at 4,909 rows in `test_cli`, the file name in `test_profile`. Real sample run: input 5,000 rows, cleaned 4,909 with no duplicates; I4 962, I1 79, I3 12, all applied. Known gap for T8: a column called `__row_id` raises a traceback (one-line message later).
 
 ### T7: Report and CLI line (M)
 

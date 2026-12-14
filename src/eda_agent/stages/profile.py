@@ -14,7 +14,8 @@ SHAPE_MAX_LENGTH = 20  # longer text is free text: its shapes would be noise
 VALUE_MAX_CHARS = 50  # stored values are cut here (ADR-0009)
 
 
-def profile(parquet_path: Path, run_dir: Path) -> Profile:
+def profile(parquet_path: Path, run_dir: Path, name: str = "profile.json") -> Profile:
+    """Profile one Parquet file and save it as `name` in the run folder."""
     with duckdb.connect() as con:
         con.execute("SET TimeZone = 'UTC'")
         con.read_parquet(str(parquet_path)).create_view("data")
@@ -25,7 +26,7 @@ def profile(parquet_path: Path, run_dir: Path) -> Profile:
             for name, dtype, *_ in con.execute("DESCRIBE data").fetchall()
         ]
     result = Profile(rows=rows, duplicate_rows=rows - distinct_rows, columns=columns)
-    (run_dir / "profile.json").write_text(result.model_dump_json(indent=2), encoding="utf-8")
+    (run_dir / name).write_text(result.model_dump_json(indent=2), encoding="utf-8")
     return result
 
 
