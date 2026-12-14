@@ -9,7 +9,7 @@ Exploratory data analysis (EDA) starts with the same chores every time: load the
 An agentic EDA pipeline whose cleaning is **gated, verified and measured**:
 
 - **Gated:** every destructive change waits for a human to approve it.
-- **Verified:** code re-profiles the data after each change and flags changes that went further than they should.
+- **Verified:** code compares every cell before and after each change, and undoes a change that went further than it should.
 - **Measured:** an evaluation on datasets with known, injected errors reports how many errors the pipeline finds and fixes, and how many clean cells it damages.
 
 ## Users
@@ -23,7 +23,7 @@ An agentic EDA pipeline whose cleaning is **gated, verified and measured**:
 2. The pipeline profiles it and lists the data-quality issues it found, ranked and explained.
 3. It proposes a cleaning plan made of whitelisted operations.
 4. Lossless fixes (trim whitespace, parse types and dates) apply on their own. Destructive fixes (drop duplicates, impute, merge categories, cap outliers) wait for the user to approve or reject each one.
-5. Code applies the approved operations, re-profiles, and shows what each one changed.
+5. Code applies the approved operations, checks each one, profiles the cleaned data, and shows what each one changed.
 6. The pipeline draws charts and writes insights. Every number in an insight is recomputed, and unsupported claims are dropped.
 7. The user downloads an HTML report, the cleaned dataset, the cleaning log, and a standalone script that reproduces the cleaning without the LLM.
 

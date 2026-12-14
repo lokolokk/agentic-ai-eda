@@ -74,6 +74,7 @@ OpName = Literal[
 FILL_METHODS = ("median", "mean", "most_common", "fixed")
 CAP_METHODS = ("iqr", "percentile_1_99")
 WHOLE_TABLE = ""  # a column of "" means the whole table
+ROW_ID = "__row_id"  # hidden column Clean adds to match rows; no input column may use the name
 
 
 class Reply(BaseModel):

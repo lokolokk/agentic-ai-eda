@@ -22,7 +22,7 @@ BLANK = r"^\s*$"
 
 
 def quote(name: str) -> str:
-    """A column name from the user's file, safe to put in SQL. Milestone 4's Clean uses it too."""
+    """A column name from the user's file, made safe to put in SQL. Clean and verify use it too."""
     return '"' + name.replace('"', '""') + '"'
 
 
@@ -142,7 +142,7 @@ def _fill_value(
 def cap_limits(
     con: duckdb.DuckDBPyConnection, col: str, method: str
 ) -> tuple[float | None, float | None]:
-    """The limits `cap_outliers` pulls values in to. Milestone 4 reuses this."""
+    """The limits `cap_outliers` pulls values in to, as decimals. `measure` rounds them inward."""
     if method == "iqr":
         q1, q3 = con.execute(
             f"SELECT quantile_cont({col}, 0.25), quantile_cont({col}, 0.75) FROM data"

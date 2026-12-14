@@ -737,3 +737,48 @@ def test_a_value_that_cannot_be_cast_at_run_time_is_undone_too(tmp_path: Path) -
 
     assert found == [("a",)]
     assert log.operations[0].status == "undone"
+
+
+def test_dropping_every_row_still_writes_empty_cleaned_files(tmp_path: Path) -> None:
+    found, log = run_checked(
+        tmp_path,
+        {"q": "BIGINT"},
+        [(1,), (2,)],
+        planned(op("drop_rows_where", "q", operator=">", value="0"), count=2),
+        apply=APPLY,
+    )
+
+    assert found == []
+    assert (log.rows_before, log.rows_after, log.operations[0].actual) == (2, 0, 2)
+
+
+def test_the_row_number_name_clashes_whatever_the_case_in_clean_too(tmp_path: Path) -> None:
+    path = table(tmp_path, {"__ROW_ID": "BIGINT"}, [(1,)])
+    out = tmp_path / "run"
+    out.mkdir()
+
+    with pytest.raises(ValueError, match="reserved"):
+        clean(path, saved(planned(op("drop_duplicates"))), out)
+
+
+def test_an_undone_operation_reports_nothing_done(tmp_path: Path) -> None:
+    # It was taken back, so the report must not show a count next to "undone".
+    bad = faulty(
+        "trim_whitespace",
+        'SELECT * REPLACE (upper("e") AS "e", trim("d") AS "d") FROM {src}',
+    )
+    convert = op("parse_type", "d", issue_id="I2", target_type="integer")
+
+    _, log = run_checked(
+        tmp_path,
+        {"d": "VARCHAR", "e": "VARCHAR"},
+        [(" 12", "x"), ("7", "y")],
+        planned(op("trim_whitespace", "d", issue_id="I1"), count=1),
+        planned(convert, count=2),
+        apply={**bad, "parse_type": lambda o, i, s: ('SELECT "no_such" FROM ' + s.name, [])},
+    )
+
+    assert [(o.status, o.actual, o.more_than_planned, o.lost) for o in log.operations] == [
+        ("undone", 0, False, 0),
+        ("undone", 0, False, 0),
+    ]

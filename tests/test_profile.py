@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import duckdb
+
 from eda_agent.schemas import ColumnProfile, Profile, ValueCount
 from eda_agent.stages.ingest import ingest
 from eda_agent.stages.profile import profile
@@ -252,3 +254,20 @@ def test_a_text_column_of_distinct_values_with_one_null_lists_none(tmp_path: Pat
     [c] = profile_of(tmp_path, "c,d\nu1,1\nu2,2\n,3\n").columns[:1]
 
     assert (c.all_unique, c.top_values) == (False, [])
+
+
+def test_a_table_with_no_rows_profiles_without_dividing_by_zero(tmp_path: Path) -> None:
+    # Cleaning can drop every row (drop rows where q > 0). The cleaned data is still profiled.
+    path = tmp_path / "empty.parquet"
+    duckdb.sql(
+        "COPY (SELECT * FROM (VALUES ('a', 1)) t(d, q) WHERE false) "
+        f"TO '{path.as_posix()}' (FORMAT parquet)"
+    )
+
+    result = profile(path, tmp_path)
+
+    assert (result.rows, result.duplicate_rows) == (0, 0)
+    assert [(c.name, c.nulls, c.null_pct, c.distinct) for c in result.columns] == [
+        ("d", 0, 0.0, 0),
+        ("q", 0, 0.0, 0),
+    ]

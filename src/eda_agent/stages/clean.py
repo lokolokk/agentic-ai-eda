@@ -2,7 +2,7 @@
 
 Operations run in a fixed order by kind, whatever order the Planner ranked them in (ADR-0014).
 Each kind has one apply function. It returns the SQL for the next state of the table, and
-`clean` runs it into a new table, so a later step can keep or drop the new state (undo, T5).
+`clean` runs it into a new table, which it keeps or drops after the cell check (undo).
 """
 
 import glob
@@ -14,17 +14,17 @@ import duckdb
 
 from eda_agent.approval import describe
 from eda_agent.schemas import (
+    ROW_ID,
     CellCheck,
     CleanedOperation,
     CleaningLog,
     Impact,
     Operation,
+    PlannedOperation,
     SavedPlan,
 )
 from eda_agent.stages.impact import BLANK, EDGES, PADDED, TARGET_TYPES, condition, quote
 from eda_agent.stages.verify import ROW_OPERATIONS, cell_check
-
-ROW_ID = "__row_id"  # hidden: the row's place in the input, so steps can be compared cell by cell
 
 # The fixed order. Python's sort is stable, so two operations of one kind keep the plan order.
 ORDER = (
@@ -145,7 +145,7 @@ def clean(
     functions (the tests use it to make an operation misbehave).
     """
     apply = apply or APPLY
-    steps = sorted(
+    approved = sorted(
         (p for p in saved.operations if p.decision.approved),
         key=lambda p: ORDER.index(p.operation.op),
     )
@@ -158,60 +158,19 @@ def clean(
                 "DESCRIBE SELECT * FROM read_parquet(?)", [source]
             ).fetchall()
         }
-        if ROW_ID in types:
-            raise ValueError(
-                f"the data has a column called {ROW_ID}, which cleaning needs for itself"
-            )
+        if ROW_ID in {name.lower() for name in types}:  # DuckDB ignores case in names
+            raise ValueError(f"column name {ROW_ID} is reserved: cleaning needs it for itself")
         con.execute(
-            f"CREATE TABLE step0 AS SELECT file_row_number AS {ROW_ID}, "
+            f"CREATE TABLE table_0 AS SELECT file_row_number AS {ROW_ID}, "
             "* EXCLUDE (file_row_number) FROM read_parquet(?, file_row_number=true)",
             [source],
         )
-        current = "step0"
+        current = "table_0"
         rows_before = _count(con, current)
         done: list[CleanedOperation] = []
-        for number, step in enumerate(steps, start=1):
-            op = step.operation
-            sql, params = apply[op.op](op, step.impact, Source(current, types))
-            new = f"step{number}"
-            converted, lost = (_count(con, current, op.column) if op.op == "parse_type" else 0), 0
-            try:
-                con.execute(f"CREATE TABLE {new} AS {sql}", params)
-                check = cell_check(con, current, new, op, ROW_ID)
-                if op.op == "parse_type" and check.in_scope:
-                    lost = max(converted - _count(con, new, op.column), 0)
-            except duckdb.Error as error:
-                # A crash undoes this one operation; the others still run.
-                con.execute(f"DROP TABLE IF EXISTS {new}")
-                check = CellCheck(in_scope=False, problem=f"error: {str(error).splitlines()[0]}")
-            if check.in_scope:
-                con.execute(f"DROP TABLE {current}")
-                current = new
-            else:
-                con.execute(
-                    f"DROP TABLE IF EXISTS {new}"
-                )  # undone: the next one starts from before
-            if op.op in ROW_OPERATIONS:
-                actual = check.rows_removed
-            elif op.op == "parse_type":
-                # Converting 17850 to "17850" changes no text, so count the cells it converted.
-                actual = converted
-            else:
-                actual = check.changed_cells.get(op.column, 0)
-            done.append(
-                CleanedOperation(
-                    issue_id=op.issue_id,
-                    description=describe(op),
-                    column=op.column,
-                    unit=step.impact.unit,
-                    planned=step.impact.count,
-                    actual=actual,
-                    status="applied" if check.in_scope else "undone",
-                    more_than_planned=check.in_scope and actual > step.impact.count,
-                    lost=lost,
-                    check=check,
-                )
-            )
+        for number, planned in enumerate(approved, start=1):
+            current, entry = _run(con, apply, planned, current, f"table_{number}", types)
+            done.append(entry)
         # Back in input order, without the hidden number.
         out = con.sql(f"SELECT * EXCLUDE ({ROW_ID}) FROM {current} ORDER BY {ROW_ID}")
         out.write_parquet(str(run_dir / "cleaned.parquet"))
@@ -219,6 +178,61 @@ def clean(
         log = CleaningLog(rows_before=rows_before, rows_after=_count(con, current), operations=done)
     (run_dir / "cleaning_log.json").write_text(log.model_dump_json(indent=2), encoding="utf-8")
     return log
+
+
+def _run(
+    con: duckdb.DuckDBPyConnection,
+    apply: dict[str, Apply],
+    planned: PlannedOperation,
+    current: str,
+    new: str,
+    types: dict[str, str],
+) -> tuple[str, CleanedOperation]:
+    """Run one operation into `new`, cell check it, and keep it or throw it away.
+
+    Returns the table cleaning goes on from (`new` if it stayed in scope, else `current`) and
+    the log line. An undone operation reports nothing done: its change was taken back.
+    """
+    op = planned.operation
+    sql, params = apply[op.op](op, planned.impact, Source(current, types))
+    converted = _count(con, current, op.column) if op.op == "parse_type" else 0
+    lost = 0
+    try:
+        con.execute(f"CREATE TABLE {new} AS {sql}", params)
+        check = cell_check(con, current, new, op, ROW_ID)
+        if op.op == "parse_type" and check.in_scope:
+            lost = max(converted - _count(con, new, op.column), 0)
+    except duckdb.Error as error:
+        # A crash undoes this one operation; the others still run.
+        check = CellCheck(in_scope=False, problem=f"error: {str(error).splitlines()[0]}")
+    if check.in_scope:
+        con.execute(f"DROP TABLE {current}")
+        keep, actual = new, _actual(op, check, converted)
+    else:
+        con.execute(f"DROP TABLE IF EXISTS {new}")
+        keep, actual, lost = current, 0, 0
+    return keep, CleanedOperation(
+        issue_id=op.issue_id,
+        description=describe(op),
+        column=op.column,
+        unit=planned.impact.unit,
+        planned=planned.impact.count,
+        actual=actual,
+        status="applied" if check.in_scope else "undone",
+        more_than_planned=check.in_scope and actual > planned.impact.count,
+        lost=lost,
+        check=check,
+    )
+
+
+def _actual(op: Operation, check: CellCheck, converted: int) -> int:
+    """What the operation did: rows removed, cells converted, or cells changed."""
+    if op.op in ROW_OPERATIONS:
+        return check.rows_removed
+    if op.op == "parse_type":
+        # Converting 17850 to "17850" changes no text, so count the cells it converted.
+        return converted
+    return check.changed_cells.get(op.column, 0)
 
 
 def _count(con: duckdb.DuckDBPyConnection, table: str, column: str | None = None) -> int:

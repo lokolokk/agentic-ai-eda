@@ -29,9 +29,10 @@ Start with `interview-me`, then `grill-with-docs`, then `planning-and-task-break
   - Convert runs last (ADR-0014). Values that do not convert become missing, and rows like `"12"` and `"12.0"` become equal only afterwards. The report lists what is left; nothing fixes it.
   - DECIMAL columns are not in the profile's number types, so `cap_outliers` and `fill_missing` do not support them (`cap_limits` would crash on one). CSV ingest never gives DECIMAL today; Parquet or SQL input (later) could.
   - `cleaned.csv` writes values the same but maybe in other text (`18` → `18.0` in a decimal column).
-  - Clean keeps one DuckDB table per step (it drops the older one); measure the memory before the public demo (M8).
+  - Clean keeps one DuckDB table per operation (it drops the older one); measure the memory before the public demo (M8).
   - The `Cleaned:` line prints only if `cleaning_log.json` exists. Two `test_cli` tests fake the whole pipeline and write no files, so I added the guard instead of editing them. A real run always writes the log.
   - The standalone replay script and re-applying a saved plan without the AI are M8 (ADR-0008).
+  - `measure()` does not `SET TimeZone` the way `profile` and `clean` do, so a `fill_missing most_common` on a `TIMESTAMPTZ` column can hit the missing-tzdata error (found in the M4 review; from M3, not fixed).
   - `cap_outliers` stays in the whitelist and always asks; revisit after the eval (capping real wholesale quantities shrinks totals).
 
 ## How to work (user preferences)

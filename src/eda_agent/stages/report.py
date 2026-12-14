@@ -5,7 +5,7 @@ from pathlib import Path
 
 from jinja2 import Environment, PackageLoader
 
-from eda_agent.approval import describe, describe_impact
+from eda_agent.approval import describe, describe_impact, describe_lost
 from eda_agent.schemas import (
     ChartSpec,
     Claim,
@@ -89,8 +89,7 @@ def _cleaning_rows(log: CleaningLog) -> list[dict]:
         else:
             result = "⚠ more than planned" if o.more_than_planned else "✓ applied"
             if o.lost:
-                many = "values became" if o.lost != 1 else "value became"
-                result += f", {o.lost} {many} missing"
+                result += f", {describe_lost(o.lost, past=True)}"
         rows.append(
             {
                 "issue": o.issue_id,
@@ -106,15 +105,15 @@ def _cleaning_rows(log: CleaningLog) -> list[dict]:
 
 def _compared(before: Profile, after: Profile) -> list[dict]:
     """Missing and distinct per column, before and after. Cleaning never adds or drops columns."""
-    now = {c.name: c for c in after.columns}
+    now = {column.name: column for column in after.columns}
     rows = []
-    for c in before.columns:
-        n = now.get(c.name)
+    for old in before.columns:
+        new = now[old.name]
         rows.append(
             {
-                "name": c.name,
-                "missing": f"{c.nulls:,} → {n.nulls:,}" if n else f"{c.nulls:,} → ?",
-                "distinct": f"{c.distinct:,} → {n.distinct:,}" if n else f"{c.distinct:,} → ?",
+                "name": old.name,
+                "missing": f"{old.nulls:,} → {new.nulls:,}",
+                "distinct": f"{old.distinct:,} → {new.distinct:,}",
             }
         )
     return rows
@@ -127,8 +126,7 @@ def _left(log: CleaningLog, after: Profile) -> list[str]:
         left.append(f"{after.duplicate_rows:,} duplicate rows")
     for o in log.operations:
         if o.status == "applied" and o.lost:
-            many = "values became" if o.lost != 1 else "value became"
-            left.append(f"{o.lost} {many} missing in the convert of {o.column}")
+            left.append(f"{describe_lost(o.lost, past=True)} in the convert of {o.column}")
     return left
 
 

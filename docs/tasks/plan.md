@@ -29,26 +29,31 @@ Settled in the interview and grill (2026-12-14): see the M4 intent in `prd.md`. 
 | 7 | Clean reuses `impact.py`'s helpers (`_condition`, `cap_limits`, the regexes `EDGES`, `BLANK`, `TARGET_TYPES`); the private ones become public. No copies. | One meaning per operation |
 | 8 | One graph node `cleaner` after `approve`: it writes `plan.json`, then cleans, cell checks, profiles the result. `stages/clean.py` and `stages/verify.py` stay plain functions. | Architecture: stages have no LangGraph |
 | 9 | `profile()` gets an output file name so the cleaned profile goes to `profile_clean.json` and `profile.json` is never overwritten. | `profile()` writes its file every time |
-| 10 | Duplicate rows and new missing values left after `convert` are read from `profile_clean.json` and shown in the report. | Grill Q11 |
+| 10 | Duplicate rows left after `convert` are read from `profile_clean.json`. Values a convert turned into missing are counted by `clean` itself (`CleanedOperation.lost`), because the profile cannot tell them from other missing values. Both are shown in the report. | Grill Q11 |
 
 ## Interfaces
 
+As built (the first draft of this block differed in a few names: `cell_check` takes the row-id name, `clean` takes `apply=`, and `CleanedOperation` gained `column`, `more_than_planned` and `lost`).
+
 ```python
 # schemas.py (additions)
-class Impact:            # + fill_value: float | str | None, cap_low/cap_high: float | None, lost: int = 0
-class CellCheck:         # changed cells per column, rows removed, in_scope: bool, problem: str
-class CleanedOperation:  # issue_id, description, planned count, actual count, unit, status: applied | undone, check
-class CleaningLog:       # operations (in the order they ran), rows before / after
+ROW_ID = "__row_id"      # the hidden column; no input column may use the name, in any case
+class Impact:            # + fill_value: int | float | str | None, cap_low / cap_high: float | None, lost: int = 0
+class CellCheck:         # changed_cells per column, rows_removed, rows_added, in_scope, problem
+class CleanedOperation:  # issue_id, description, column, unit, planned, actual, status (applied | undone),
+                         #   more_than_planned, lost, check: CellCheck
+class CleaningLog:       # rows_before, rows_after, operations (in the order they ran)
 
 # stages/clean.py
-def clean(parquet_path: Path, saved: SavedPlan, run_dir: Path) -> CleaningLog
-#   writes cleaned.parquet, cleaned.csv, cleaning_log.json; approved operations only, fixed order
+def clean(parquet_path: Path, saved: SavedPlan, run_dir: Path, *, apply: dict | None = None) -> CleaningLog
+#   writes cleaned.parquet, cleaned.csv, cleaning_log.json; approved operations only, fixed order;
+#   `apply` swaps the table of apply functions (tests make an operation misbehave with it)
 
 # stages/verify.py
-def cell_check(con, before: str, after: str, op: Operation) -> CellCheck   # table names, joined on __row_id
+def cell_check(con, before: str, after: str, op: Operation, row_id: str) -> CellCheck   # table names
 
 # stages/profile.py
-def profile(parquet_path: Path, run_dir: Path, name: str = "profile.json") -> Profile
+def profile(parquet_path: Path, run_dir: Path, file_name: str = "profile.json") -> Profile
 
 # graph.py
 ... measure → approve → cleaner → chart → insight → report

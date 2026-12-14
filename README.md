@@ -1,6 +1,6 @@
 # agentic-ai-eda
 
-An agentic pipeline that automates exploratory data analysis, built around cleaning that is **gated, verified and measured**: an LLM proposes whitelisted cleaning operations, a human approves the risky ones, code re-profiles the data to check each change, and an evaluation on injected errors measures the result.
+An agentic pipeline that automates exploratory data analysis, built around cleaning that is **gated, verified and measured**: an LLM proposes whitelisted cleaning operations, a human approves the risky ones, code compares every cell it changed to check each change, and an evaluation on injected errors measures the result.
 
 > **Status:** work in progress. Milestone 4 of 8: Qwen lists the issues in a CSV and proposes whitelisted fixes, you approve the risky ones, and code applies them to a copy, checks every cell it touched and shows what each fix changed. Charts and insights come next (milestone 5).
 

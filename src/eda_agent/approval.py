@@ -43,10 +43,16 @@ def describe_impact(impact: Impact) -> str:
         size = f"{size}, {impact.detail}"
     if impact.lost:
         # The share is of the cells being converted, so "40%" says how much of the column is lost.
-        many = impact.lost != 1
-        words = "values become" if many else "value becomes"
-        size = f"{size}, {impact.lost} {words} missing ({100 * impact.lost / impact.count:.2f}%)"
+        share = 100 * impact.lost / impact.count
+        size = f"{size}, {describe_lost(impact.lost, past=False)} ({share:.2f}%)"
     return size
+
+
+def describe_lost(lost: int, *, past: bool) -> str:
+    """'1 value becomes missing' before the answer, '2 values became missing' after it."""
+    if past:
+        return f"{lost} {'value became' if lost == 1 else 'values became'} missing"
+    return f"{lost} {'value becomes' if lost == 1 else 'values become'} missing"
 
 
 def sort_operations(
