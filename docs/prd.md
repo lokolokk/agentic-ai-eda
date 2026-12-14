@@ -67,7 +67,7 @@ Out of scope:
 
 ## Milestones
 
-A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, planner, approval), 4 cleaning (apply, re-profile, verify), 5 charts and insights, 6 app (repo goes public), 7 eval, 8 polish and deploy.
+A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, planner, approval) ✓, 4 cleaning (apply, re-profile, verify), 5 charts and insights, 6 app (repo goes public), 7 eval, 8 polish and deploy.
 
 ### Milestone 2 intent (confirmed 2026-12-07)
 
@@ -107,5 +107,20 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - Run state is kept in memory during approval; on disk comes with the app (M6).
   - Each run writes `llm_log.jsonl` (model, prompt version, tokens, cost, retries; never the key).
 - **Out of scope:** applying fixes (M4); answering the question (M5); the LLM re-planning from a note (M6); the app (M6); sample rows for the LLM (later, only if the eval shows they help); resuming a run after quitting; cross-column checks; non-CSV input.
+
+### Milestone 4 intent (confirmed 2026-12-14)
+
+- **Outcome:** after approval, `uv run eda-agent <csv>` applies the approved operations, checks each one, and writes `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json` and `profile_clean.json`. The report shows what each operation changed. The input data is never changed.
+- **User:** the developer while building, plus `/verify` and CI.
+- **Why now:** charts and insights (M5) must run on cleaned data, and the eval (M7) needs the exact count of damaged cells.
+- **Success:** the sample cleans end to end on saved replies with counts that match hand counts; `/verify` passes; the PR has green CI and is merged by the user.
+- **Decisions (interview and grill, 2026-12-14):**
+  - Fixed order by kind: merge, trim, blank→missing, drop duplicates, drop rows, cap, fill, convert (ADR-0014). The ranking only decides the prompt order.
+  - The number on a prompt is a promise: fill values and cap limits are applied exactly as shown, never recomputed.
+  - A cell check after every operation compares every cell (hidden row number). Changes outside the operation's scope undo it and cleaning goes on (ADR-0005). Planned vs actual counts are shown, never a failure.
+  - Convert turns values that don't fit into missing; the prompt now says how many before you answer. Duplicates or new missing values left after convert are shown in the report.
+  - `cap_outliers` stays in the whitelist (asks every time); revisit after the eval.
+  - The cleaned data is profiled once at the end; the report gets a Cleaning section and a before/after table. The CLI prints a `Cleaned:` line.
+- **Out of scope:** the standalone replay script and re-applying a saved plan without the AI (M8); the AI re-planning from notes (M6); answering the question (M5).
 
 Background research: [research report](research/reports/Agentic%20EDA%20prior%20art%20and%20stack.md). Decisions: [docs/adr/](adr/).
