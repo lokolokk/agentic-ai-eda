@@ -6,8 +6,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T1: M3 leftovers (XS)
 
-- [ ] Delete the empty `tests/cassettes/` folder
-- [ ] CLAUDE.md: "(cassettes filter auth headers)" → "(saved replies never hold the key)"
+- [x] Delete the empty `tests/cassettes/` folder
+- [x] CLAUDE.md: "(cassettes filter auth headers)" → "(saved replies never hold the key)"
 - Files: `tests/cassettes/`, `CLAUDE.md`
 
 ## Phase 1: the clean engine
