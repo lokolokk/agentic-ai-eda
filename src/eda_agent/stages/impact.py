@@ -4,6 +4,7 @@ It only reads. Values from the plan are bound as query parameters, never pasted 
 numbers are bound as numbers, so `Quantity < 4.5` works on a whole-number column.
 """
 
+import math
 import re
 from pathlib import Path
 
@@ -73,6 +74,8 @@ def _measure(
             if low is None or high is None:
                 found, detail = 0, "no values"
             else:
+                if is_whole(dtype):  # a whole-number column keeps whole numbers
+                    low, high = whole_limits(low, high)
                 found = count(f"{col} < ? OR {col} > ?", [low, high])
                 cap_low, cap_high = float(low), float(high)
                 detail = f"limits {_number(low)} to {_number(high)}"
@@ -126,13 +129,12 @@ def _fill_value(
         )
     else:
         stat = f"{'median' if op.method == 'median' else 'avg'}({col})"
-        whole = dtype in NUMBER_TYPES and dtype not in ("FLOAT", "DOUBLE")
-        sql = f"SELECT {f'round({stat})' if whole else stat} FROM data"
+        sql = f"SELECT {f'round({stat})' if is_whole(dtype) else stat} FROM data"
     found = con.execute(sql).fetchall()
     value = found[0][0] if found else None
     if value is None:
         return None
-    if isinstance(value, float) and value.is_integer() and dtype not in ("FLOAT", "DOUBLE"):
+    if isinstance(value, float) and value.is_integer() and is_whole(dtype):
         return int(value)
     return value if isinstance(value, int | float) else str(value)
 
@@ -153,6 +155,21 @@ def cap_limits(
         f"SELECT quantile_cont({col}, 0.01), quantile_cont({col}, 0.99) FROM data"
     ).fetchall()[0]
     return low, high
+
+
+def is_whole(dtype: str) -> bool:
+    """True for whole-number column types (not decimals, not text)."""
+    return dtype in NUMBER_TYPES and dtype not in ("FLOAT", "DOUBLE")
+
+
+def whole_limits(low: float, high: float) -> tuple[int, int]:
+    """Cap limits for a whole-number column: rounded inward, so the column stays whole.
+
+    The same cells are capped as with the decimal limits, because the values are whole. If
+    rounding inward would cross (1.2 to 1.8), round outward instead.
+    """
+    inside = (math.ceil(low), math.floor(high))
+    return inside if inside[0] <= inside[1] else (math.floor(low), math.ceil(high))
 
 
 def _round_trips(con: duckdb.DuckDBPyConnection, col: str, target: str) -> bool:

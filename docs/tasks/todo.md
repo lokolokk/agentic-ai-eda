@@ -33,11 +33,12 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T4: Clean, cap, fill and convert (M)
 
-- [ ] `cap_outliers` uses the stored limits; `fill_missing` writes the stored value; `parse_type` runs last with `TRY_CAST`
-- [ ] Cap before fill: fill 0 + cap 5 to 90 → the filled cell stays 0
-- [ ] Promise test: the Price table (1, 1, 1, 5, 9, missing) with dedup approved → the missing cell gets 1, not 5
-- [ ] Convert-last test: `drop rows where CustomerID > 17000` + `convert CustomerID to text` → customer 9 is kept
+- [x] `cap_outliers` uses the stored limits; `fill_missing` writes the stored value; `parse_type` runs last with `TRY_CAST`
+- [x] Cap before fill: fill 0 + cap 5 to 90 → the filled cell stays 0
+- [x] Promise test: the Price table (1, 1, 1, 5, 9, missing) with dedup approved → the missing cell gets 1, not 5
+- [x] Convert-last test: `drop rows where CustomerID > 17000` + `convert CustomerID to text` → customer 9 is kept
 - Files: `src/eda_agent/stages/clean.py`, `tests/test_clean.py`
+- Note: cap limits on a whole-number column round inward in `measure` (`whole_limits`: -12.5 and 23.5 become -12 and 23; outward if inward would cross), so the prompt shows what is written and the column keeps its type (you decided 2026-12-14). Approved test edits: the one assertion in `test_impact` (`limits -1.7 to 11.7` → `limits -1 to 11`), and my own T2 tests for the cap limits. Apply functions now take `(op, impact, src)`; cap and fill read the promised numbers from `Impact`, convert uses `TRY_CAST`. Cap is a CASE (not `least/greatest`, which would fill missing cells). DECIMAL columns are not in the profile's number types, so they are not capped or filled (same as M3). Three deliberate breaks (limit swapped, fill cast to text, fill before cap) fail the right tests.
 
 ### T5: Cell check and undo (M)
 

@@ -7,7 +7,7 @@ import duckdb
 import pytest
 
 from eda_agent.schemas import CleaningPlan, MergePair, Operation
-from eda_agent.stages.impact import measure
+from eda_agent.stages.impact import measure, whole_limits
 from eda_agent.stages.ingest import ingest
 
 TINY = Path(__file__).parent / "fixtures" / "tiny.csv"
@@ -112,7 +112,7 @@ def test_cap_outliers_counts_cells_outside_the_limits_code_computes(tiny: Path) 
     percent = impact_of(tiny, op("cap_outliers", "Quantity", method="percentile_1_99"))
 
     assert (iqr.count, iqr.detail) == (2, "limits 1 to 9")
-    assert (percent.count, percent.detail) == (2, "limits -1.7 to 11.7")
+    assert (percent.count, percent.detail) == (2, "limits -1 to 11")
 
 
 def test_merge_categories_counts_the_cells_that_would_change(tiny: Path) -> None:
@@ -270,8 +270,8 @@ def test_the_cap_limits_are_kept_as_the_exact_numbers_the_prompt_promises(tiny: 
     other = impact_of(tiny, op("trim_whitespace", "Description"))
 
     assert (iqr.cap_low, iqr.cap_high) == (1, 9)
-    assert percent.cap_low == pytest.approx(-1.7)
-    assert percent.cap_high == pytest.approx(11.7)
+    # 1% and 99% give -1.7 and 11.7; Quantity is whole numbers, so they round inward (T4).
+    assert (percent.cap_low, percent.cap_high) == (-1, 11)
     assert (other.cap_low, other.cap_high) == (None, None)
 
 
@@ -281,8 +281,23 @@ def test_the_sample_cap_limits(tmp_path: Path) -> None:
 
     found = impact_of(sample, op("cap_outliers", "Quantity", method="iqr"))
 
-    assert (found.cap_low, found.cap_high) == (-12.5, 23.5)
+    assert (found.cap_low, found.cap_high) == (-12, 23)  # -12.5 and 23.5, rounded inward
     assert found.count == 572
+
+
+def test_cap_limits_on_a_decimal_column_keep_their_decimals(tmp_path: Path) -> None:
+    # 0.5, 1.5, 2.5, 3.5, 99.5: quartiles 1.5 and 3.5, spread 1.5 * 2 = 3, so limits -1.5 and
+    # 6.5 (by hand). Only whole-number columns are rounded.
+    path = tmp_path / "d.parquet"
+    duckdb.sql(
+        "COPY (SELECT CAST(v AS DOUBLE) AS v "
+        "FROM (VALUES (0.5), (1.5), (2.5), (3.5), (99.5)) t(v)) "
+        f"TO '{path.as_posix()}'"
+    )
+
+    found = impact_of(path, op("cap_outliers", "v", method="iqr"))
+
+    assert (found.cap_low, found.cap_high, found.count) == (-1.5, 6.5, 1)
 
 
 def test_all_missing_column_has_no_cap_limits(tmp_path: Path) -> None:
@@ -292,3 +307,19 @@ def test_all_missing_column_has_no_cap_limits(tmp_path: Path) -> None:
     found = impact_of(path, op("cap_outliers", "v", method="iqr"))
 
     assert (found.cap_low, found.cap_high) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "expected"),
+    [
+        (-12.5, 23.5, (-12, 23)),  # inward: a whole-number column never gets a decimal limit
+        (1.0, 9.0, (1, 9)),
+        (-1.7, 11.7, (-1, 11)),
+        # Inward would cross (2 > 1): widen to the nearest whole numbers instead.
+        (1.2, 1.8, (1, 2)),
+    ],
+)
+def test_whole_number_limits_round_inward(
+    low: float, high: float, expected: tuple[int, int]
+) -> None:
+    assert whole_limits(low, high) == expected

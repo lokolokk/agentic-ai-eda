@@ -38,10 +38,13 @@ def op(name: str, column: str = "", issue_id: str = "I1", **fields: object) -> O
     return Operation.model_validate({**base, **fields})
 
 
-def planned(operation: Operation, *, approved: bool = True, count: int = 0) -> PlannedOperation:
+def planned(
+    operation: Operation, *, approved: bool = True, count: int = 0, **promised: object
+) -> PlannedOperation:
+    """`promised` holds what the prompt promised: fill_value, cap_low, cap_high."""
     return PlannedOperation(
         operation=operation,
-        impact=Impact(issue_id=operation.issue_id, count=count, unit="rows", pct=0.0),
+        impact=Impact(issue_id=operation.issue_id, count=count, unit="rows", pct=0.0, **promised),
         decision=Decision(issue_id=operation.issue_id, approved=approved),
     )
 
@@ -337,3 +340,170 @@ def test_the_sample_after_dropping_duplicates_and_zero_prices(tmp_path: Path) ->
     assert duckdb.sql(count).fetchall() == [(4909,)]
     padded = r"WHERE regexp_matches(Description, '^\s+\S|\S\s+$')"
     assert duckdb.sql(f"{count} {padded}").fetchall() == [(0,)]
+
+
+def column_types(run_dir: Path) -> dict[str, str]:
+    path = (run_dir / "cleaned.parquet").as_posix()
+    return {n: t for n, t, *_ in duckdb.sql(f"DESCRIBE SELECT * FROM '{path}'").fetchall()}
+
+
+def run_typed(
+    tmp_path: Path, columns: dict, rows: list[tuple], *items: PlannedOperation
+) -> tuple[list[tuple], dict[str, str]]:
+    out = tmp_path / "run"
+    out.mkdir()
+    clean(table(tmp_path, columns, rows), saved(*items), out)
+    return cleaned(out), column_types(out)
+
+
+def test_cap_pulls_values_in_to_the_promised_limits_and_keeps_the_type(tmp_path: Path) -> None:
+    # The limits are the numbers the prompt showed, not recomputed from the data (whose
+    # quartiles would give other limits). A missing value stays missing; the type stays whole.
+    cap = op("cap_outliers", "q", method="iqr")
+
+    found, types = run_typed(
+        tmp_path,
+        {"q": "BIGINT"},
+        [(1,), (2,), (3,), (4,), (100,), (None,)],
+        planned(cap, cap_low=2.0, cap_high=4.0),
+    )
+
+    assert found == [(2,), (2,), (3,), (4,), (4,), (None,)]
+    assert types == {"q": "BIGINT"}
+
+
+def test_cap_keeps_the_decimals_of_a_decimal_column(tmp_path: Path) -> None:
+    cap = op("cap_outliers", "v", method="iqr")
+
+    found, types = run_typed(
+        tmp_path,
+        {"v": "DOUBLE"},
+        [(0.5,), (9.5,), (5.0,)],
+        planned(cap, cap_low=1.5, cap_high=8.5),
+    )
+
+    assert found == [(1.5,), (8.5,), (5.0,)]
+    assert types == {"v": "DOUBLE"}
+
+
+def test_cap_with_no_limits_changes_nothing(tmp_path: Path) -> None:
+    cap = op("cap_outliers", "v", method="iqr")
+
+    found, _ = run_typed(tmp_path, {"v": "DOUBLE"}, [(None,), (None,)], planned(cap))
+
+    assert found == [(None,), (None,)]
+
+
+def test_fill_writes_the_promised_value_not_a_recomputed_one(tmp_path: Path) -> None:
+    # Prices 1, 1, 1, 5, 9 and a gap. The median the prompt promised is 1. After duplicates are
+    # dropped (1, 5, 9 and the gap) the median would be 5: the promise wins.
+    fill = op("fill_missing", "p", issue_id="I2", method="median")
+
+    found, _ = run_typed(
+        tmp_path,
+        {"p": "DOUBLE"},
+        [(1.0,), (1.0,), (1.0,), (5.0,), (9.0,), (None,)],
+        planned(op("drop_duplicates", issue_id="I1")),
+        planned(fill, fill_value=1.0),
+    )
+
+    assert found == [(1.0,), (5.0,), (9.0,), (1.0,)]
+
+
+@pytest.mark.parametrize(
+    ("dtype", "method", "value", "gap", "expected"),
+    [
+        ("BIGINT", "median", 15449, None, 15449),  # a whole-number column stays whole
+        ("VARCHAR", "most_common", "MUG", None, "MUG"),
+        ("BIGINT", "fixed", "0", None, 0),  # a fixed value is text; it is cast to the column type
+        ("DATE", "most_common", "2010-12-01", None, "2010-12-01"),
+    ],
+)
+def test_fill_casts_the_promised_value_to_the_column_type(
+    tmp_path: Path, dtype: str, method: str, value: object, gap: object, expected: object
+) -> None:
+    fill = op("fill_missing", "c", method=method, value=value if method == "fixed" else "")
+
+    found, types = run_typed(tmp_path, {"c": dtype}, [(gap,)], planned(fill, fill_value=value))
+
+    assert str(found[0][0]) == str(expected)
+    assert types == {"c": dtype}
+
+
+def test_fill_with_nothing_to_fill_with_changes_nothing(tmp_path: Path) -> None:
+    fill = op("fill_missing", "v", method="median")
+
+    found, _ = run_typed(tmp_path, {"v": "DOUBLE"}, [(None,)], planned(fill))
+
+    assert found == [(None,)]
+
+
+def test_cap_runs_before_fill_so_the_filled_value_is_not_capped(tmp_path: Path) -> None:
+    # Fill 0 under a lower limit of 5. Filled first, the 0 would be capped up to 5.
+    found, _ = run_typed(
+        tmp_path,
+        {"v": "DOUBLE"},
+        [(10.0,), (None,), (100.0,)],
+        planned(op("fill_missing", "v", issue_id="I1", method="fixed", value="0"), fill_value="0"),
+        planned(op("cap_outliers", "v", issue_id="I2", method="iqr"), cap_low=5.0, cap_high=90.0),
+    )
+
+    assert found == [(10.0,), (0.0,), (90.0,)]
+
+
+def test_convert_turns_what_does_not_fit_into_missing(tmp_path: Path) -> None:
+    convert = op("parse_type", "d", target_type="integer")
+
+    found, types = run_typed(
+        tmp_path, {"d": "VARCHAR"}, [("12",), ("abc",), (None,), ("7",)], planned(convert)
+    )
+
+    assert found == [(12,), (None,), (None,), (7,)]
+    assert types == {"d": "BIGINT"}
+
+
+@pytest.mark.parametrize(
+    ("target", "dtype", "value", "expected"),
+    [
+        ("decimal", "DOUBLE", "1.5", 1.5),
+        ("date", "DATE", "2010-12-01", "2010-12-01"),
+        ("timestamp", "TIMESTAMP", "2010-12-01 08:26:00", "2010-12-01 08:26:00"),
+    ],
+)
+def test_convert_text_to_the_other_types(
+    tmp_path: Path, target: str, dtype: str, value: str, expected: object
+) -> None:
+    found, types = run_typed(
+        tmp_path,
+        {"d": "VARCHAR"},
+        [(value,), ("nope",)],
+        planned(op("parse_type", "d", target_type=target)),
+    )
+
+    assert (str(found[0][0]), found[1][0], types) == (str(expected), None, {"d": dtype})
+
+
+def test_convert_a_number_to_text(tmp_path: Path) -> None:
+    found, types = run_typed(
+        tmp_path,
+        {"c": "BIGINT"},
+        [(9,), (None,)],
+        planned(op("parse_type", "c", target_type="text")),
+    )
+
+    assert found == [("9",), (None,)]
+    assert types == {"c": "VARCHAR"}
+
+
+def test_convert_runs_last_so_a_comparison_still_sees_numbers(tmp_path: Path) -> None:
+    # `CustomerID > 17000` was planned on numbers. As text, "9" > "17000" is true, so converting
+    # first would drop customer 9 by mistake.
+    found, _ = run_typed(
+        tmp_path,
+        {"c": "BIGINT"},
+        [(9,), (17500,), (20000,), (None,)],
+        planned(op("parse_type", "c", issue_id="I1", target_type="text")),
+        planned(op("drop_rows_where", "c", issue_id="I2", operator=">", value="17000")),
+    )
+
+    assert found == [("9",), (None,)]

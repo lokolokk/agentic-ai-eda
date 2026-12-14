@@ -13,8 +13,8 @@ from pathlib import Path
 import duckdb
 
 from eda_agent.approval import describe
-from eda_agent.schemas import CleanedOperation, CleaningLog, Operation, SavedPlan
-from eda_agent.stages.impact import BLANK, EDGES, PADDED, condition, quote
+from eda_agent.schemas import CleanedOperation, CleaningLog, Impact, Operation, SavedPlan
+from eda_agent.stages.impact import BLANK, EDGES, PADDED, TARGET_TYPES, condition, quote
 
 ROW_ID = "__row_id"  # hidden: the row's place in the input, so steps can be compared cell by cell
 
@@ -40,10 +40,10 @@ class Source:
 
 
 Sql = tuple[str, list]  # a SELECT over the source, and its bound values
-Apply = Callable[[Operation, Source], Sql]
+Apply = Callable[[Operation, Impact, Source], Sql]  # impact holds the promised numbers
 
 
-def _trim(op: Operation, src: Source) -> Sql:
+def _trim(op: Operation, _: Impact, src: Source) -> Sql:
     col = quote(op.column)
     # Only text with content and edge whitespace changes: a whitespace-only cell is blank's.
     edges = f"regexp_replace({col}, '{EDGES}', '', 'g')"
@@ -51,13 +51,13 @@ def _trim(op: Operation, src: Source) -> Sql:
     return f"SELECT * REPLACE ({cut} AS {col}) FROM {src.name}", []
 
 
-def _blank_to_missing(op: Operation, src: Source) -> Sql:
+def _blank_to_missing(op: Operation, _: Impact, src: Source) -> Sql:
     col = quote(op.column)
     blank = f"CASE WHEN regexp_matches({col}, '{BLANK}') THEN NULL ELSE {col} END"
     return f"SELECT * REPLACE ({blank} AS {col}) FROM {src.name}", []
 
 
-def _merge(op: Operation, src: Source) -> Sql:
+def _merge(op: Operation, _: Impact, src: Source) -> Sql:
     col = quote(op.column)
     changing = [pair for pair in op.mapping if pair.old != pair.new]
     if not changing:
@@ -68,7 +68,7 @@ def _merge(op: Operation, src: Source) -> Sql:
     return f"SELECT * REPLACE (CASE {cases} ELSE {col} END AS {col}) FROM {src.name}", params
 
 
-def _drop_duplicates(op: Operation, src: Source) -> Sql:
+def _drop_duplicates(op: Operation, _: Impact, src: Source) -> Sql:
     # Rows are equal if every column except the hidden number is equal (missing equals missing).
     # The first of each group stays. This is the same count as `SELECT DISTINCT *` in `measure`.
     same = ", ".join(quote(name) for name in src.types)
@@ -76,10 +76,41 @@ def _drop_duplicates(op: Operation, src: Source) -> Sql:
     return f"SELECT * FROM {src.name} QUALIFY {window} = 1", []
 
 
-def _drop_rows_where(op: Operation, src: Source) -> Sql:
+def _drop_rows_where(op: Operation, _: Impact, src: Source) -> Sql:
     test, params = condition(quote(op.column), src.types[op.column], op)
     # IS NOT TRUE, not NOT: a missing value is not "less than 0", so that row stays.
     return f"SELECT * FROM {src.name} WHERE ({test}) IS NOT TRUE", params
+
+
+def _cap(op: Operation, impact: Impact, src: Source) -> Sql:
+    if impact.cap_low is None or impact.cap_high is None:
+        return f"SELECT * FROM {src.name}", []  # nothing to cap with (an empty column)
+    col, dtype = quote(op.column), src.types[op.column]
+    # The limits are the promised ones, never recomputed. CAST keeps the column's own type, and a
+    # missing value matches neither test, so it stays missing (least/greatest would fill it).
+    low, high = f"CAST(? AS {dtype})", f"CAST(? AS {dtype})"
+    case = f"CASE WHEN {col} < ? THEN {low} WHEN {col} > ? THEN {high} ELSE {col} END"
+    params = [impact.cap_low, impact.cap_low, impact.cap_high, impact.cap_high]
+    return f"SELECT * REPLACE ({case} AS {col}) FROM {src.name}", params
+
+
+def _fill(op: Operation, impact: Impact, src: Source) -> Sql:
+    if impact.fill_value is None:
+        return f"SELECT * FROM {src.name}", []  # nothing to fill with
+    col, dtype = quote(op.column), src.types[op.column]
+    # The promised value, cast to the column's type (a date or a fixed number arrives as text).
+    return f"SELECT * REPLACE (coalesce({col}, CAST(? AS {dtype})) AS {col}) FROM {src.name}", [
+        impact.fill_value
+    ]
+
+
+def _convert(op: Operation, _: Impact, src: Source) -> Sql:
+    col = quote(op.column)
+    if op.target_type == "text":
+        return f"SELECT * REPLACE (CAST({col} AS VARCHAR) AS {col}) FROM {src.name}", []
+    # TRY_CAST: a value that does not convert becomes missing. The prompt said how many.
+    kind = TARGET_TYPES[op.target_type]
+    return f"SELECT * REPLACE (TRY_CAST({col} AS {kind}) AS {col}) FROM {src.name}", []
 
 
 APPLY: dict[str, Apply] = {
@@ -88,6 +119,9 @@ APPLY: dict[str, Apply] = {
     "blank_to_missing": _blank_to_missing,
     "drop_duplicates": _drop_duplicates,
     "drop_rows_where": _drop_rows_where,
+    "cap_outliers": _cap,
+    "fill_missing": _fill,
+    "parse_type": _convert,
 }
 
 
@@ -100,9 +134,6 @@ def clean(parquet_path: Path, saved: SavedPlan, run_dir: Path) -> CleaningLog:
         (p for p in saved.operations if p.decision.approved),
         key=lambda p: ORDER.index(p.operation.op),
     )
-    for step in steps:
-        if step.operation.op not in APPLY:
-            raise ValueError(f"{step.operation.op} is not built yet")
     source = glob.escape(str(parquet_path))  # DuckDB reads [ ] * ? in a path as a pattern
     with duckdb.connect() as con:
         con.execute("SET TimeZone = 'UTC'")
@@ -125,7 +156,9 @@ def clean(parquet_path: Path, saved: SavedPlan, run_dir: Path) -> CleaningLog:
         rows_before = _count(con, current)
         done: list[CleanedOperation] = []
         for number, step in enumerate(steps, start=1):
-            sql, params = APPLY[step.operation.op](step.operation, Source(current, types))
+            sql, params = APPLY[step.operation.op](
+                step.operation, step.impact, Source(current, types)
+            )
             con.execute(f"CREATE TABLE step{number} AS {sql}", params)
             con.execute(f"DROP TABLE {current}")
             current = f"step{number}"
