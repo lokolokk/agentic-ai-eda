@@ -54,7 +54,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### Checkpoint A (after T5)
 
-- [ ] `/verify` passes; the engine cleans the sample in a test with hand-counted numbers; review with you
+- [x] `/verify` passes; the engine cleans the sample in a test with hand-counted numbers; review with you
+- Done 2026-12-14: the engine cleans the sample with hand-counted numbers; advisor reviewed; you chose undo-and-go-on for a crashing operation.
 
 ## Phase 2: wire it in and show it
 
