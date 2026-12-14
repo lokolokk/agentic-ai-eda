@@ -42,13 +42,14 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T5: Cell check and undo (M)
 
-- [ ] `cell_check()` counts changed cells per column and removed rows, joined on `__row_id`, with `IS DISTINCT FROM` on both sides cast to text (so missing → value, value → missing and a type change all count); says in or out of scope
-- [ ] Actual count = cells whose text form changed or became missing (for convert, `"12"` → 12 is unchanged; `"abc"` → missing counts), or rows removed
-- [ ] Out of scope (a faulty apply function swapped in through T3's table: it also edits another column, or drops a row in a cell operation) → undone, the table before it is kept, the next operation still runs
-- [ ] `cleaning_log.json` lists each operation that ran: planned count, actual count, status, changed cells per column
-- [ ] Planned 2 → actual 1 (the cap example) is `applied`, not undone
-- [ ] Actual above planned (blank→missing, then `drop rows where Description is missing`: planned 12 → actual 15) is `applied` and marked `more_than_planned`
+- [x] `cell_check()` counts changed cells per column and removed rows, joined on `__row_id`, with `IS DISTINCT FROM` on both sides cast to text (so missing → value, value → missing and a type change all count); says in or out of scope
+- [x] Actual count = cells whose text form changed or became missing, or rows removed. For a convert it is the cells converted (17850 → "17850" changes no text, so the cell check alone would say 0); the lost values show in `changed_cells`
+- [x] Out of scope (a faulty apply function swapped in through T3's table: it also edits another column, or drops a row in a cell operation) → undone, the table before it is kept, the next operation still runs
+- [x] `cleaning_log.json` lists each operation that ran: planned count, actual count, status, changed cells per column
+- [x] Planned 2 → actual 1 (the cap example) is `applied`, not undone
+- [x] Actual above planned (blank→missing, then `drop rows where Description is missing`: planned 12 → actual 15) is `applied` and marked `more_than_planned`
 - Files: `src/eda_agent/stages/verify.py`, `src/eda_agent/stages/clean.py`, `src/eda_agent/schemas.py`, `tests/test_verify.py`
+- Note: `cell_check(con, before, after, op, row_id)` in `verify.py` returns `CellCheck` (changed cells per column, rows removed, rows added, in scope, one-line problem). `clean(..., apply=)` takes the apply table, so tests swap in a faulty function. An undone operation's new table is dropped and the next one starts from the table before it. `cleaning_log.json` is written by `clean()`; `CleanedOperation` now has `actual`, `more_than_planned` and `check`. My own T3 file-list test now expects `cleaning_log.json`. On the real sample (dedup, zero prices, trim, negative quantity, cap, fill, convert) nothing is undone: negative-quantity drop planned 72 → actual 70, cap 572 → 558, a fill of Description 12 → 0 (those rows were dropped as zero-price rows first). Three deliberate breaks (plain `<>`, always keep, never mark) fail the right tests.
 
 ### Checkpoint A (after T5)
 

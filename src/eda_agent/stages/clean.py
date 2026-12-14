@@ -15,6 +15,7 @@ import duckdb
 from eda_agent.approval import describe
 from eda_agent.schemas import CleanedOperation, CleaningLog, Impact, Operation, SavedPlan
 from eda_agent.stages.impact import BLANK, EDGES, PADDED, TARGET_TYPES, condition, quote
+from eda_agent.stages.verify import ROW_OPERATIONS, cell_check
 
 ROW_ID = "__row_id"  # hidden: the row's place in the input, so steps can be compared cell by cell
 
@@ -125,11 +126,18 @@ APPLY: dict[str, Apply] = {
 }
 
 
-def clean(parquet_path: Path, saved: SavedPlan, run_dir: Path) -> CleaningLog:
-    """Apply the approved operations and write `cleaned.parquet` and `cleaned.csv`.
+def clean(
+    parquet_path: Path, saved: SavedPlan, run_dir: Path, *, apply: dict[str, Apply] | None = None
+) -> CleaningLog:
+    """Apply the approved operations, check each one, and write the cleaned data and its log.
 
-    The input file is only read. The hidden row number is not written out.
+    After each operation a cell check compares every cell with the table before it. An operation
+    that went out of scope is undone: its result is thrown away and cleaning goes on from the
+    table before it. Writes `cleaned.parquet`, `cleaned.csv` and `cleaning_log.json`. The input
+    file is only read, and the hidden row number is not written out. `apply` swaps in other apply
+    functions (the tests use it to make an operation misbehave).
     """
+    apply = apply or APPLY
     steps = sorted(
         (p for p in saved.operations if p.decision.approved),
         key=lambda p: ORDER.index(p.operation.op),
@@ -156,28 +164,46 @@ def clean(parquet_path: Path, saved: SavedPlan, run_dir: Path) -> CleaningLog:
         rows_before = _count(con, current)
         done: list[CleanedOperation] = []
         for number, step in enumerate(steps, start=1):
-            sql, params = APPLY[step.operation.op](
-                step.operation, step.impact, Source(current, types)
-            )
-            con.execute(f"CREATE TABLE step{number} AS {sql}", params)
-            con.execute(f"DROP TABLE {current}")
-            current = f"step{number}"
+            op = step.operation
+            sql, params = apply[op.op](op, step.impact, Source(current, types))
+            new = f"step{number}"
+            converted = _count(con, current, op.column) if op.op == "parse_type" else 0
+            con.execute(f"CREATE TABLE {new} AS {sql}", params)
+            check = cell_check(con, current, new, op, ROW_ID)
+            if check.in_scope:
+                con.execute(f"DROP TABLE {current}")
+                current = new
+            else:
+                con.execute(f"DROP TABLE {new}")  # undone: the next operation starts from before
+            if op.op in ROW_OPERATIONS:
+                actual = check.rows_removed
+            elif op.op == "parse_type":
+                # Converting 17850 to "17850" changes no text, so count the cells it converted.
+                actual = converted
+            else:
+                actual = check.changed_cells.get(op.column, 0)
             done.append(
                 CleanedOperation(
-                    issue_id=step.operation.issue_id,
-                    description=describe(step.operation),
-                    planned=step.impact.count,
+                    issue_id=op.issue_id,
+                    description=describe(op),
                     unit=step.impact.unit,
+                    planned=step.impact.count,
+                    actual=actual,
+                    status="applied" if check.in_scope else "undone",
+                    more_than_planned=check.in_scope and actual > step.impact.count,
+                    check=check,
                 )
             )
         # Back in input order, without the hidden number.
         out = con.sql(f"SELECT * EXCLUDE ({ROW_ID}) FROM {current} ORDER BY {ROW_ID}")
         out.write_parquet(str(run_dir / "cleaned.parquet"))
         out.write_csv(str(run_dir / "cleaned.csv"), header=True)
-        return CleaningLog(
-            rows_before=rows_before, rows_after=_count(con, current), operations=done
-        )
+        log = CleaningLog(rows_before=rows_before, rows_after=_count(con, current), operations=done)
+    (run_dir / "cleaning_log.json").write_text(log.model_dump_json(indent=2), encoding="utf-8")
+    return log
 
 
-def _count(con: duckdb.DuckDBPyConnection, table: str) -> int:
-    return con.execute(f"SELECT count(*) FROM {table}").fetchall()[0][0]
+def _count(con: duckdb.DuckDBPyConnection, table: str, column: str | None = None) -> int:
+    """Rows in the table, or the cells of one column that are not missing."""
+    target = "*" if column is None else quote(column)
+    return con.execute(f"SELECT count({target}) FROM {table}").fetchall()[0][0]

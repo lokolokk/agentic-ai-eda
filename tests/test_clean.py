@@ -10,6 +10,7 @@ import duckdb
 import pytest
 
 from eda_agent.schemas import (
+    CleaningLog,
     Decision,
     Impact,
     MergePair,
@@ -17,7 +18,7 @@ from eda_agent.schemas import (
     PlannedOperation,
     SavedPlan,
 )
-from eda_agent.stages.clean import clean
+from eda_agent.stages.clean import APPLY, clean
 from eda_agent.stages.ingest import ingest
 
 SAMPLE = Path(__file__).parent.parent / "samples" / "online_retail_5k.csv"
@@ -42,9 +43,10 @@ def planned(
     operation: Operation, *, approved: bool = True, count: int = 0, **promised: object
 ) -> PlannedOperation:
     """`promised` holds what the prompt promised: fill_value, cap_low, cap_high."""
+    unit = "rows" if operation.op in ("drop_duplicates", "drop_rows_where") else "cells"
     return PlannedOperation(
         operation=operation,
-        impact=Impact(issue_id=operation.issue_id, count=count, unit="rows", pct=0.0, **promised),
+        impact=Impact(issue_id=operation.issue_id, count=count, unit=unit, pct=0.0, **promised),
         decision=Decision(issue_id=operation.issue_id, approved=approved),
     )
 
@@ -142,7 +144,11 @@ def test_the_input_is_never_changed_and_the_outputs_hold_only_the_data(tmp_path:
     clean(path, saved(planned(op("drop_duplicates"))), out)
 
     assert hashlib.sha256(path.read_bytes()).hexdigest() == before
-    assert sorted(p.name for p in out.iterdir()) == ["cleaned.csv", "cleaned.parquet"]
+    assert sorted(p.name for p in out.iterdir()) == [
+        "cleaned.csv",
+        "cleaned.parquet",
+        "cleaning_log.json",
+    ]
     assert (out / "cleaned.csv").read_text(encoding="utf-8").splitlines() == ["d,q", "a,1", "b,"]
     names = [
         c[0]
@@ -507,3 +513,162 @@ def test_convert_runs_last_so_a_comparison_still_sees_numbers(tmp_path: Path) ->
     )
 
     assert found == [("9",), (None,)]
+
+
+# --- the cell check after every operation (T5) ---
+
+
+def faulty(kind: str, sql: str) -> dict:
+    """The real apply functions, with one kind swapped for a faulty one that runs `sql`.
+
+    `sql` has {src} for the source table. It is how a test makes an operation go out of scope.
+    """
+    return {**APPLY, kind: lambda op, impact, src: (sql.format(src=src.name), [])}
+
+
+def run_checked(
+    tmp_path: Path, columns: dict, rows: list[tuple], *items: PlannedOperation, apply: dict
+) -> tuple[list[tuple], CleaningLog]:
+    out = tmp_path / "run"
+    out.mkdir()
+    log = clean(table(tmp_path, columns, rows), saved(*items), out, apply=apply)
+    return cleaned(out), log
+
+
+def test_an_operation_that_changes_another_column_is_undone_and_cleaning_goes_on(
+    tmp_path: Path,
+) -> None:
+    # Trim also upper-cases q's twin column `e`. It is taken back; drop duplicates still runs.
+    bad_trim = faulty(
+        "trim_whitespace",
+        'SELECT * REPLACE (upper("e") AS "e", trim("d") AS "d") FROM {src}',
+    )
+
+    found, log = run_checked(
+        tmp_path,
+        {"d": "VARCHAR", "e": "VARCHAR"},
+        [(" a", "x"), (" a", "x"), ("b", "y")],
+        planned(op("trim_whitespace", "d", issue_id="I1")),
+        planned(op("drop_duplicates", issue_id="I2")),
+        apply=bad_trim,
+    )
+
+    assert found == [(" a", "x"), ("b", "y")]  # not trimmed, not upper-cased, dups gone
+    assert [(o.issue_id, o.status) for o in log.operations] == [("I1", "undone"), ("I2", "applied")]
+    assert "e" in log.operations[0].check.problem
+    assert log.rows_after == 2
+
+
+def test_a_cell_operation_that_loses_a_row_is_undone(tmp_path: Path) -> None:
+    bad = faulty("trim_whitespace", "SELECT * FROM {src} WHERE \"d\" <> 'b'")
+
+    found, log = run_checked(
+        tmp_path,
+        {"d": "VARCHAR"},
+        [("a",), ("b",)],
+        planned(op("trim_whitespace", "d")),
+        apply=bad,
+    )
+
+    assert found == [("a",), ("b",)]
+    assert (log.operations[0].status, log.operations[0].check.rows_removed) == ("undone", 1)
+
+
+def test_a_row_operation_that_edits_a_kept_row_is_undone(tmp_path: Path) -> None:
+    bad = faulty(
+        "drop_rows_where",
+        'SELECT * REPLACE ("q" + 1 AS "q") FROM {src} WHERE "q" <> 0',
+    )
+
+    found, log = run_checked(
+        tmp_path,
+        {"q": "BIGINT"},
+        [(0,), (5,)],
+        planned(op("drop_rows_where", "q", operator="==", value="0")),
+        apply=bad,
+    )
+
+    assert found == [(0,), (5,)]
+    assert log.operations[0].status == "undone"
+
+
+def test_an_operation_that_adds_rows_is_undone(tmp_path: Path) -> None:
+    bad = faulty("drop_duplicates", "SELECT * FROM {src} UNION ALL SELECT * FROM {src}")
+
+    found, log = run_checked(
+        tmp_path, {"d": "VARCHAR"}, [("a",), ("a",)], planned(op("drop_duplicates")), apply=bad
+    )
+
+    assert found == [("a",), ("a",)]
+    assert log.operations[0].status == "undone"
+    assert log.operations[0].check.rows_added == 2
+
+
+def test_fewer_cells_than_planned_is_fine_and_not_marked(tmp_path: Path) -> None:
+    # The prompt said 2 cells (900 twice). Drop duplicates ran first and removed one 900, so the
+    # cap finds 1. That is not a failure, and not more than planned.
+    cap = op("cap_outliers", "q", issue_id="I2", method="iqr")
+
+    found, log = run_checked(
+        tmp_path,
+        {"q": "BIGINT"},
+        [(900,), (900,), (5,)],
+        planned(op("drop_duplicates", issue_id="I1"), count=1),
+        planned(cap, count=2, cap_low=1.0, cap_high=100.0),
+        apply=APPLY,
+    )
+
+    assert found == [(100,), (5,)]
+    done = {o.issue_id: o for o in log.operations}
+    assert (done["I2"].planned, done["I2"].actual) == (2, 1)
+    assert (done["I2"].status, done["I2"].more_than_planned) == ("applied", False)
+    assert (done["I1"].planned, done["I1"].actual) == (1, 1)
+
+
+def test_more_rows_than_planned_is_applied_but_marked(tmp_path: Path) -> None:
+    # The prompt said 1 row (the missing description). Blank-to-missing runs first and turns two
+    # blank cells into missing, so the drop removes 3. Inside its scope, so it stays, with a mark.
+    drop = op("drop_rows_where", "d", issue_id="I2", operator="is_missing")
+
+    found, log = run_checked(
+        tmp_path,
+        {"d": "VARCHAR", "q": "BIGINT"},
+        [("a", 1), (None, 2), (" ", 3), ("  ", 4)],
+        planned(op("blank_to_missing", "d", issue_id="I1"), count=2),
+        planned(drop, count=1),
+        apply=APPLY,
+    )
+
+    assert found == [("a", 1)]
+    done = {o.issue_id: o for o in log.operations}
+    assert (done["I2"].planned, done["I2"].actual) == (1, 3)
+    assert (done["I2"].status, done["I2"].more_than_planned) == ("applied", True)
+    assert (done["I1"].actual, done["I1"].more_than_planned) == (2, False)
+
+
+def test_the_log_counts_cells_per_column(tmp_path: Path) -> None:
+    # Convert: both cells were converted (actual 2); "12" -> 12 looks the same and "abc" -> missing
+    # is the one change the cell check sees.
+    found, log = run_checked(
+        tmp_path,
+        {"d": "VARCHAR", "q": "BIGINT"},
+        [("12", 1), ("abc", 2)],
+        planned(op("parse_type", "d", target_type="integer"), count=2),
+        apply=APPLY,
+    )
+
+    assert found == [(12, 1), (None, 2)]
+    [only] = log.operations
+    assert (only.planned, only.actual, only.unit) == (2, 2, "cells")
+    assert only.check.changed_cells == {"d": 1}
+
+
+def test_the_cleaning_log_is_written_and_reads_back(tmp_path: Path) -> None:
+    out = tmp_path / "run"
+    out.mkdir()
+    path = table(tmp_path, TEXT_AND_NUMBER, [(" a", 1), (" a", 1)])
+
+    log = clean(path, saved(planned(op("drop_duplicates"), count=1)), out)
+
+    assert CleaningLog.model_validate_json((out / "cleaning_log.json").read_text("utf-8")) == log
+    assert (log.operations[0].planned, log.operations[0].actual) == (1, 1)

@@ -264,14 +264,27 @@ class SavedPlan(BaseModel):
     operations: list[PlannedOperation]
 
 
+class CellCheck(BaseModel):
+    """What code found comparing every cell before and after one operation."""
+
+    changed_cells: dict[str, int] = Field(default_factory=dict)  # column -> cells that changed
+    rows_removed: int = 0
+    rows_added: int = 0  # rows that were not there before: never in scope
+    in_scope: bool = True
+    problem: str = ""  # one line, set when the operation went out of scope
+
+
 class CleanedOperation(BaseModel):
     """One line of the cleaning log: an approved operation that ran."""
 
     issue_id: str
     description: str
-    planned: int  # what the prompt said, counted on the input data
     unit: Literal["rows", "cells"]
+    planned: int  # what the prompt said, counted on the input data
+    actual: int  # what it changed when it ran (rows removed, or cells changed)
     status: Literal["applied", "undone"] = "applied"
+    more_than_planned: bool = False  # actual is above planned: shown with a warning
+    check: CellCheck
 
 
 class CleaningLog(BaseModel):
