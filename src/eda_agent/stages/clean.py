@@ -22,6 +22,7 @@ from eda_agent.schemas import (
     Operation,
     PlannedOperation,
     SavedPlan,
+    reserved_name,
 )
 from eda_agent.stages.impact import BLANK, EDGES, PADDED, TARGET_TYPES, condition, quote
 from eda_agent.stages.verify import ROW_OPERATIONS, cell_check
@@ -158,8 +159,8 @@ def clean(
                 "DESCRIBE SELECT * FROM read_parquet(?)", [source]
             ).fetchall()
         }
-        if ROW_ID in {name.lower() for name in types}:  # DuckDB ignores case in names
-            raise ValueError(f"column name {ROW_ID} is reserved: cleaning needs it for itself")
+        if (clash := reserved_name(types)) is not None:
+            raise ValueError(f"column name {clash} is reserved: cleaning needs it for itself")
         con.execute(
             f"CREATE TABLE table_0 AS SELECT file_row_number AS {ROW_ID}, "
             "* EXCLUDE (file_row_number) FROM read_parquet(?, file_row_number=true)",

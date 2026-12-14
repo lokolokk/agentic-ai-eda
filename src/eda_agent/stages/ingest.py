@@ -5,7 +5,7 @@ from pathlib import Path
 
 import duckdb
 
-from eda_agent.schemas import ROW_ID
+from eda_agent.schemas import reserved_name
 
 
 class IngestError(Exception):
@@ -27,8 +27,8 @@ def ingest(csv_path: Path, run_dir: Path) -> Path:
             con.execute("SET TimeZone = 'UTC'")
             # DuckDB treats [ ] * ? in a path as a pattern, so escape them.
             table = con.read_csv(glob.escape(str(csv_path)), sample_size=-1)
-            if ROW_ID in {name.lower() for name in table.columns}:  # DuckDB ignores case
-                raise IngestError(f"column name {ROW_ID} is reserved: rename it in {csv_path}")
+            if (clash := reserved_name(table.columns)) is not None:
+                raise IngestError(f"column name {clash} is reserved: rename it in {csv_path}")
             # Count instead of fetching a row: a zoned date fetched into Python needs tzdata.
             if table.limit(1).count("*").fetchall()[0][0] == 0:
                 raise IngestError(f"no data rows in {csv_path}")

@@ -1,5 +1,6 @@
 """Pydantic models passed between pipeline steps."""
 
+from collections.abc import Iterable
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -74,7 +75,15 @@ OpName = Literal[
 FILL_METHODS = ("median", "mean", "most_common", "fixed")
 CAP_METHODS = ("iqr", "percentile_1_99")
 WHOLE_TABLE = ""  # a column of "" means the whole table
-ROW_ID = "__row_id"  # hidden column Clean adds to match rows; no input column may use the name
+ROW_ID = "__row_id"  # hidden column Clean adds to match rows
+# No input column may use these names, in any case: Clean adds `__row_id`, and DuckDB's
+# `file_row_number` option (how Clean numbers the rows) fails if the file has such a column.
+RESERVED_NAMES = (ROW_ID, "file_row_number")
+
+
+def reserved_name(names: Iterable[str]) -> str | None:
+    """The first column name that cleaning needs for itself (DuckDB ignores case), or None."""
+    return next((name for name in names if name.lower() in RESERVED_NAMES), None)
 
 
 class Reply(BaseModel):

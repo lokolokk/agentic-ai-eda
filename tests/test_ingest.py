@@ -84,3 +84,13 @@ def test_the_row_number_name_clashes_whatever_the_case(tmp_path: Path) -> None:
 
     with pytest.raises(IngestError, match="reserved"):
         ingest(csv, tmp_path)
+
+
+def test_the_name_duckdb_uses_for_row_positions_is_reserved_too(tmp_path: Path) -> None:
+    # Cleaning reads the file with `file_row_number`; a column of that name made DuckDB fail
+    # inside clean(), after the paid calls. Refuse it up front instead.
+    csv = tmp_path / "clash.csv"
+    csv.write_text("File_Row_Number,x\n10,a\n", encoding="utf-8")
+
+    with pytest.raises(IngestError, match="File_Row_Number is reserved"):
+        ingest(csv, tmp_path)

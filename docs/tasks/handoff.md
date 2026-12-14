@@ -24,7 +24,7 @@ Start with `interview-me`, then `grill-with-docs`, then `planning-and-task-break
 
 - Notes are recorded only; the AI re-planning from a note is M6. A badly formed CSV can load wrongly with no error (guard planned for M6).
 - Constant columns and inf/nan are profile facts only. Input is UTF-8 CSV only. fg-data-profiling is not added yet (ADR-0001).
-- Only `IngestError`, `ConfigError`, `LLMError` and `NoTerminalError` become one-line messages. A column named `__row_id` is refused at ingest with a one-line message, before any Qwen call.
+- Only `IngestError`, `ConfigError`, `LLMError` and `NoTerminalError` become one-line messages. A column named `__row_id` or `file_row_number` (any case) is refused at ingest with a one-line message, before any Qwen call (`reserved_name` in `schemas.py`).
 - **New in M4:**
   - Convert runs last (ADR-0014). Values that do not convert become missing, and rows like `"12"` and `"12.0"` become equal only afterwards. The report lists what is left; nothing fixes it.
   - DECIMAL columns are not in the profile's number types, so `cap_outliers` and `fill_missing` do not support them (`cap_limits` would crash on one). CSV ingest never gives DECIMAL today; Parquet or SQL input (later) could.

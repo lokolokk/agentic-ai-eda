@@ -782,3 +782,12 @@ def test_an_undone_operation_reports_nothing_done(tmp_path: Path) -> None:
         ("undone", 0, False, 0),
         ("undone", 0, False, 0),
     ]
+
+
+def test_a_column_named_file_row_number_is_refused_in_clean_too(tmp_path: Path) -> None:
+    path = table(tmp_path, {"file_row_number": "BIGINT"}, [(10,)])
+    out = tmp_path / "run"
+    out.mkdir()
+
+    with pytest.raises(ValueError, match="file_row_number is reserved"):
+        clean(path, saved(), out)
