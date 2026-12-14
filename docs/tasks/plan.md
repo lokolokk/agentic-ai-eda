@@ -23,8 +23,8 @@ Settled in the interview and grill (2026-12-14): see the M4 intent in `prd.md`. 
 | 1 | Fixed order by kind: merge, trim, blank→missing, drop duplicates, drop rows, cap, fill, convert. Plan order only decides the prompt order. | ADR-0014 |
 | 2 | Fill values and cap limits are stored as numbers in `Impact` at measure time and applied exactly. Clean never recomputes them. | Grill: "the prompt number is a promise" |
 | 3 | `parse_type` uses `TRY_CAST`: values that don't convert become missing. `measure` counts them (`Impact.lost`) and the prompt says `N values become missing`. | Grill Q2 |
-| 4 | Clean adds a hidden row number (`__row_id`) before the first operation and drops it from every output. | Cell check needs to match rows |
-| 5 | Scope: a cell operation may change its column's cells only, with every row kept; a row operation may only remove whole rows. Anything else fails the cell check. | Glossary: Scope, Cell check |
+| 4 | Clean adds a hidden row number (`__row_id`) before the first operation and drops it from every output. Drop duplicates ignores it (groups on the other columns, keeps the lowest). | Cell check needs to match rows |
+| 5 | Scope: a cell operation may change its column's cells only, with every row kept; a row operation may only remove whole rows. Anything else fails the cell check. Cells compare with `IS DISTINCT FROM` as text, so missing ↔ value and type changes count. | Glossary: Scope, Cell check |
 | 6 | A failed cell check undoes that operation (the table before it is kept) and cleaning goes on. Planned ≠ actual counts are shown, never a failure. | Grill Q4 / round 2 Q1 |
 | 7 | Clean reuses `impact.py`'s helpers (`_condition`, `cap_limits`, the regexes `EDGES`, `BLANK`, `TARGET_TYPES`); the private ones become public. No copies. | One meaning per operation |
 | 8 | One graph node `cleaner` after `approve`: it writes `plan.json`, then cleans, cell checks, profiles the result. `stages/clean.py` and `stages/verify.py` stay plain functions. | Architecture: stages have no LangGraph |
@@ -68,6 +68,7 @@ Riskiest first: the clean engine and the cell check (T3 to T5), tested on small 
 
 - `test_graph`: file list (+4 files), step order (`cleaner` after `approve`), state keys (+ cleaning keys).
 - `test_cli`: printed output (+ `Cleaned:` line), file lists (3 places).
+- `test_impact`, `test_approval`: new tests only; no existing expected value changes (none compares whole `Impact` objects).
 - Nothing else is expected to change. If another existing test breaks, I stop and ask.
 
 ## Risks

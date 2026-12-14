@@ -16,13 +16,15 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 - [ ] `Impact` gains `fill_value`, `cap_low`, `cap_high` (set by `measure`, exact numbers; the prompt still shows them rounded) and `lost` (values `parse_type` cannot convert)
 - [ ] The prompt for a lossy convert reads `convert Quantity to integer   -> 5000 cells (100.00%), 1 value becomes missing   y/n/note:`
+- [ ] Only new tests: no existing expected value changes (no test compares whole `Impact` objects)
 - [ ] Hand-counted test: `["12", "abc", "7"]` → integer: `lost` 1; fill median of `[1, 1, 1, 5, 9]` → 1; IQR limits of the sample's `Quantity` → −12.5 to 23.5
 - Files: `src/eda_agent/schemas.py`, `src/eda_agent/stages/impact.py`, `src/eda_agent/approval.py`, `tests/test_impact.py`, `tests/test_approval.py`
 
 ### T3: Clean, text and row operations (M)
 
 - [ ] `clean()` adds `__row_id`, runs approved operations in the fixed order, writes `cleaned.parquet` and `cleaned.csv` without `__row_id`; declined and dismissed operations never run
-- [ ] `merge_categories`, `trim_whitespace` (`\s`, whitespace-only cells left alone), `blank_to_missing`, `drop_duplicates` (keeps the first row of each group), `drop_rows_where` (bound values, as `measure`)
+- [ ] `merge_categories`, `trim_whitespace` (`\s`, whitespace-only cells left alone), `blank_to_missing`, `drop_duplicates` (groups on every column except `__row_id`, keeps the lowest `__row_id`), `drop_rows_where` (bound values, as `measure`)
+- [ ] One apply function per operation kind, looked up in a table, so T5's test can swap in a faulty one
 - [ ] Order test: the MUG table (`"MUG "` and `"MUG"`, both 6) with dedup ranked above trim → 1 row
 - [ ] Sample test: dedup drops 79 rows; trim changes 962 `Description` cells
 - Files: `src/eda_agent/stages/clean.py`, `src/eda_agent/stages/impact.py` (helpers public), `tests/test_clean.py`
@@ -37,8 +39,9 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T5: Cell check and undo (M)
 
-- [ ] `cell_check()` counts changed cells per column and removed rows, joined on `__row_id`; says in or out of scope
-- [ ] Out of scope (a faked operation that also edits another column, or drops a row in a cell operation) → undone, the table before it is kept, the next operation still runs
+- [ ] `cell_check()` counts changed cells per column and removed rows, joined on `__row_id`, with `IS DISTINCT FROM` on both sides cast to text (so missing → value, value → missing and a type change all count); says in or out of scope
+- [ ] Actual count = cells whose text form changed or became missing (for convert, `"12"` → 12 is unchanged; `"abc"` → missing counts), or rows removed
+- [ ] Out of scope (a faulty apply function swapped in through T3's table: it also edits another column, or drops a row in a cell operation) → undone, the table before it is kept, the next operation still runs
 - [ ] `cleaning_log.json` lists each operation that ran: planned count, actual count, status, changed cells per column
 - [ ] Planned 2 → actual 1 (the cap example) is `applied`, not undone
 - Files: `src/eda_agent/stages/verify.py`, `src/eda_agent/stages/clean.py`, `src/eda_agent/schemas.py`, `tests/test_verify.py`
@@ -72,7 +75,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T8: Docs and `/verify` (S)
 
 - [ ] `architecture.md` "Built so far", README usage and the CSV-format note, `handoff.md` (M4 → M5)
-- [ ] `/verify` step 3 also checks `cleaned.csv`, `cleaning_log.json`, `profile_clean.json`, and that the cleaned profile has 79 fewer rows than the input when dedup is approved
+- [ ] `/verify` step 3 also checks `cleaned.csv`, `cleaning_log.json`, `profile_clean.json`, and that `profile_clean.json` says `rows` 4909 (hand count in DuckDB: 4921 distinct rows, minus 12 with `UnitPrice` 0; with `--yes` the saved replies approve dedup and that drop, and the negative-Quantity drop stays dismissed)
 - Files: `docs/`, `README.md`, `.claude/skills/verify/SKILL.md`
 
 ### T9: PR
