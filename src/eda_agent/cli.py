@@ -11,7 +11,7 @@ from eda_agent.config import Config, ConfigError, load_config
 from eda_agent.graph import run_pipeline
 from eda_agent.llm import LLMError, Sender
 from eda_agent.replay import replay_sender
-from eda_agent.schemas import Decision, Pending
+from eda_agent.schemas import CleaningLog, Decision, Pending
 from eda_agent.stages.ingest import IngestError, check_input
 
 
@@ -60,6 +60,14 @@ def main(argv: list[str] | None = None) -> int:
         print(message, file=sys.stderr)
         return 130
 
+    log_path = run_dir / "cleaning_log.json"
+    if log_path.is_file():  # a run that cleaned leaves one; a stand-in pipeline may not
+        log = CleaningLog.model_validate_json(log_path.read_text(encoding="utf-8"))
+        applied = sum(o.status == "applied" for o in log.operations)
+        print(
+            f"Cleaned: {(run_dir / 'cleaned.csv').as_posix()} "
+            f"({log.rows_after:,} rows, {applied} applied, {len(log.operations) - applied} undone)"
+        )
     print(f"Report: {report_path.as_posix()}")
     return 0
 

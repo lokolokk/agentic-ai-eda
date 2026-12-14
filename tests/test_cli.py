@@ -88,7 +88,10 @@ def test_sample_runs_end_to_end(
 
     assert cli.main([str(SAMPLE), "--yes"]) == 0
 
-    assert capsys.readouterr().out == "Report: runs/2026-12-07_143005/report.html\n"
+    assert capsys.readouterr().out == (
+        "Cleaned: runs/2026-12-07_143005/cleaned.csv (4,909 rows, 3 applied, 0 undone)\n"
+        "Report: runs/2026-12-07_143005/report.html\n"
+    )
     assert sorted(p.name for p in run_dir.iterdir()) == [
         "cleaned.csv",
         "cleaned.parquet",

@@ -284,6 +284,7 @@ class CleanedOperation(BaseModel):
     actual: int  # what it changed when it ran (rows removed, or cells changed)
     status: Literal["applied", "undone"] = "applied"
     more_than_planned: bool = False  # actual is above planned: shown with a warning
+    lost: int = 0  # parse_type only: values that did not convert and became missing
     check: CellCheck
 
 

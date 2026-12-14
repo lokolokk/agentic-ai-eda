@@ -10,6 +10,7 @@
   table { border-collapse: collapse; width: 100%; }
   th, td { border: 1px solid #ccc; padding: 0.35rem 0.6rem; text-align: left; }
   thead th { background: #f2f2f2; }
+  tr.undone td { color: #b00020; }
 </style>
 </head>
 <body>
@@ -73,6 +74,45 @@
 <ul>
 {% for k in skipped %}<li>{{ k.issue_id }}: {{ k.reason }}</li>
 {% endfor %}</ul>
+{% endif %}
+{% if cleaning %}
+<h2>Cleaning</h2>
+<p>{{ "{:,}".format(cleaning.rows_before) }} rows → {{ "{:,}".format(cleaning.rows_after) }} rows</p>
+{% if not cleaning_rows %}<p>No operations were applied.</p>{% else %}
+<div class="scroll">
+<table>
+<thead>
+<tr><th>Issue</th><th>Operation</th><th>Planned</th><th>Actual</th><th>Result</th></tr>
+</thead>
+<tbody>
+{% for r in cleaning_rows %}
+<tr{% if r.undone %} class="undone"{% endif %}><td>{{ r.issue }}</td><td>{{ r.what }}</td><td>{{ r.planned }}</td><td>{{ r.actual }}</td><td>{{ r.result }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+{% if compared %}
+<h3>Before and after</h3>
+<div class="scroll">
+<table>
+<thead>
+<tr><th>Column</th><th>Missing</th><th>Distinct</th></tr>
+</thead>
+<tbody>
+{% for c in compared %}
+<tr><th scope="row">{{ c.name }}</th><td>{{ c.missing }}</td><td>{{ c.distinct }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+{% endif %}
+{% if left %}
+<h3>Left after cleaning</h3>
+<ul>
+{% for item in left %}<li>{{ item }}</li>
+{% endfor %}</ul>
+{% endif %}
 {% endif %}
 <h2>Charts</h2>
 {% if not charts %}<p>Not built yet (milestone 5).</p>{% endif %}

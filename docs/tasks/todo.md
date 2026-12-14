@@ -68,11 +68,12 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T7: Report and CLI line (M)
 
-- [ ] Report "Cleaning" section: one line per operation (what, planned, actual, ✓, `⚠ more than planned`, or undone in red with the reason)
-- [ ] Before/after table per column (rows, missing, distinct), plus "left after cleaning": duplicate rows and new missing values after convert
-- [ ] CLI prints `Cleaned: runs/<time>/cleaned.csv (N rows, N applied, N undone)` before the `Report:` line
-- [ ] `test_cli` updated (approved): output line, file lists
+- [x] Report "Cleaning" section: one line per operation (what, planned, actual, ✓, `⚠ more than planned`, or undone in red with the reason)
+- [x] Before/after table per column (rows, missing, distinct), plus "left after cleaning": duplicate rows and new missing values after convert
+- [x] CLI prints `Cleaned: runs/<time>/cleaned.csv (N rows, N applied, N undone)` before the `Report:` line
+- [x] `test_cli` updated (approved): output line, file lists
 - Files: `src/eda_agent/stages/report.py`, `src/eda_agent/templates/report.html.j2`, `src/eda_agent/cli.py`, `tests/test_report.py`, `tests/test_cli.py`
+- Note: `report()` takes `cleaning` and `cleaned_profile`; with them it adds `<h2>Cleaning</h2>` (rows before → after, one line per operation: planned, actual, `✓ applied`, `⚠ more than planned` or `undone: <reason>` in red), `Before and after` (missing and distinct per column) and `Left after cleaning` (duplicate rows still there, values a convert turned into missing; shown only when there is something). `CleanedOperation` gained `lost` (cells a convert turned into missing, counted by `clean`). The CLI prints `Cleaned: ... (N rows, N applied, N undone)` read from `cleaning_log.json`, only if that file exists (two existing `test_cli` tests stand in for the whole pipeline and write no files; I did not touch them). Approved test edits: the sample run's printed output in `test_cli`. Real sample report read: 5,000 → 4,909 rows, I4 962, I1 79, I3 12, all ✓; `Description` missing 12 → 0 (those rows were the zero-price rows).
 
 ### Checkpoint B (after T7)
 

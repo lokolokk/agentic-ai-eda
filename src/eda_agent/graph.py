@@ -116,6 +116,8 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
                 decisions=state["decisions"],
                 charts=state["charts"],
                 claims=state["claims"],
+                cleaning=state["cleaning"],
+                cleaned_profile=state["cleaned_profile"],
             )
         }
 

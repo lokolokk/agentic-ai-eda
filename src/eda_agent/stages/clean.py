@@ -174,10 +174,12 @@ def clean(
             op = step.operation
             sql, params = apply[op.op](op, step.impact, Source(current, types))
             new = f"step{number}"
-            converted = _count(con, current, op.column) if op.op == "parse_type" else 0
+            converted, lost = (_count(con, current, op.column) if op.op == "parse_type" else 0), 0
             try:
                 con.execute(f"CREATE TABLE {new} AS {sql}", params)
                 check = cell_check(con, current, new, op, ROW_ID)
+                if op.op == "parse_type" and check.in_scope:
+                    lost = max(converted - _count(con, new, op.column), 0)
             except duckdb.Error as error:
                 # A crash undoes this one operation; the others still run.
                 con.execute(f"DROP TABLE IF EXISTS {new}")
@@ -205,6 +207,7 @@ def clean(
                     actual=actual,
                     status="applied" if check.in_scope else "undone",
                     more_than_planned=check.in_scope and actual > step.impact.count,
+                    lost=lost,
                     check=check,
                 )
             )

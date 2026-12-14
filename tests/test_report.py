@@ -4,6 +4,9 @@ import json
 from pathlib import Path
 
 from eda_agent.schemas import (
+    CellCheck,
+    CleanedOperation,
+    CleaningLog,
     CleaningPlan,
     ColumnProfile,
     Decision,
@@ -253,3 +256,132 @@ def test_issues_with_no_fix_show_the_planner_reason(tmp_path: Path) -> None:
 
 def test_no_fix_heading_is_left_out_when_every_issue_has_one(tmp_path: Path) -> None:
     assert "No fix proposed" not in render_plan(tmp_path, YES)
+
+
+# --- the Cleaning section (T7) ---
+
+
+def cleaned_op(issue: str, what: str, planned: int, actual: int, **fields: object):
+    unit = "rows" if "rows" in what else "cells"
+    return CleanedOperation(
+        issue_id=issue,
+        description=what,
+        unit=unit,
+        planned=planned,
+        actual=actual,
+        check=fields.pop("check", CellCheck()),
+        **fields,
+    )
+
+
+LOG = CleaningLog(
+    rows_before=5000,
+    rows_after=4909,
+    operations=[
+        cleaned_op("I2", "trim spaces in Description", 962, 962),
+        cleaned_op("I1", "drop duplicate rows", 79, 79),
+        cleaned_op("I5", "drop rows where Quantity < 0", 1, 3, more_than_planned=True),
+        cleaned_op(
+            "I6",
+            "convert Quantity to integer",
+            4900,
+            4900,
+            lost=2,
+        ),
+        cleaned_op(
+            "I7",
+            "trim spaces in <b>Country</b>",
+            10,
+            12,
+            status="undone",
+            check=CellCheck(in_scope=False, problem="changed other columns (Quantity: 4) <script>"),
+        ),
+    ],
+)
+CLEANED = Profile(
+    rows=4909,
+    duplicate_rows=0,
+    columns=[
+        ColumnProfile(name="UnitPrice", dtype="DOUBLE", nulls=0, null_pct=0.0, distinct=130),
+        ColumnProfile(
+            name="<script>alert(1)</script>", dtype="VARCHAR", nulls=0, null_pct=0.0, distinct=7
+        ),
+    ],
+)
+
+
+def render_cleaning(tmp_path: Path, log: CleaningLog = LOG, cleaned: Profile = CLEANED) -> str:
+    path = report(PROFILE, tmp_path, cleaning=log, cleaned_profile=cleaned)
+    return path.read_text(encoding="utf-8")
+
+
+def test_the_cleaning_section_shows_planned_and_actual_for_each_operation(tmp_path: Path) -> None:
+    html = render_cleaning(tmp_path)
+
+    assert "<h2>Cleaning</h2>" in html
+    assert "5,000 rows → 4,909 rows" in html
+    assert (
+        "<td>I2</td><td>trim spaces in Description</td><td>962 cells</td><td>962 cells</td>"
+        "<td>✓ applied</td>"
+    ) in html
+    assert "<td>I1</td><td>drop duplicate rows</td><td>79 rows</td><td>79 rows</td>" in html
+
+
+def test_more_than_planned_is_marked_but_stays_applied(tmp_path: Path) -> None:
+    html = render_cleaning(tmp_path)
+
+    assert (
+        "<td>I5</td><td>drop rows where Quantity &lt; 0</td><td>1 rows</td><td>3 rows</td>"
+        "<td>⚠ more than planned</td>"
+    ) in html
+
+
+def test_an_undone_operation_shows_the_reason_in_red(tmp_path: Path) -> None:
+    html = render_cleaning(tmp_path)
+
+    assert '<tr class="undone">' in html
+    assert "undone: changed other columns (Quantity: 4) &lt;script&gt;" in html
+    assert "<b>Country</b>" not in html and "<script>" not in html.replace(
+        "<script>alert(1)</script>", ""
+    )
+
+
+def test_a_convert_says_how_many_values_became_missing(tmp_path: Path) -> None:
+    html = render_cleaning(tmp_path)
+
+    assert "<td>✓ applied, 2 values became missing</td>" in html
+
+
+def test_the_before_and_after_table_shows_missing_and_distinct_per_column(tmp_path: Path) -> None:
+    html = render_cleaning(tmp_path)
+
+    assert '<th scope="row">UnitPrice</th><td>0 → 0</td><td>135 → 130</td>' in html
+    assert (
+        '<th scope="row">&lt;script&gt;alert(1)&lt;/script&gt;</th><td>12 → 0</td><td>7 → 7</td>'
+    ) in html
+
+
+def test_what_is_left_after_cleaning_is_listed(tmp_path: Path) -> None:
+    left = CLEANED.model_copy(update={"duplicate_rows": 3})
+
+    html = render_cleaning(tmp_path, cleaned=left)
+
+    assert "<h3>Left after cleaning</h3>" in html
+    assert "3 duplicate rows" in html
+    assert "2 values became missing in the convert of Quantity" in html
+
+
+def test_nothing_is_left_when_cleaning_is_complete(tmp_path: Path) -> None:
+    clean_log = CleaningLog(
+        rows_before=5000,
+        rows_after=4909,
+        operations=[cleaned_op("I1", "drop duplicate rows", 79, 79)],
+    )
+
+    html = render_cleaning(tmp_path, log=clean_log)
+
+    assert "Left after cleaning" not in html
+
+
+def test_without_cleaning_the_report_has_no_cleaning_section(tmp_path: Path) -> None:
+    assert "<h2>Cleaning</h2>" not in render(tmp_path)

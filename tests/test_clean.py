@@ -663,6 +663,36 @@ def test_the_log_counts_cells_per_column(tmp_path: Path) -> None:
     assert only.check.changed_cells == {"d": 1}
 
 
+def test_the_log_says_how_many_values_a_convert_turned_into_missing(tmp_path: Path) -> None:
+    for name in "abc":
+        (tmp_path / name).mkdir()
+    _, lossy = run_checked(
+        tmp_path / "a",
+        {"d": "VARCHAR"},
+        [("12",), ("abc",), (None,), ("7",), ("x",)],
+        planned(op("parse_type", "d", target_type="integer")),
+        apply=APPLY,
+    )
+    _, safe = run_checked(
+        tmp_path / "b",
+        {"d": "BIGINT"},
+        [(12,), (None,)],
+        planned(op("parse_type", "d", target_type="text")),
+        apply=APPLY,
+    )
+    _, other = run_checked(
+        tmp_path / "c",
+        {"d": "VARCHAR"},
+        [(" a",)],
+        planned(op("trim_whitespace", "d")),
+        apply=APPLY,
+    )
+
+    assert lossy.operations[0].lost == 2  # "abc" and "x" became missing; None was not counted
+    assert safe.operations[0].lost == 0
+    assert other.operations[0].lost == 0
+
+
 def test_the_cleaning_log_is_written_and_reads_back(tmp_path: Path) -> None:
     out = tmp_path / "run"
     out.mkdir()
