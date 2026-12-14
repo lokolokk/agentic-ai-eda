@@ -67,7 +67,7 @@ Out of scope:
 
 ## Milestones
 
-A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, planner, approval) ✓, 4 cleaning (apply, re-profile, verify), 5 charts and insights, 6 app (repo goes public), 7 eval, 8 polish and deploy.
+A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, planner, approval) ✓, 4 cleaning (apply, cell check, profile) ✓, 5 charts and insights, 6 app (repo goes public), 7 eval, 8 polish and deploy.
 
 ### Milestone 2 intent (confirmed 2026-12-07)
 

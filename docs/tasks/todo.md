@@ -84,9 +84,10 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T8: Docs and `/verify` (S)
 
-- [ ] `architecture.md` "Built so far", README usage and the CSV-format note, `handoff.md` (M4 → M5)
-- [ ] `/verify` step 3 also checks `cleaned.csv`, `cleaning_log.json`, `profile_clean.json`, and that `profile_clean.json` says `rows` 4909 (hand count in DuckDB: 4921 distinct rows, minus 12 with `UnitPrice` 0; with `--yes` the saved replies approve dedup and that drop, and the negative-Quantity drop stays dismissed)
+- [x] `architecture.md` "Built so far", README usage and the CSV-format note, `handoff.md` (M4 → M5)
+- [x] `/verify` step 3 also checks `cleaned.csv`, `cleaning_log.json`, `profile_clean.json`, and that `profile_clean.json` says `rows` 4909 (hand count in DuckDB: 4921 distinct rows, minus 12 with `UnitPrice` 0; with `--yes` the saved replies approve dedup and that drop, and the negative-Quantity drop stays dismissed)
 - Files: `docs/`, `README.md`, `.claude/skills/verify/SKILL.md`
+- Also done: a column named `__row_id` is refused at ingest with a one-line error (before any Qwen call); `clean()` keeps its own guard. README gets the new files, the planned/actual/⚠ words and the `cleaned.csv` text note. `/verify` step 3 checks the 9 files, the `Cleaned:` line, 4,909 rows in `profile_clean.json`, and 3 applied operations in the log. Handoff lists the M4 limits (convert last, DECIMAL, csv text, memory, the `Cleaned:` guard).
 
 ### T9: PR
 

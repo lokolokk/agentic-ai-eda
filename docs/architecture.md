@@ -2,13 +2,14 @@
 
 **Core rule:** the LLM decides, code computes. The LLM sees summaries, never raw rows, and every LLM output is validated before code acts on it.
 
-## Built so far (milestone 3)
+## Built so far (milestone 4)
 
-- **Runs:** `uv run eda-agent <file.csv> [--question TEXT] [--yes]` writes `runs/<date_time>/` with `data.parquet`, `profile.json`, `llm_log.jsonl`, `plan.json` and `report.html`. The data is not changed yet.
-- **Real:** ingest, profile (DuckDB stats, plus counts the rules need), rules (code flags), Inspector and Planner agents (Qwen through `llm.py`: validate, retry, log), measure (how many rows or cells each operation would touch), approve (pauses with `interrupt()`; the CLI asks y/n/note), report (issues, plan, decisions).
-- **Stubs:** the chart and insight agents return empty answers and make no LLM call.
-- **Not built:** Clean, Verify, `app/`, `eval/`.
-- **Graph:** a straight line: ingest, profiler, rules, inspector, planner, measure, approve, chart, insight, report. It has an `InMemorySaver` checkpointer that knows the `schemas.py` types. A node cannot share its name with a state key, hence `profiler` and `inspector`. Config and the Qwen sender reach the nodes by closure, never through state, so the checkpointer never stores the key.
+- **Runs:** `uv run eda-agent <file.csv> [--question TEXT] [--yes]` writes `runs/<date_time>/` with `data.parquet` (the input, never changed), `profile.json`, `llm_log.jsonl`, `plan.json`, then `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json`, `profile_clean.json` and `report.html`.
+- **Real:** ingest, profile (DuckDB stats, plus counts the rules need), rules (code flags), Inspector and Planner agents (Qwen through `llm.py`: validate, retry, log), measure (how many rows or cells each operation would touch, plus the numbers it promises), approve (pauses with `interrupt()`; the CLI asks y/n/note), clean (applies the approved operations), verify (a cell check after each one), report (issues, plan, decisions, cleaning).
+- **Stubs:** the chart and insight agents return empty answers and make no LLM call. They still get the input profile: milestone 5 must switch them to `cleaned_profile`.
+- **Not built:** `app/`, `eval/`, the standalone replay script (milestone 8).
+- **Graph:** a straight line: ingest, profiler, rules, inspector, planner, measure, approve, cleaner, chart, insight, report.
+- **Cleaning:** the `cleaner` node saves `plan.json`, reads it back (that file is the contract), runs `stages/clean.py`, then profiles `cleaned.parquet` into `profile_clean.json`. Approved operations run in a fixed order by kind, not plan order ([ADR-0014](adr/0014-apply-operations-in-a-fixed-order.md)). Fill values and cap limits are the numbers shown at the prompt, never recomputed; cap limits on a whole-number column round inward so the column stays whole. After each operation the cell check ([ADR-0005](adr/0005-verify-each-operation-by-re-profiling.md)) compares every cell with the table before it (a hidden `__row_id` matches rows). An operation that goes out of scope, or that raises a DuckDB error, is undone and cleaning goes on. The report shows planned vs actual counts, `⚠ more than planned`, undone operations in red, and what is left (duplicates, values a convert turned into missing). It has an `InMemorySaver` checkpointer that knows the `schemas.py` types. A node cannot share its name with a state key, hence `profiler` and `inspector`. Config and the Qwen sender reach the nodes by closure, never through state, so the checkpointer never stores the key.
 - **Approval:** an operation runs by itself only if code judges it lossless and its issue was kept. Everything else waits. `--yes` approves what was proposed and restores nothing; typed answers are recorded with their note. No terminal and no `--yes` stops before any LLM call.
 
 The rest of this document describes the finished design.
@@ -23,9 +24,8 @@ flowchart TD
     C --> D[Planner agent]
     D --> M[Measure]
     M --> E{{Approve: human}}
-    E --> F[Clean]
-    F --> G[Verify]
-    G --> H[Chart agent]
+    E --> F[Clean + cell check]
+    F --> H[Chart agent]
     H --> I[Insight agent]
     I --> J[Report]
 ```
@@ -39,8 +39,8 @@ flowchart TD
 | Plan | agent | `agents/planner.py` | issues → `CleaningPlan` of whitelisted operations (validated JSON) |
 | Measure | stage | `stages/impact.py` | plan + Parquet → rows or cells each operation would touch (nothing changes) |
 | Approve | graph node | `graph.py` | plan → user decision per operation (`interrupt()`) |
-| Clean | stage | `stages/clean.py` | Parquet + approved operations → cleaned Parquet |
-| Verify | stage | `stages/verify.py` | before/after profiles → per-operation diff, out-of-scope changes flagged |
+| Clean | stage | `stages/clean.py` | Parquet + `SavedPlan` → cleaned Parquet and CSV, in a fixed order; runs the cell check after each operation and undoes one that went out of scope |
+| Verify | stage | `stages/verify.py` | two tables → per-column changed cells, rows removed or added, in scope or not (called by Clean after each operation) |
 | Charts | agent | `agents/chart.py` | profile → `ChartSpec` list, rendered by trusted Plotly code |
 | Insights | agent | `agents/insight.py` | profile → `Claim` list; each value recomputed, unsupported claims dropped |
 | Report | stage | `stages/report.py` | everything → HTML report, cleaned data, cleaning log, reproduction script |
@@ -74,7 +74,8 @@ tests/              # pytest; tests/replies/ holds saved Qwen replies (hand-writ
 - Data lives on disk as Parquet, keyed by run. Graph state holds the **path** and small summaries, never a DataFrame (checkpointers serialize state at every step).
 - The LLM receives profiles and issue summaries. Column names and sample values are delimited, truncated and marked as data.
 - Every LLM reply is parsed into a Pydantic model. A failed parse is retried with the error message.
-- `plan.json` holds the operations with their size and decision (`SavedPlan`); milestone 4 applies the approved ones. Later the approved plan is also exported with a standalone pandas/DuckDB script.
+- `plan.json` holds the operations with their size, the numbers they promise and the decision (`SavedPlan`); Clean applies the approved ones. Later the approved plan is also exported with a standalone pandas/DuckDB script.
+- Clean builds one DuckDB table per operation from the one before, so an undone operation just drops its table. Each operation kind is one function that returns the SQL (the `APPLY` table); values are bound parameters and column names are quoted.
 
 ## App
 
