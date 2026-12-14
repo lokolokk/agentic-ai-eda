@@ -14,11 +14,12 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T2: Promises in `Impact` (S)
 
-- [ ] `Impact` gains `fill_value`, `cap_low`, `cap_high` (set by `measure`, exact numbers; the prompt still shows them rounded) and `lost` (values `parse_type` cannot convert)
-- [ ] The prompt for a lossy convert reads `convert Quantity to integer   -> 5000 cells (100.00%), 1 value becomes missing   y/n/note:`
-- [ ] Only new tests: no existing expected value changes (no test compares whole `Impact` objects)
-- [ ] Hand-counted test: `["12", "abc", "7"]` → integer: `lost` 1; fill median of `[1, 1, 1, 5, 9]` → 1; IQR limits of the sample's `Quantity` → −12.5 to 23.5
+- [x] `Impact` gains `fill_value`, `cap_low`, `cap_high` (set by `measure`, exact numbers; the prompt still shows them rounded) and `lost` (values `parse_type` cannot convert)
+- [x] The prompt for a lossy convert reads `convert Quantity to integer   -> 5000 cells (100.00%), 1 value becomes missing (0.02%)   y/n/note:` (the share is of the cells being converted)
+- [x] Only new tests: no existing expected value changes (no test compares whole `Impact` objects)
+- [x] Hand-counted test: `["12", "abc", "7"]` → integer: `lost` 1; fill median of `[1, 1, 1, 5, 9]` → 1; IQR limits of the sample's `Quantity` → −12.5 to 23.5
 - Files: `src/eda_agent/schemas.py`, `src/eda_agent/stages/impact.py`, `src/eda_agent/approval.py`, `tests/test_impact.py`, `tests/test_approval.py`
+- Note: `fill_value` is an int, float or text (dates and text stay text; Clean casts back to the column type); a fixed fill keeps `operation.value`. Added `_lost()` in `impact.py`. No existing test changed: 8 new tests in `test_impact` and `test_approval`.
 
 ### T3: Clean, text and row operations (M)
 

@@ -231,6 +231,11 @@ class Impact(BaseModel):
     detail: str = ""  # e.g. "limits 1 to 9" or "fill with 5"
     all_convert: bool = False  # parse_type only: every value survives a round trip
     lossless: bool = False  # code's call, from the operation and all_convert
+    # What the prompt promised. Clean writes exactly these and never recomputes them (ADR-0014).
+    fill_value: int | float | str | None = None  # fill_missing: the value written; None if none
+    cap_low: float | None = None  # cap_outliers: pull values below this up to it
+    cap_high: float | None = None  # cap_outliers: pull values above this down to it
+    lost: int = 0  # parse_type only: values that do not convert and would become missing
 
 
 class Pending(BaseModel):

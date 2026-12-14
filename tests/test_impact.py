@@ -217,3 +217,78 @@ def test_capping_an_all_missing_column_touches_nothing(tmp_path: Path) -> None:
     found = impact_of(path, op("cap_outliers", "v", method="iqr"))
 
     assert (found.count, found.detail) == (0, "no values")
+
+
+def test_a_type_change_counts_the_values_that_would_become_missing(tmp_path: Path) -> None:
+    # "abc" does not convert, so it would become missing. Missing cells are not counted.
+    path = values_file(tmp_path, ["12", "abc", "7", None])
+
+    to_integer = impact_of(path, op("parse_type", "v", target_type="integer"))
+    to_text = impact_of(path, op("parse_type", "v", target_type="text"))
+
+    assert (to_integer.count, to_integer.lost, to_integer.lossless) == (3, 1, False)
+    assert (to_text.count, to_text.lost) == (3, 0)
+
+
+def test_a_lossless_type_change_loses_nothing(tmp_path: Path) -> None:
+    found = impact_of(
+        values_file(tmp_path, ["7", "12"]), op("parse_type", "v", target_type="integer")
+    )
+
+    assert (found.lost, found.lossless) == (0, True)
+
+
+def test_the_fill_value_is_kept_as_the_exact_value_the_prompt_promises(tiny: Path) -> None:
+    # Worked by hand on tests/fixtures/tiny.csv (see the fill test above): the detail text shows
+    # a rounded value, the field holds what milestone 4 writes.
+    whole = impact_of(tiny, op("fill_missing", "CustomerID", method="median"))
+    price = impact_of(tiny, op("fill_missing", "UnitPrice", method="median"))
+    common = impact_of(tiny, op("fill_missing", "Description", method="most_common"))
+    fixed = impact_of(tiny, op("fill_missing", "CustomerID", method="fixed", value="0"))
+    cap = impact_of(tiny, op("cap_outliers", "Quantity", method="iqr"))
+
+    assert (whole.fill_value, type(whole.fill_value)) == (15449, int)  # 15448.5 rounded
+    assert price.fill_value == 2.5
+    assert common.fill_value == "MUG"
+    assert fixed.fill_value == "0"
+    assert cap.fill_value is None
+
+
+def test_the_fill_value_is_none_when_there_is_nothing_to_fill_with(tmp_path: Path) -> None:
+    path = tmp_path / "gaps.parquet"
+    duckdb.sql(f"COPY (SELECT NULL::DOUBLE AS v FROM range(3)) TO '{path.as_posix()}'")
+
+    found = impact_of(path, op("fill_missing", "v", method="median"))
+
+    assert (found.count, found.fill_value) == (3, None)
+
+
+def test_the_cap_limits_are_kept_as_the_exact_numbers_the_prompt_promises(tiny: Path) -> None:
+    # tiny Quantity 6, 6, -2, 4, 12, 4: quartiles 4 and 6 give limits 1 to 9 (by hand).
+    iqr = impact_of(tiny, op("cap_outliers", "Quantity", method="iqr"))
+    percent = impact_of(tiny, op("cap_outliers", "Quantity", method="percentile_1_99"))
+    other = impact_of(tiny, op("trim_whitespace", "Description"))
+
+    assert (iqr.cap_low, iqr.cap_high) == (1, 9)
+    assert percent.cap_low == pytest.approx(-1.7)
+    assert percent.cap_high == pytest.approx(11.7)
+    assert (other.cap_low, other.cap_high) == (None, None)
+
+
+def test_the_sample_cap_limits(tmp_path: Path) -> None:
+    # Hand count in plain DuckDB: Quantity quartiles 1 and 10, so limits 1 - 13.5 and 10 + 13.5.
+    sample = ingest(SAMPLE, tmp_path)
+
+    found = impact_of(sample, op("cap_outliers", "Quantity", method="iqr"))
+
+    assert (found.cap_low, found.cap_high) == (-12.5, 23.5)
+    assert found.count == 572
+
+
+def test_all_missing_column_has_no_cap_limits(tmp_path: Path) -> None:
+    path = tmp_path / "gaps.parquet"
+    duckdb.sql(f"COPY (SELECT NULL::DOUBLE AS v FROM range(3)) TO '{path.as_posix()}'")
+
+    found = impact_of(path, op("cap_outliers", "v", method="iqr"))
+
+    assert (found.cap_low, found.cap_high) == (None, None)
