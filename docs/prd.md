@@ -117,7 +117,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
 - **Decisions (interview and grill, 2026-12-14):**
   - Fixed order by kind: merge, trim, blank→missing, drop duplicates, drop rows, cap, fill, convert (ADR-0014). The ranking only decides the prompt order.
   - The number on a prompt is a promise: fill values and cap limits are applied exactly as shown, never recomputed.
-  - A cell check after every operation compares every cell (hidden row number). Changes outside the operation's scope undo it and cleaning goes on (ADR-0005). Planned vs actual counts are shown, never a failure.
+  - A cell check after every operation compares every cell (hidden row number). Changes outside the operation's scope undo it and cleaning goes on (ADR-0005). Planned vs actual counts are shown, never a failure; more than planned is marked ⚠.
   - Convert turns values that don't fit into missing; the prompt now says how many before you answer. Duplicates or new missing values left after convert are shown in the report.
   - `cap_outliers` stays in the whitelist (asks every time); revisit after the eval.
   - The cleaned data is profiled once at the end; the report gets a Cleaning section and a before/after table. The CLI prints a `Cleaned:` line.

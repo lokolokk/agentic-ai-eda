@@ -25,7 +25,7 @@ Settled in the interview and grill (2026-12-14): see the M4 intent in `prd.md`. 
 | 3 | `parse_type` uses `TRY_CAST`: values that don't convert become missing. `measure` counts them (`Impact.lost`) and the prompt says `N values become missing`. | Grill Q2 |
 | 4 | Clean adds a hidden row number (`__row_id`) before the first operation and drops it from every output. Drop duplicates ignores it (groups on the other columns, keeps the lowest). | Cell check needs to match rows |
 | 5 | Scope: a cell operation may change its column's cells only, with every row kept; a row operation may only remove whole rows. Anything else fails the cell check. Cells compare with `IS DISTINCT FROM` as text, so missing ↔ value and type changes count. | Glossary: Scope, Cell check |
-| 6 | A failed cell check undoes that operation (the table before it is kept) and cleaning goes on. Planned ≠ actual counts are shown, never a failure. | Grill Q4 / round 2 Q1 |
+| 6 | A failed cell check undoes that operation (the table before it is kept) and cleaning goes on. Planned ≠ actual counts are shown, never a failure; an actual count above the planned one is marked `⚠ more than planned`. | Grill Q4 / round 2 Q1; plan approval |
 | 7 | Clean reuses `impact.py`'s helpers (`_condition`, `cap_limits`, the regexes `EDGES`, `BLANK`, `TARGET_TYPES`); the private ones become public. No copies. | One meaning per operation |
 | 8 | One graph node `cleaner` after `approve`: it writes `plan.json`, then cleans, cell checks, profiles the result. `stages/clean.py` and `stages/verify.py` stay plain functions. | Architecture: stages have no LangGraph |
 | 9 | `profile()` gets an output file name so the cleaned profile goes to `profile_clean.json` and `profile.json` is never overwritten. | `profile()` writes its file every time |
@@ -64,7 +64,7 @@ T5 ─► T6 graph node + files ─► T7 report + CLI line ─► T8 docs + /ve
 
 Riskiest first: the clean engine and the cell check (T3 to T5), tested on small hand-made tables before anything is wired. Checkpoints after T5 and T7.
 
-## Tests that need your OK to change (expected values only)
+## Tests that may change (expected values only; you approved this list on 2026-12-14)
 
 - `test_graph`: file list (+4 files), step order (`cleaner` after `approve`), state keys (+ cleaning keys).
 - `test_cli`: printed output (+ `Cleaned:` line), file lists (3 places).
@@ -83,4 +83,4 @@ Riskiest first: the clean engine and the cell check (T3 to T5), tested on small 
 
 ## Open questions
 
-- None. The plan stops for your OK before any code.
+- None. Plan approved 2026-12-14, with `⚠ more than planned`.

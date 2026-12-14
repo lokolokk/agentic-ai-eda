@@ -1,6 +1,6 @@
 # Todo: milestone 4, cleaning
 
-One task ≈ one commit. Each task: write the test first, make it pass, run `/verify`, commit. Plan: [plan.md](plan.md). Expected values in tests come from hand counts on small tables or a second tool, never from the code under test. Approved test changes: see "Tests that need your OK" in `plan.md` (not approved yet).
+One task ≈ one commit. Each task: write the test first, make it pass, run `/verify`, commit. Plan: [plan.md](plan.md). Expected values in tests come from hand counts on small tables or a second tool, never from the code under test. Approved test changes (2026-12-14): `test_graph` and `test_cli`, expected values only (see `plan.md`).
 
 ## Phase 0: leftovers
 
@@ -44,6 +44,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [ ] Out of scope (a faulty apply function swapped in through T3's table: it also edits another column, or drops a row in a cell operation) → undone, the table before it is kept, the next operation still runs
 - [ ] `cleaning_log.json` lists each operation that ran: planned count, actual count, status, changed cells per column
 - [ ] Planned 2 → actual 1 (the cap example) is `applied`, not undone
+- [ ] Actual above planned (blank→missing, then `drop rows where Description is missing`: planned 12 → actual 15) is `applied` and marked `more_than_planned`
 - Files: `src/eda_agent/stages/verify.py`, `src/eda_agent/stages/clean.py`, `src/eda_agent/schemas.py`, `tests/test_verify.py`
 
 ### Checkpoint A (after T5)
@@ -55,15 +56,15 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T6: Graph node and files (M)
 
 - [ ] Node `cleaner` after `approve`: writes `plan.json`, runs `clean()`, then `profile(..., name="profile_clean.json")`
-- [ ] `test_graph` updated (needs your OK): files, step order, state keys
+- [ ] `test_graph` updated (approved): files, step order, state keys
 - Files: `src/eda_agent/graph.py`, `src/eda_agent/stages/profile.py`, `src/eda_agent/stages/report.py`, `tests/test_graph.py`, `tests/test_profile.py`
 
 ### T7: Report and CLI line (M)
 
-- [ ] Report "Cleaning" section: one line per operation (what, planned, actual, ✓ or undone in red with the reason)
+- [ ] Report "Cleaning" section: one line per operation (what, planned, actual, ✓, `⚠ more than planned`, or undone in red with the reason)
 - [ ] Before/after table per column (rows, missing, distinct), plus "left after cleaning": duplicate rows and new missing values after convert
 - [ ] CLI prints `Cleaned: runs/<time>/cleaned.csv (N rows, N applied, N undone)` before the `Report:` line
-- [ ] `test_cli` updated (needs your OK): output line, file lists
+- [ ] `test_cli` updated (approved): output line, file lists
 - Files: `src/eda_agent/stages/report.py`, `src/eda_agent/templates/report.html.j2`, `src/eda_agent/cli.py`, `tests/test_report.py`, `tests/test_cli.py`
 
 ### Checkpoint B (after T7)
