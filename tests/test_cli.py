@@ -88,12 +88,19 @@ def test_sample_runs_end_to_end(
 
     assert cli.main([str(SAMPLE), "--yes"]) == 0
 
-    assert capsys.readouterr().out == "Report: runs/2026-12-07_143005/report.html\n"
+    assert capsys.readouterr().out == (
+        "Cleaned: runs/2026-12-07_143005/cleaned.csv (4,909 rows, 3 applied, 0 undone)\n"
+        "Report: runs/2026-12-07_143005/report.html\n"
+    )
     assert sorted(p.name for p in run_dir.iterdir()) == [
+        "cleaned.csv",
+        "cleaned.parquet",
+        "cleaning_log.json",
         "data.parquet",
         "llm_log.jsonl",
         "plan.json",
         "profile.json",
+        "profile_clean.json",
         "report.html",
     ]
     # Expected numbers come from samples/README.md.
@@ -428,3 +435,18 @@ def test_python_dash_m_works() -> None:
 
     assert result.returncode == 0
     assert "eda-agent" in result.stdout
+
+
+def test_the_sample_run_cleans_the_data(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], replay_sample: None
+) -> None:
+    # --yes on the hand-written replies approves drop duplicates (79 rows) and drop zero prices
+    # (12 rows, none of them a duplicate of another): 5,000 - 79 - 12 = 4,909 by hand in DuckDB.
+    run_dir = freeze_clock(monkeypatch)
+
+    assert cli.main([str(SAMPLE), "--yes"]) == 0
+
+    cleaned = Profile.model_validate_json(
+        (run_dir / "profile_clean.json").read_text(encoding="utf-8")
+    )
+    assert (cleaned.rows, cleaned.duplicate_rows) == (4909, 0)

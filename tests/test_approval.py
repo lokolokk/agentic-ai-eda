@@ -2,7 +2,13 @@
 
 import pytest
 
-from eda_agent.approval import approve_all, check_answers, parse_answer, sort_operations
+from eda_agent.approval import (
+    approve_all,
+    check_answers,
+    describe_impact,
+    parse_answer,
+    sort_operations,
+)
 from eda_agent.schemas import (
     CleaningPlan,
     Decision,
@@ -164,3 +170,13 @@ def test_answers_cannot_claim_to_be_auto_decisions() -> None:
 
     with pytest.raises(ValueError, match="I1.*auto"):
         check_answers(pending, answers)
+
+
+def test_the_size_line_says_how_many_values_a_type_change_turns_into_missing() -> None:
+    lossy = Impact(issue_id="I1", count=5000, unit="cells", pct=100.0, lost=1)
+    heavy = Impact(issue_id="I2", count=5, unit="cells", pct=0.1, lost=2)
+    clean = Impact(issue_id="I3", count=5000, unit="cells", pct=100.0)
+
+    assert describe_impact(lossy) == "5000 cells (100.00%), 1 value becomes missing (0.02%)"
+    assert describe_impact(heavy).endswith("2 values become missing (40.00%)")
+    assert describe_impact(clean) == "5000 cells (100.00%)"

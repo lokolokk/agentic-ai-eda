@@ -4,6 +4,7 @@ It only reads. Values from the plan are bound as query parameters, never pasted 
 numbers are bound as numbers, so `Quantity < 4.5` works on a whole-number column.
 """
 
+import math
 import re
 from pathlib import Path
 
@@ -20,6 +21,11 @@ EDGES = r"^\s+|\s+$"
 BLANK = r"^\s*$"
 
 
+def quote(name: str) -> str:
+    """A column name from the user's file, made safe to put in SQL. Clean and verify use it too."""
+    return '"' + name.replace('"', '""') + '"'
+
+
 def measure(parquet_path: Path, plan: CleaningPlan) -> list[Impact]:
     """One Impact per operation, in plan order. Changes nothing."""
     with duckdb.connect() as con:
@@ -32,9 +38,12 @@ def measure(parquet_path: Path, plan: CleaningPlan) -> list[Impact]:
 def _measure(
     con: duckdb.DuckDBPyConnection, op: Operation, types: dict[str, str], rows: int
 ) -> Impact:
-    col = '"' + op.column.replace('"', '""') + '"'
+    col = quote(op.column)
     dtype = types.get(op.column, "")
     unit, detail, all_convert = "cells", "", False
+    fill_value: int | float | str | None = None
+    cap_low = cap_high = None
+    lost = 0
 
     def count(where: str, params: list | None = None) -> int:
         sql = f"SELECT count(*) FROM data WHERE {where}"
@@ -47,10 +56,11 @@ def _measure(
             found = rows - distinct.fetchall()[0][0]
         case "drop_rows_where":
             unit = "rows"
-            found = count(*_condition(col, dtype, op))
+            found = count(*condition(col, dtype, op))
         case "fill_missing":
             found = count(f"{col} IS NULL")
-            detail = f"fill with {_fill_value(con, col, op, dtype)}"
+            fill_value = _fill_value(con, col, op, dtype)
+            detail = f"fill with {'nothing' if fill_value is None else _number(fill_value)}"
         case "trim_whitespace":
             found = count(f"regexp_matches({col}, '{PADDED}')")
         case "blank_to_missing":
@@ -64,11 +74,15 @@ def _measure(
             if low is None or high is None:
                 found, detail = 0, "no values"
             else:
+                if is_whole(dtype):  # a whole-number column keeps whole numbers
+                    low, high = whole_limits(low, high)
                 found = count(f"{col} < ? OR {col} > ?", [low, high])
+                cap_low, cap_high = float(low), float(high)
                 detail = f"limits {_number(low)} to {_number(high)}"
         case "parse_type":
             found = count(f"{col} IS NOT NULL")
             all_convert = _round_trips(con, col, op.target_type)
+            lost = _lost(con, col, op.target_type)
         case _:
             raise ValueError(f"unknown operation {op.op}")
     return Impact(
@@ -79,10 +93,14 @@ def _measure(
         detail=detail,
         all_convert=all_convert,
         lossless=is_lossless(op, all_convert=all_convert),
+        fill_value=fill_value,
+        cap_low=cap_low,
+        cap_high=cap_high,
+        lost=lost,
     )
 
 
-def _condition(col: str, dtype: str, op: Operation) -> tuple[str, list]:
+def condition(col: str, dtype: str, op: Operation) -> tuple[str, list]:
     if op.operator == "is_missing":
         return f"{col} IS NULL", []
     sql_operator = COMPARE[op.operator]
@@ -94,8 +112,14 @@ def _condition(col: str, dtype: str, op: Operation) -> tuple[str, list]:
     return f"{col} {sql_operator} CAST(? AS {dtype})", [op.value]
 
 
-def _fill_value(con: duckdb.DuckDBPyConnection, col: str, op: Operation, dtype: str) -> str:
-    """The value a fill would write. A whole-number column gets a whole number (rounded)."""
+def _fill_value(
+    con: duckdb.DuckDBPyConnection, col: str, op: Operation, dtype: str
+) -> int | float | str | None:
+    """The value a fill would write, or None if there is nothing to fill with.
+
+    A whole-number column gets a whole number (rounded). Numbers stay numbers; anything else
+    (text, dates) is kept as text, which Clean casts back to the column type.
+    """
     if op.method == "fixed":
         return op.value
     if op.method == "most_common":
@@ -105,16 +129,20 @@ def _fill_value(con: duckdb.DuckDBPyConnection, col: str, op: Operation, dtype: 
         )
     else:
         stat = f"{'median' if op.method == 'median' else 'avg'}({col})"
-        whole = dtype in NUMBER_TYPES and dtype not in ("FLOAT", "DOUBLE")
-        sql = f"SELECT {f'round({stat})' if whole else stat} FROM data"
+        sql = f"SELECT {f'round({stat})' if is_whole(dtype) else stat} FROM data"
     found = con.execute(sql).fetchall()
-    return _number(found[0][0]) if found and found[0][0] is not None else "nothing"
+    value = found[0][0] if found else None
+    if value is None:
+        return None
+    if isinstance(value, float) and value.is_integer() and is_whole(dtype):
+        return int(value)
+    return value if isinstance(value, int | float) else str(value)
 
 
 def cap_limits(
     con: duckdb.DuckDBPyConnection, col: str, method: str
 ) -> tuple[float | None, float | None]:
-    """The limits `cap_outliers` pulls values in to. Milestone 4 reuses this."""
+    """The limits `cap_outliers` pulls values in to, as decimals. `measure` rounds them inward."""
     if method == "iqr":
         q1, q3 = con.execute(
             f"SELECT quantile_cont({col}, 0.25), quantile_cont({col}, 0.75) FROM data"
@@ -129,6 +157,21 @@ def cap_limits(
     return low, high
 
 
+def is_whole(dtype: str) -> bool:
+    """True for whole-number column types (not decimals, not text)."""
+    return dtype in NUMBER_TYPES and dtype not in ("FLOAT", "DOUBLE")
+
+
+def whole_limits(low: float, high: float) -> tuple[int, int]:
+    """Cap limits for a whole-number column: rounded inward, so the column stays whole.
+
+    The same cells are capped as with the decimal limits, because the values are whole. If
+    rounding inward would cross (1.2 to 1.8), round outward instead.
+    """
+    inside = (math.ceil(low), math.floor(high))
+    return inside if inside[0] <= inside[1] else (math.floor(low), math.ceil(high))
+
+
 def _round_trips(con: duckdb.DuckDBPyConnection, col: str, target: str) -> bool:
     """True if every non-null value, cast to the target and back to text, is unchanged."""
     if target == "text":
@@ -140,6 +183,16 @@ def _round_trips(con: duckdb.DuckDBPyConnection, col: str, target: str) -> bool:
                 OR CAST(TRY_CAST({col} AS {kind}) AS VARCHAR) <> CAST({col} AS VARCHAR))"""
     ).fetchall()[0][0]
     return broken == 0
+
+
+def _lost(con: duckdb.DuckDBPyConnection, col: str, target: str) -> int:
+    """Values that do not convert to the target type, so they would become missing."""
+    if target == "text":
+        return 0
+    return con.execute(
+        f"SELECT count(*) FROM data WHERE {col} IS NOT NULL "
+        f"AND TRY_CAST({col} AS {TARGET_TYPES[target]}) IS NULL"
+    ).fetchall()[0][0]
 
 
 def _number(value: object) -> str:

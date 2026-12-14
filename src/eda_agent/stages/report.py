@@ -5,10 +5,11 @@ from pathlib import Path
 
 from jinja2 import Environment, PackageLoader
 
-from eda_agent.approval import describe, describe_impact
+from eda_agent.approval import describe, describe_impact, describe_lost
 from eda_agent.schemas import (
     ChartSpec,
     Claim,
+    CleaningLog,
     CleaningPlan,
     Decision,
     Impact,
@@ -43,6 +44,8 @@ def report(
     decisions: Sequence[Decision] = (),
     charts: Sequence[ChartSpec] = (),
     claims: Sequence[Claim] = (),
+    cleaning: CleaningLog | None = None,
+    cleaned_profile: Profile | None = None,
 ) -> Path:
     dismissed = {d.flag_id for d in inspected.dismissed} if inspected else set()
     size = {i.issue_id: describe_impact(i) for i in impacts}
@@ -66,11 +69,65 @@ def report(
         inspected=inspected,
         rows=rows,
         skipped=plan.skipped if plan else [],
+        cleaning_rows=_cleaning_rows(cleaning) if cleaning else [],
+        cleaning=cleaning,
+        compared=_compared(profile, cleaned_profile) if cleaned_profile else [],
+        left=_left(cleaning, cleaned_profile) if cleaning and cleaned_profile else [],
         charts=charts,
         claims=claims,
     )
     path.write_text(html, encoding="utf-8")
     return path
+
+
+def _cleaning_rows(log: CleaningLog) -> list[dict]:
+    """One line per operation that ran: what, planned, actual, and how it ended."""
+    rows = []
+    for o in log.operations:
+        if o.status == "undone":
+            result = f"undone: {o.check.problem}"
+        else:
+            result = "⚠ more than planned" if o.more_than_planned else "✓ applied"
+            if o.lost:
+                result += f", {describe_lost(o.lost, past=True)}"
+        rows.append(
+            {
+                "issue": o.issue_id,
+                "what": o.description,
+                "planned": f"{o.planned} {o.unit}",
+                "actual": f"{o.actual} {o.unit}",
+                "result": result,
+                "undone": o.status == "undone",
+            }
+        )
+    return rows
+
+
+def _compared(before: Profile, after: Profile) -> list[dict]:
+    """Missing and distinct per column, before and after. Cleaning never adds or drops columns."""
+    now = {column.name: column for column in after.columns}
+    rows = []
+    for old in before.columns:
+        new = now[old.name]
+        rows.append(
+            {
+                "name": old.name,
+                "missing": f"{old.nulls:,} → {new.nulls:,}",
+                "distinct": f"{old.distinct:,} → {new.distinct:,}",
+            }
+        )
+    return rows
+
+
+def _left(log: CleaningLog, after: Profile) -> list[str]:
+    """What the cleaned data still holds that cleaning could not catch."""
+    left = []
+    if after.duplicate_rows:
+        left.append(f"{after.duplicate_rows:,} duplicate rows")
+    for o in log.operations:
+        if o.status == "applied" and o.lost:
+            left.append(f"{describe_lost(o.lost, past=True)} in the convert of {o.column}")
+    return left
 
 
 def write_plan(

@@ -1,5 +1,6 @@
 """Pydantic models passed between pipeline steps."""
 
+from collections.abc import Iterable
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -74,6 +75,15 @@ OpName = Literal[
 FILL_METHODS = ("median", "mean", "most_common", "fixed")
 CAP_METHODS = ("iqr", "percentile_1_99")
 WHOLE_TABLE = ""  # a column of "" means the whole table
+ROW_ID = "__row_id"  # hidden column Clean adds to match rows
+# No input column may use these names, in any case: Clean adds `__row_id`, and DuckDB's
+# `file_row_number` option (how Clean numbers the rows) fails if the file has such a column.
+RESERVED_NAMES = (ROW_ID, "file_row_number")
+
+
+def reserved_name(names: Iterable[str]) -> str | None:
+    """The first column name that cleaning needs for itself (DuckDB ignores case), or None."""
+    return next((name for name in names if name.lower() in RESERVED_NAMES), None)
 
 
 class Reply(BaseModel):
@@ -231,6 +241,11 @@ class Impact(BaseModel):
     detail: str = ""  # e.g. "limits 1 to 9" or "fill with 5"
     all_convert: bool = False  # parse_type only: every value survives a round trip
     lossless: bool = False  # code's call, from the operation and all_convert
+    # What the prompt promised. Clean writes exactly these and never recomputes them (ADR-0014).
+    fill_value: int | float | str | None = None  # fill_missing: the value written; None if none
+    cap_low: float | None = None  # cap_outliers: pull values below this up to it
+    cap_high: float | None = None  # cap_outliers: pull values above this down to it
+    lost: int = 0  # parse_type only: values that do not convert and would become missing
 
 
 class Pending(BaseModel):
@@ -257,6 +272,39 @@ class SavedPlan(BaseModel):
 
     question: str | None
     operations: list[PlannedOperation]
+
+
+class CellCheck(BaseModel):
+    """What code found comparing every cell before and after one operation."""
+
+    changed_cells: dict[str, int] = Field(default_factory=dict)  # column -> cells that changed
+    rows_removed: int = 0
+    rows_added: int = 0  # rows that were not there before: never in scope
+    in_scope: bool = True
+    problem: str = ""  # one line, set when the operation went out of scope
+
+
+class CleanedOperation(BaseModel):
+    """One line of the cleaning log: an approved operation that ran."""
+
+    issue_id: str
+    description: str
+    column: str = ""  # the column it works on ("" for the whole table)
+    unit: Literal["rows", "cells"]
+    planned: int  # what the prompt said, counted on the input data
+    actual: int  # what it changed when it ran (rows removed, or cells changed)
+    status: Literal["applied", "undone"] = "applied"
+    more_than_planned: bool = False  # actual is above planned: shown with a warning
+    lost: int = 0  # parse_type only: values that did not convert and became missing
+    check: CellCheck
+
+
+class CleaningLog(BaseModel):
+    """What Clean did: the operations in the order they ran, and the table size before and after."""
+
+    rows_before: int
+    rows_after: int
+    operations: list[CleanedOperation]
 
 
 def is_lossless(operation: Operation, *, all_convert: bool) -> bool:

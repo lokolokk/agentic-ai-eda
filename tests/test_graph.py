@@ -3,6 +3,7 @@
 import warnings
 from pathlib import Path
 
+import duckdb
 import pytest
 from fakes import KEY, FakeSend, config
 from langgraph.types import Command
@@ -12,6 +13,7 @@ from eda_agent.graph import build_graph, run_pipeline
 from eda_agent.llm import LLMError
 from eda_agent.replay import replay_sender
 from eda_agent.schemas import (
+    CleaningLog,
     CleaningPlan,
     ColumnProfile,
     Decision,
@@ -20,6 +22,7 @@ from eda_agent.schemas import (
     Operation,
     Pending,
     Profile,
+    SavedPlan,
 )
 from eda_agent.stages.ingest import IngestError
 
@@ -44,10 +47,14 @@ def test_run_pipeline_writes_the_run_files(tmp_path: Path) -> None:
 
     assert report_path == tmp_path / "report.html"
     assert sorted(p.name for p in tmp_path.iterdir()) == [
+        "cleaned.csv",
+        "cleaned.parquet",
+        "cleaning_log.json",
         "data.parquet",
         "llm_log.jsonl",
         "plan.json",
         "profile.json",
+        "profile_clean.json",
         "report.html",
     ]
 
@@ -74,7 +81,7 @@ def test_steps_run_in_order_and_pause_for_approval(tmp_path: Path) -> None:
         "measure",
         "__interrupt__",
     ]
-    assert second == ["approve", "chart", "insight", "report"]
+    assert second == ["approve", "cleaner", "chart", "insight", "report"]
 
 
 def _pending(graph, run) -> list[Pending]:
@@ -129,6 +136,8 @@ def test_state_after_a_run_holds_real_objects_and_no_secrets(tmp_path: Path) -> 
         "plan",
         "impacts",
         "decisions",
+        "cleaning",
+        "cleaned_profile",
         "charts",
         "claims",
         "report_path",
@@ -205,3 +214,35 @@ def test_a_bad_input_still_raises_ingest_error(tmp_path: Path) -> None:
         run_pipeline(
             tmp_path / "nope.csv", tmp_path, config=config(), decide=approve_all, send=Counting()
         )
+
+
+def test_the_approved_operations_are_applied_to_a_copy(tmp_path: Path) -> None:
+    # tiny.csv has 6 rows with 1 duplicate; I1 (drop duplicates) is approved, F3 is not.
+    graph = build_graph(config(), Counting())
+    run = {"configurable": {"thread_id": "t"}}
+
+    graph.invoke({"csv_path": TINY, "run_dir": tmp_path, "question": None}, run)
+    pending = _pending(graph, run)
+    graph.invoke(Command(resume=[d.model_dump() for d in approve_all(pending)]), run)
+
+    state = graph.get_state(run).values
+    count = "SELECT count(*) FROM '{}'"
+    assert duckdb.sql(count.format((tmp_path / "data.parquet").as_posix())).fetchall() == [(6,)]
+    assert duckdb.sql(count.format((tmp_path / "cleaned.parquet").as_posix())).fetchall() == [(5,)]
+    assert (state["cleaning"].rows_before, state["cleaning"].rows_after) == (6, 5)
+    assert [(o.issue_id, o.status) for o in state["cleaning"].operations] == [("I1", "applied")]
+    assert isinstance(state["cleaned_profile"], Profile) and state["cleaned_profile"].rows == 5
+    # profile.json still describes the input; profile_clean.json describes the cleaned data.
+    assert Profile.model_validate_json((tmp_path / "profile.json").read_text("utf-8")).rows == 6
+    clean_json = (tmp_path / "profile_clean.json").read_text("utf-8")
+    assert Profile.model_validate_json(clean_json).rows == 5
+
+
+def test_plan_json_is_written_before_cleaning_and_is_what_cleaning_reads(tmp_path: Path) -> None:
+    run_pipeline(TINY, tmp_path, config=config(), decide=approve_all, send=Counting())
+
+    saved = SavedPlan.model_validate_json((tmp_path / "plan.json").read_text(encoding="utf-8"))
+    log = CleaningLog.model_validate_json((tmp_path / "cleaning_log.json").read_text("utf-8"))
+
+    approved = [p.operation.issue_id for p in saved.operations if p.decision.approved]
+    assert [o.issue_id for o in log.operations] == approved

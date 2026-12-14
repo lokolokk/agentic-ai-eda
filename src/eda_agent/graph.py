@@ -27,6 +27,7 @@ from eda_agent.llm import Sender, qwen_sender
 from eda_agent.schemas import (
     ChartSpec,
     Claim,
+    CleaningLog,
     CleaningPlan,
     Decision,
     Flag,
@@ -34,7 +35,9 @@ from eda_agent.schemas import (
     InspectorResult,
     Pending,
     Profile,
+    SavedPlan,
 )
+from eda_agent.stages.clean import clean
 from eda_agent.stages.impact import measure
 from eda_agent.stages.ingest import ingest
 from eda_agent.stages.profile import profile
@@ -55,6 +58,8 @@ class PipelineState(TypedDict):
     plan: CleaningPlan
     impacts: list[Impact]
     decisions: list[Decision]
+    cleaning: CleaningLog
+    cleaned_profile: Profile
     charts: list[ChartSpec]
     claims: list[Claim]
     report_path: Path
@@ -86,10 +91,20 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
         by_id = {d.issue_id: d for d in [*auto, *answers]}
         return {"decisions": [by_id[op.issue_id] for op in state["plan"].operations]}
 
-    def report_step(state: PipelineState) -> dict:
-        write_plan(
-            state["run_dir"], state["question"], state["plan"], state["impacts"], state["decisions"]
+    def cleaner(state: PipelineState) -> dict:
+        """Save plan.json, then clean from what was saved: that file is the contract."""
+        run_dir = state["run_dir"]
+        path = write_plan(
+            run_dir, state["question"], state["plan"], state["impacts"], state["decisions"]
         )
+        saved = SavedPlan.model_validate_json(path.read_text(encoding="utf-8"))
+        log = clean(state["parquet_path"], saved, run_dir)
+        return {
+            "cleaning": log,
+            "cleaned_profile": profile(run_dir / "cleaned.parquet", run_dir, "profile_clean.json"),
+        }
+
+    def report_step(state: PipelineState) -> dict:
         return {
             "report_path": report(
                 state["profile"],
@@ -101,6 +116,8 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
                 decisions=state["decisions"],
                 charts=state["charts"],
                 claims=state["claims"],
+                cleaning=state["cleaning"],
+                cleaned_profile=state["cleaned_profile"],
             )
         }
 
@@ -127,6 +144,7 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
         },
         "measure": lambda s: {"impacts": measure(s["parquet_path"], s["plan"])},
         "approve": approve,
+        "cleaner": cleaner,
         "chart": lambda s: {"charts": chart(s["profile"])},
         "insight": lambda s: {"claims": insight(s["profile"])},
         "report": report_step,

@@ -36,9 +36,12 @@ EDA_AGENT_REPLIES=tests/replies/sample uv run eda-agent samples/online_retail_5k
 It passes only if all of these hold:
 
 - Exit code 0, and it prints `Report: runs/<date_time>/report.html`.
-- That run folder holds `data.parquet`, `llm_log.jsonl`, `plan.json`, `profile.json` and `report.html`.
-- `profile.json` says `rows` 5000 and `duplicate_rows` 79.
-- `report.html` has one table row for each of the 8 columns. The Charts and Insights sections say "Not built yet" (milestone 5).
+- It prints `Cleaned: runs/<date_time>/cleaned.csv (4,909 rows, 3 applied, 0 undone)` just before the `Report:` line.
+- That run folder holds `data.parquet`, `llm_log.jsonl`, `plan.json`, `profile.json`, `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json`, `profile_clean.json` and `report.html`.
+- `profile.json` says `rows` 5000 and `duplicate_rows` 79 (the input is never changed).
+- `profile_clean.json` says `rows` 4909 and `duplicate_rows` 0. By hand in DuckDB: 4,921 distinct rows, minus 12 with `UnitPrice` 0. `--yes` on the saved replies approves drop duplicates and that drop (the negative-quantity drop stays dismissed) and trims `Description` on its own.
+- `cleaning_log.json` lists 3 operations, all `applied`, none `undone`.
+- `report.html` has one table row for each of the 8 columns in the first table. Its Cleaning section shows `5,000 rows → 4,909 rows`. The Charts and Insights sections say "Not built yet" (milestone 5).
 
 A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
 

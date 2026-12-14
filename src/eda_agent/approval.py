@@ -34,9 +34,25 @@ def describe(operation: Operation) -> str:
 
 
 def describe_impact(impact: Impact) -> str:
-    """How much an operation touches: '79 rows (1.58%)', plus a detail like 'limits 1 to 9'."""
+    """How much an operation touches: '79 rows (1.58%)', plus a detail like 'limits 1 to 9'.
+
+    A type change that cannot convert some values adds '1 value becomes missing (0.02%)'.
+    """
     size = f"{impact.count} {impact.unit} ({impact.pct:.2f}%)"
-    return f"{size}, {impact.detail}" if impact.detail else size
+    if impact.detail:
+        size = f"{size}, {impact.detail}"
+    if impact.lost:
+        # The share is of the cells being converted, so "40%" says how much of the column is lost.
+        share = 100 * impact.lost / impact.count
+        size = f"{size}, {describe_lost(impact.lost, past=False)} ({share:.2f}%)"
+    return size
+
+
+def describe_lost(lost: int, *, past: bool) -> str:
+    """'1 value becomes missing' before the answer, '2 values became missing' after it."""
+    if past:
+        return f"{lost} {'value became' if lost == 1 else 'values became'} missing"
+    return f"{lost} {'value becomes' if lost == 1 else 'values become'} missing"
 
 
 def sort_operations(

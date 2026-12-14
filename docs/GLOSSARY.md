@@ -68,6 +68,22 @@ _Avoid_: Safe fix, auto fix
 An operation that drops or changes values, so it waits for the user's approval.
 _Avoid_: Risky fix
 
+**Scope**:
+The part of the table an operation may change: its column's cells, or whole rows for an operation that drops rows.
+_Avoid_: Fence, target
+
+**Cell check**:
+Code comparing every cell before and after one operation, to find changes outside its scope.
+_Avoid_: Check (that word means code checking an LLM reply), validation, diff
+
+**Undone operation**:
+An approved operation that failed its cell check, so its change was taken back.
+_Avoid_: Rolled back, reverted, failed operation
+
+**Cleaned data**:
+The table after every approved operation has run. The input data is never changed.
+_Avoid_: Output data, fixed data
+
 ### Tests
 
 **Saved reply**:

@@ -42,7 +42,7 @@ uv run pytest -m live        # real Qwen calls, paid: only when the user asks
 - Only `src/eda_agent/llm.py` calls Qwen. The model name comes from env vars, never hardcoded.
 - `stages/` are plain functions (data in, data out) with no LLM calls and no LangGraph imports. LLM steps live in `agents/`. `graph.py` only wires them.
 - Prompts are versioned text files in `src/eda_agent/prompts/`.
-- Secrets come from `.env` (see `.env.example`). Never print, log or record the API key (cassettes filter auth headers).
+- Secrets come from `.env` (see `.env.example`). Never print, log or record the API key (saved replies never hold the key).
 
 ## Git
 

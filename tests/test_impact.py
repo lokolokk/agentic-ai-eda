@@ -7,7 +7,7 @@ import duckdb
 import pytest
 
 from eda_agent.schemas import CleaningPlan, MergePair, Operation
-from eda_agent.stages.impact import measure
+from eda_agent.stages.impact import measure, whole_limits
 from eda_agent.stages.ingest import ingest
 
 TINY = Path(__file__).parent / "fixtures" / "tiny.csv"
@@ -112,7 +112,7 @@ def test_cap_outliers_counts_cells_outside_the_limits_code_computes(tiny: Path) 
     percent = impact_of(tiny, op("cap_outliers", "Quantity", method="percentile_1_99"))
 
     assert (iqr.count, iqr.detail) == (2, "limits 1 to 9")
-    assert (percent.count, percent.detail) == (2, "limits -1.7 to 11.7")
+    assert (percent.count, percent.detail) == (2, "limits -1 to 11")
 
 
 def test_merge_categories_counts_the_cells_that_would_change(tiny: Path) -> None:
@@ -217,3 +217,109 @@ def test_capping_an_all_missing_column_touches_nothing(tmp_path: Path) -> None:
     found = impact_of(path, op("cap_outliers", "v", method="iqr"))
 
     assert (found.count, found.detail) == (0, "no values")
+
+
+def test_a_type_change_counts_the_values_that_would_become_missing(tmp_path: Path) -> None:
+    # "abc" does not convert, so it would become missing. Missing cells are not counted.
+    path = values_file(tmp_path, ["12", "abc", "7", None])
+
+    to_integer = impact_of(path, op("parse_type", "v", target_type="integer"))
+    to_text = impact_of(path, op("parse_type", "v", target_type="text"))
+
+    assert (to_integer.count, to_integer.lost, to_integer.lossless) == (3, 1, False)
+    assert (to_text.count, to_text.lost) == (3, 0)
+
+
+def test_a_lossless_type_change_loses_nothing(tmp_path: Path) -> None:
+    found = impact_of(
+        values_file(tmp_path, ["7", "12"]), op("parse_type", "v", target_type="integer")
+    )
+
+    assert (found.lost, found.lossless) == (0, True)
+
+
+def test_the_fill_value_is_kept_as_the_exact_value_the_prompt_promises(tiny: Path) -> None:
+    # Worked by hand on tests/fixtures/tiny.csv (see the fill test above): the detail text shows
+    # a rounded value, the field holds what milestone 4 writes.
+    whole = impact_of(tiny, op("fill_missing", "CustomerID", method="median"))
+    price = impact_of(tiny, op("fill_missing", "UnitPrice", method="median"))
+    common = impact_of(tiny, op("fill_missing", "Description", method="most_common"))
+    fixed = impact_of(tiny, op("fill_missing", "CustomerID", method="fixed", value="0"))
+    cap = impact_of(tiny, op("cap_outliers", "Quantity", method="iqr"))
+
+    assert (whole.fill_value, type(whole.fill_value)) == (15449, int)  # 15448.5 rounded
+    assert price.fill_value == 2.5
+    assert common.fill_value == "MUG"
+    assert fixed.fill_value == "0"
+    assert cap.fill_value is None
+
+
+def test_the_fill_value_is_none_when_there_is_nothing_to_fill_with(tmp_path: Path) -> None:
+    path = tmp_path / "gaps.parquet"
+    duckdb.sql(f"COPY (SELECT NULL::DOUBLE AS v FROM range(3)) TO '{path.as_posix()}'")
+
+    found = impact_of(path, op("fill_missing", "v", method="median"))
+
+    assert (found.count, found.fill_value) == (3, None)
+
+
+def test_the_cap_limits_are_kept_as_the_exact_numbers_the_prompt_promises(tiny: Path) -> None:
+    # tiny Quantity 6, 6, -2, 4, 12, 4: quartiles 4 and 6 give limits 1 to 9 (by hand).
+    iqr = impact_of(tiny, op("cap_outliers", "Quantity", method="iqr"))
+    percent = impact_of(tiny, op("cap_outliers", "Quantity", method="percentile_1_99"))
+    other = impact_of(tiny, op("trim_whitespace", "Description"))
+
+    assert (iqr.cap_low, iqr.cap_high) == (1, 9)
+    # 1% and 99% give -1.7 and 11.7; Quantity is whole numbers, so they round inward (T4).
+    assert (percent.cap_low, percent.cap_high) == (-1, 11)
+    assert (other.cap_low, other.cap_high) == (None, None)
+
+
+def test_the_sample_cap_limits(tmp_path: Path) -> None:
+    # Hand count in plain DuckDB: Quantity quartiles 1 and 10, so limits 1 - 13.5 and 10 + 13.5.
+    sample = ingest(SAMPLE, tmp_path)
+
+    found = impact_of(sample, op("cap_outliers", "Quantity", method="iqr"))
+
+    assert (found.cap_low, found.cap_high) == (-12, 23)  # -12.5 and 23.5, rounded inward
+    assert found.count == 572
+
+
+def test_cap_limits_on_a_decimal_column_keep_their_decimals(tmp_path: Path) -> None:
+    # 0.5, 1.5, 2.5, 3.5, 99.5: quartiles 1.5 and 3.5, spread 1.5 * 2 = 3, so limits -1.5 and
+    # 6.5 (by hand). Only whole-number columns are rounded.
+    path = tmp_path / "d.parquet"
+    duckdb.sql(
+        "COPY (SELECT CAST(v AS DOUBLE) AS v "
+        "FROM (VALUES (0.5), (1.5), (2.5), (3.5), (99.5)) t(v)) "
+        f"TO '{path.as_posix()}'"
+    )
+
+    found = impact_of(path, op("cap_outliers", "v", method="iqr"))
+
+    assert (found.cap_low, found.cap_high, found.count) == (-1.5, 6.5, 1)
+
+
+def test_all_missing_column_has_no_cap_limits(tmp_path: Path) -> None:
+    path = tmp_path / "gaps.parquet"
+    duckdb.sql(f"COPY (SELECT NULL::DOUBLE AS v FROM range(3)) TO '{path.as_posix()}'")
+
+    found = impact_of(path, op("cap_outliers", "v", method="iqr"))
+
+    assert (found.cap_low, found.cap_high) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("low", "high", "expected"),
+    [
+        (-12.5, 23.5, (-12, 23)),  # inward: a whole-number column never gets a decimal limit
+        (1.0, 9.0, (1, 9)),
+        (-1.7, 11.7, (-1, 11)),
+        # Inward would cross (2 > 1): widen to the nearest whole numbers instead.
+        (1.2, 1.8, (1, 2)),
+    ],
+)
+def test_whole_number_limits_round_inward(
+    low: float, high: float, expected: tuple[int, int]
+) -> None:
+    assert whole_limits(low, high) == expected
