@@ -13,7 +13,14 @@ from pathlib import Path
 import duckdb
 
 from eda_agent.approval import describe
-from eda_agent.schemas import CleanedOperation, CleaningLog, Impact, Operation, SavedPlan
+from eda_agent.schemas import (
+    CellCheck,
+    CleanedOperation,
+    CleaningLog,
+    Impact,
+    Operation,
+    SavedPlan,
+)
 from eda_agent.stages.impact import BLANK, EDGES, PADDED, TARGET_TYPES, condition, quote
 from eda_agent.stages.verify import ROW_OPERATIONS, cell_check
 
@@ -168,13 +175,20 @@ def clean(
             sql, params = apply[op.op](op, step.impact, Source(current, types))
             new = f"step{number}"
             converted = _count(con, current, op.column) if op.op == "parse_type" else 0
-            con.execute(f"CREATE TABLE {new} AS {sql}", params)
-            check = cell_check(con, current, new, op, ROW_ID)
+            try:
+                con.execute(f"CREATE TABLE {new} AS {sql}", params)
+                check = cell_check(con, current, new, op, ROW_ID)
+            except duckdb.Error as error:
+                # A crash undoes this one operation; the others still run.
+                con.execute(f"DROP TABLE IF EXISTS {new}")
+                check = CellCheck(in_scope=False, problem=f"error: {str(error).splitlines()[0]}")
             if check.in_scope:
                 con.execute(f"DROP TABLE {current}")
                 current = new
             else:
-                con.execute(f"DROP TABLE {new}")  # undone: the next operation starts from before
+                con.execute(
+                    f"DROP TABLE IF EXISTS {new}"
+                )  # undone: the next one starts from before
             if op.op in ROW_OPERATIONS:
                 actual = check.rows_removed
             elif op.op == "parse_type":

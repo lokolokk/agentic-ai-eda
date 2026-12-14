@@ -672,3 +672,37 @@ def test_the_cleaning_log_is_written_and_reads_back(tmp_path: Path) -> None:
 
     assert CleaningLog.model_validate_json((out / "cleaning_log.json").read_text("utf-8")) == log
     assert (log.operations[0].planned, log.operations[0].actual) == (1, 1)
+
+
+def test_an_operation_that_crashes_is_undone_and_the_others_still_run(tmp_path: Path) -> None:
+    # One broken operation must not stop the run: it is marked undone with the error as the
+    # reason, and the next operation starts from the table before it.
+    broken = faulty("trim_whitespace", 'SELECT "no_such_column" FROM {src}')
+
+    found, log = run_checked(
+        tmp_path,
+        {"d": "VARCHAR"},
+        [(" a",), (" a",)],
+        planned(op("trim_whitespace", "d", issue_id="I1")),
+        planned(op("drop_duplicates", issue_id="I2")),
+        apply=broken,
+    )
+
+    assert found == [(" a",)]
+    first, second = log.operations
+    assert (first.status, first.actual, first.more_than_planned) == ("undone", 0, False)
+    assert first.check.in_scope is False
+    assert first.check.problem.startswith("error: ")
+    assert "no_such_column" in first.check.problem
+    assert second.status == "applied"
+
+
+def test_a_value_that_cannot_be_cast_at_run_time_is_undone_too(tmp_path: Path) -> None:
+    broken = faulty("trim_whitespace", "SELECT CAST('x' AS BIGINT) AS \"d\" FROM {src}")
+
+    found, log = run_checked(
+        tmp_path, {"d": "VARCHAR"}, [("a",)], planned(op("trim_whitespace", "d")), apply=broken
+    )
+
+    assert found == [("a",)]
+    assert log.operations[0].status == "undone"
