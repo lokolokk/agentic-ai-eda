@@ -202,6 +202,7 @@ def clean(
                 CleanedOperation(
                     issue_id=op.issue_id,
                     description=describe(op),
+                    column=op.column,
                     unit=step.impact.unit,
                     planned=step.impact.count,
                     actual=actual,

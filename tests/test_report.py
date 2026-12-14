@@ -286,6 +286,7 @@ LOG = CleaningLog(
             "convert Quantity to integer",
             4900,
             4900,
+            column="Quantity",
             lost=2,
         ),
         cleaned_op(
@@ -369,6 +370,21 @@ def test_what_is_left_after_cleaning_is_listed(tmp_path: Path) -> None:
     assert "<h3>Left after cleaning</h3>" in html
     assert "3 duplicate rows" in html
     assert "2 values became missing in the convert of Quantity" in html
+
+
+def test_a_column_name_with_to_in_it_is_named_whole(tmp_path: Path) -> None:
+    log = CleaningLog(
+        rows_before=5000,
+        rows_after=5000,
+        operations=[
+            cleaned_op("I1", "convert Ship to to integer", 10, 10, column="Ship to", lost=1),
+        ],
+    )
+
+    html = render_cleaning(tmp_path, log=log)
+
+    assert "1 value became missing in the convert of Ship to" in html
+    assert "convert of Ship<" not in html
 
 
 def test_nothing_is_left_when_cleaning_is_complete(tmp_path: Path) -> None:

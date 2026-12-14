@@ -688,6 +688,7 @@ def test_the_log_says_how_many_values_a_convert_turned_into_missing(tmp_path: Pa
         apply=APPLY,
     )
 
+    assert lossy.operations[0].column == "d"
     assert lossy.operations[0].lost == 2  # "abc" and "x" became missing; None was not counted
     assert safe.operations[0].lost == 0
     assert other.operations[0].lost == 0

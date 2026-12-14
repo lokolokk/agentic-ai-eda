@@ -128,8 +128,7 @@ def _left(log: CleaningLog, after: Profile) -> list[str]:
     for o in log.operations:
         if o.status == "applied" and o.lost:
             many = "values became" if o.lost != 1 else "value became"
-            column = o.description.split(" to ")[0].removeprefix("convert ")
-            left.append(f"{o.lost} {many} missing in the convert of {column}")
+            left.append(f"{o.lost} {many} missing in the convert of {o.column}")
     return left
 
 

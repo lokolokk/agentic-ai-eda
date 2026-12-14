@@ -279,6 +279,7 @@ class CleanedOperation(BaseModel):
 
     issue_id: str
     description: str
+    column: str = ""  # the column it works on ("" for the whole table)
     unit: Literal["rows", "cells"]
     planned: int  # what the prompt said, counted on the input data
     actual: int  # what it changed when it ran (rows removed, or cells changed)
