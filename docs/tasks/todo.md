@@ -6,11 +6,11 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T1: Totals engine (M)
 
-- [ ] `ChartSpec` (rule 2) and `TotalsTable` in `schemas.py`; `check_spec(spec, profile) -> str` returns "" or one line saying what is wrong
-- [ ] `totals(parquet_path, spec) -> TotalsTable` in DuckDB: group by a column or a time step, measure or measure × times, sum/count/mean, top ≤ 10, one filter (bound values, as `measure`)
-- [ ] Others, Total and (missing) per rule 4; line keeps every time step in order; histogram has 20 bins
-- [ ] Hand-count tests on small tables (the 3-row France/UK table: France 110, UK 50, France 69%); sample check against plain DuckDB (money by Country)
-- [ ] `test_schemas::test_agent_outputs_start_empty` changed as approved
+- [x] `ChartSpec` (rule 2) and `TotalsTable` in `schemas.py`; `check_spec(spec, profile) -> str` returns "" or one line saying what is wrong
+- [x] `totals(parquet_path, spec) -> TotalsTable` in DuckDB: group by a column or a time step, measure or measure × times, sum/count/mean, top ≤ 10, one filter (bound values, as `measure`)
+- [x] Others, Total and (missing) per rule 4; line keeps every time step in order; histogram has 20 bins
+- [x] Hand-count tests on small tables (the 3-row France/UK table: France 110, UK 50, France 69%); sample check against plain DuckDB (money by Country)
+- [x] `test_schemas::test_agent_outputs_start_empty` changed as approved
 - Files: `src/eda_agent/schemas.py`, `src/eda_agent/stages/tables.py`, `tests/test_tables.py`, `tests/test_schemas.py`
 
 ### T2: Draw a chart (S)

@@ -94,6 +94,10 @@ _Avoid_: Chart code, plot
 A small table code computes from the cleaned data for a chart spec or for the insight agent (money spent by Country, top 10). Besides the profile, it is the only data the insight agent sees.
 _Avoid_: Query result, aggregation, chart data
 
+**Others, Total, (missing)**:
+Rows code adds to a bar or table with sum or count. "Others" is the groups left out by `top`, "Total" is every row that passed the filter, "(missing)" is rows with no value in the `by` column. A mean table has none of Others and Total. Each row has a `kind`, so a real group named "Total" is still a group.
+_Avoid_: Rest, Grand total, Unknown
+
 **Measure**:
 The number a total adds up: one number column, or one number column times another (money spent = Quantity × UnitPrice). Every answer names its measure.
 _Avoid_: Metric, KPI, value
