@@ -6,7 +6,7 @@ import pytest
 from fakes import FakeSend, config
 
 from eda_agent.agents.chart import order_charts
-from eda_agent.agents.summary import cleaning_notes
+from eda_agent.agents.summary import cleaning_notes, unfixed
 from eda_agent.llm import LLMError, load_prompt
 from eda_agent.schemas import (
     CellCheck,
@@ -16,6 +16,7 @@ from eda_agent.schemas import (
     ColumnMeaning,
     ColumnProfile,
     Decision,
+    DismissedIssue,
     InspectorResult,
     Operation,
     Profile,
@@ -210,3 +211,71 @@ def test_a_retry_message_never_echoes_a_raw_column_name(tmp_path) -> None:
     order_charts(profile, None, [], config=config(), log_path=tmp_path / "log.jsonl", send=send)
     retry = send.calls[1][-1]["content"]
     assert "a‹b" in retry and "a<b" not in retry
+
+
+# --- a fix that stays dismissed is not a warning on claims ---
+
+
+def dismissed_setup() -> tuple[CleaningPlan, InspectorResult, list[Decision], CleaningLog]:
+    plan = CleaningPlan(
+        operations=[
+            op("F4", "blank_to_missing", "Quantity"),
+            op("I3", "blank_to_missing", "Country"),
+        ]
+    )
+    inspected = InspectorResult(
+        issues=[],
+        dismissed=[DismissedIssue(flag_id="F4", reason="returns")],
+        column_meanings=[],
+    )
+    decisions = [Decision(issue_id="F4", approved=False), Decision(issue_id="I3", approved=False)]
+    return plan, inspected, decisions, CleaningLog(rows_before=5, rows_after=5, operations=[])
+
+
+def test_a_fix_left_dismissed_is_no_warning_but_a_refused_fix_is() -> None:
+    plan, inspected, decisions, cleaning = dismissed_setup()
+
+    got = unfixed(plan, decisions, cleaning, inspected=inspected)
+
+    # F4 was dismissed by the Inspector and stays so; I3 was proposed and not approved.
+    assert [(u.issue_id, u.status) for u in got] == [("I3", "not approved")]
+
+
+def test_without_the_inspectors_list_every_fix_that_did_not_run_is_listed() -> None:
+    plan, _, decisions, cleaning = dismissed_setup()
+
+    assert [u.issue_id for u in unfixed(plan, decisions, cleaning)] == ["F4", "I3"]
+
+
+def test_a_restored_fix_that_was_undone_still_warns() -> None:
+    plan, inspected, _, _ = dismissed_setup()
+    decisions = [Decision(issue_id="F4", approved=True), Decision(issue_id="I3", approved=True)]
+    cleaning = CleaningLog(
+        rows_before=5,
+        rows_after=5,
+        operations=[
+            CleanedOperation(
+                issue_id="F4",
+                description="drop rows where Quantity < 0",
+                column="Quantity",
+                unit="rows",
+                planned=2,
+                actual=2,
+                status="undone",
+                check=CellCheck(problem="touched Country"),
+            )
+        ],
+    )
+
+    got = unfixed(plan, decisions, cleaning, inspected=inspected)
+
+    assert [(u.issue_id, u.status) for u in got] == [("F4", "undone")]
+
+
+def test_qwen_is_still_told_about_a_dismissed_fix() -> None:
+    # Qwen should know returns are still in the data, even though no warning is shown.
+    plan, inspected, decisions, cleaning = dismissed_setup()
+
+    notes = "\n".join(cleaning_notes(PROFILE, inspected, plan, decisions, cleaning))
+
+    assert "not approved F4" in notes

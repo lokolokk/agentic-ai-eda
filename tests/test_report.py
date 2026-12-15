@@ -723,3 +723,15 @@ def test_no_banner_when_the_whole_table_fixes_ran(tmp_path: Path) -> None:
 
     # F4 (Quantity) was not approved, but it names a column: claims on it get their own note.
     assert banners(html) == []
+
+
+def test_a_whole_table_fix_left_dismissed_gets_no_banner(tmp_path: Path) -> None:
+    # F4 was dismissed by the Inspector (INSPECTED) and stays so: not a warning.
+    plan = CleaningPlan(operations=[operation("F4", "drop_duplicates")])
+    stays = [Decision(issue_id="F4", approved=False, source="--yes")]
+
+    html = render_insights(
+        tmp_path, insights(SHARE), inspected=INSPECTED, plan=plan, impacts=[], decisions=stays
+    )
+
+    assert banners(html) == []

@@ -76,7 +76,7 @@ def report(
         cleaning=cleaning,
         compared=_compared(profile, cleaned_profile) if cleaned_profile else [],
         left=_left(cleaning, cleaned_profile) if cleaning and cleaned_profile else [],
-        **_insights_view(question, plan, decisions, cleaning, insights),
+        **_insights_view(question, inspected, plan, decisions, cleaning, insights),
     )
     path.write_text(html, encoding="utf-8")
     return path
@@ -84,6 +84,7 @@ def report(
 
 def _insights_view(
     question: str | None,
+    inspected: InspectorResult | None,
     plan: CleaningPlan | None,
     decisions: Sequence[Decision],
     cleaning: CleaningLog | None,
@@ -96,7 +97,7 @@ def _insights_view(
     answer = next((c for c in claims if c.claim.answer), None)
     return {
         "insights": True,
-        "banners": _banners(plan, decisions, cleaning),
+        "banners": _banners(inspected, plan, decisions, cleaning),
         "answer": _claim_view(answer, insights) if answer and answer.kept else None,
         "cannot_answer": insights.cannot_answer if question else "",
         "lost_answer": _claim_view(answer, insights) if answer and not answer.kept else None,
@@ -133,9 +134,16 @@ def _claim_view(item: CheckedClaim, insights: SavedInsights) -> dict:
 
 
 def _banners(
-    plan: CleaningPlan | None, decisions: Sequence[Decision], cleaning: CleaningLog | None
+    inspected: InspectorResult | None,
+    plan: CleaningPlan | None,
+    decisions: Sequence[Decision],
+    cleaning: CleaningLog | None,
 ) -> list[str]:
-    """One line for each whole-table fix (no column) that did not reach the cleaned table."""
+    """One line for each whole-table fix (no column) that was meant to run and did not.
+
+    A fix the Inspector dismissed and that stayed dismissed is not a warning.
+    """
+    dismissed = {d.flag_id for d in inspected.dismissed} if inspected else set()
     approved = {d.issue_id: d.approved for d in decisions}
     undone = (
         {o.issue_id for o in cleaning.operations if o.status == "undone"} if cleaning else set()
@@ -146,7 +154,7 @@ def _banners(
             continue  # a fix on a column gives that column's claims their own note
         if op.issue_id in undone:
             status = "undone"
-        elif not approved.get(op.issue_id, False):
+        elif not approved.get(op.issue_id, False) and op.issue_id not in dismissed:
             status = "not approved"
         else:
             continue

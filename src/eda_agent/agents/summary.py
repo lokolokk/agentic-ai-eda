@@ -141,8 +141,18 @@ class Unfixed(NamedTuple):
     why: str  # what the cell check found, for an undone fix
 
 
-def unfixed(plan: CleaningPlan, decisions: list[Decision], cleaning: CleaningLog) -> list[Unfixed]:
-    """Every planned fix that is not in the cleaned table. Code's words only, never Qwen's."""
+def unfixed(
+    plan: CleaningPlan,
+    decisions: list[Decision],
+    cleaning: CleaningLog,
+    inspected: InspectorResult | None = None,
+) -> list[Unfixed]:
+    """Every planned fix that is not in the cleaned table. Code's words only, never Qwen's.
+
+    With `inspected`, a fix the Inspector dismissed and that stayed dismissed is left out: it was
+    never meant to run, so it is no warning. Without it, every fix that did not run is listed.
+    """
+    dismissed = {d.flag_id for d in inspected.dismissed} if inspected else set()
     approved = {d.issue_id: d.approved for d in decisions}
     undone = {o.issue_id: o for o in cleaning.operations if o.status == "undone"}
     found = []
@@ -152,7 +162,7 @@ def unfixed(plan: CleaningPlan, decisions: list[Decision], cleaning: CleaningLog
             found.append(
                 Unfixed(op.issue_id, op.column, "undone", done.description, done.check.problem)
             )
-        elif not approved.get(op.issue_id, False):
+        elif not approved.get(op.issue_id, False) and op.issue_id not in dismissed:
             found.append(Unfixed(op.issue_id, op.column, "not approved", f"{op.op}", ""))
     return found
 

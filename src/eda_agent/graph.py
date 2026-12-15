@@ -141,7 +141,9 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
             config=config,
             log_path=log(state),
             send=send,
-            unfixed=unfixed(state["plan"], state["decisions"], state["cleaning"]),
+            unfixed=unfixed(
+                state["plan"], state["decisions"], state["cleaning"], inspected=state["inspected"]
+            ),
         )
         save_insights(state["run_dir"], state["question"], len(state["tables"]), result)
         return {"claims": result}
