@@ -31,11 +31,11 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T4: Claim check (M)
 
-- [ ] `Claim` in `schemas.py` (kind, table, group, value, text, answer yes/no); `check_claim(claim, table) -> CheckedClaim` (kept, or dropped with what code found)
-- [ ] `total`, `share` (of Total), `top` (rank 1 by value); mean tables allow `total` and `top` only; histogram tables `total` only; line tables rank by value, not by time
-- [ ] One hand-made case per pairing: share on a mean table ✗, share on a line table ✗, top on a line table ranks by value ✓, top on a histogram ✗
-- [ ] Text rule 6, with hand-made cases: "65%" vs 64.7 ✓, "66%" vs 64.7 ✗, "4,909" vs 4909 ✓, "110" vs 110.0 ✓, "in 2011" with filter 2011 ✓, "85123A" as group ✓, "#1" on a top claim ✓, a stray "3 times more" ✗
-- [ ] ⚠ notes per rule 9 from a `CleaningLog` and the plan decisions
+- [x] `Claim` in `schemas.py` (kind, table, group, value, text, answer yes/no); `check_claim(claim, table) -> CheckedClaim` (kept, or dropped with what code found)
+- [x] `total`, `share` (of Total), `top` (rank 1 by value); mean tables allow `total` and `top` only; histogram tables `total` only; line tables rank by value, not by time
+- [x] One hand-made case per pairing: share on a mean table ✗, share on a line table ✗, top on a line table ranks by value ✓, top on a histogram ✗
+- [x] Text rule 6, with hand-made cases: "65%" vs 64.7 ✓, "66%" vs 64.7 ✗, "4,909" vs 4909 ✓, "110" vs 110.0 ✓, "in 2011" with filter 2011 ✓, "85123A" as group ✓, "#1" on a top claim ✓, a stray "3 times more" ✗
+- [x] ⚠ notes per rule 9 from a `CleaningLog` and the plan decisions
 - Files: `src/eda_agent/schemas.py`, `src/eda_agent/stages/check.py`, `tests/test_check.py`
 
 ### T5: Insight agent (M)

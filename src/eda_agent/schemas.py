@@ -421,5 +421,30 @@ class ChartReply(Reply):
     charts: list[ChartSpec] = Field(description="3 to 6 charts, the most useful first")
 
 
-class Claim(BaseModel):
-    """A checked insight. Fields arrive in milestone 5 (ADR-0007)."""
+ClaimKind = Literal["total", "share", "top"]
+
+
+class Claim(Reply):
+    """One insight sentence that cites a number in a table code computed (ADR-0007, ADR-0015).
+
+    total: the group's value. share: the group's percent of the table's Total row.
+    top: the group ranks first by value. Code recomputes `value` from the table.
+    """
+
+    kind: ClaimKind
+    table: str = Field(description="the table the claim cites, e.g. 'T2'")
+    group: str = Field(description="the row label in that table, copied exactly")
+    value: str = Field(
+        description="the number for this claim exactly as you write it in text, e.g. 64.7 or 4909"
+    )
+    text: str = Field(description="one sentence; write every number in digits, as in the table")
+    answer: bool = Field(description="true if this sentence answers the user's question")
+
+
+class CheckedClaim(BaseModel):
+    """A claim after code recomputed it: kept, or dropped with what code found."""
+
+    claim: Claim
+    kept: bool
+    found: str  # what code found in the table: the numbers, or what did not match
+    notes: list[str] = Field(default_factory=list)  # ⚠ notes: a fix on a column it uses did not run
