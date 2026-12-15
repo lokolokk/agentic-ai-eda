@@ -21,10 +21,13 @@ class NoTerminalError(Exception):
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="eda-agent", description="Profile a CSV, find issues and plan the cleaning."
+        prog="eda-agent",
+        description="Profile a CSV, clean it with your approval, then chart and summarize it.",
     )
     parser.add_argument("csv", type=Path, help="path to a UTF-8 CSV file")
-    parser.add_argument("--question", help="what you want to learn; steers the ranking for now")
+    parser.add_argument(
+        "--question", help="what you want to learn; steers the fixes and gets a checked answer"
+    )
     parser.add_argument("--yes", action="store_true", help="approve every proposed operation")
     args = parser.parse_args(argv)
     # Piped output on Windows is cp1252, which cannot write ✓, → or non-Latin group names.
