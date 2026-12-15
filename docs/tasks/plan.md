@@ -75,4 +75,4 @@ If any other existing test breaks, I stop and ask.
 
 ## Open questions
 
-- None after your OK on the test list and the paid runs.
+- None. Plan approved 2026-12-15, with the four defaults in rule 4 and the `table` spec type, the test list above (including deleting `test_stub_agents.py` and the `FakeSend` input change in `test_graph`), and the paid runs in T6 and T9.
