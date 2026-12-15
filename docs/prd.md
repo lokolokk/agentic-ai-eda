@@ -123,4 +123,35 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - The cleaned data is profiled once at the end; the report gets a Cleaning section and a before/after table. The CLI prints a `Cleaned:` line.
 - **Out of scope:** the standalone replay script and re-applying a saved plan without the AI (M8); the AI re-planning from notes (M6); answering the question (M5).
 
+### Milestone 5 intent (confirmed 2026-12-15)
+
+- **Outcome:** after cleaning, the report opens with the question and a ✓ checked answer, or with **Key findings** (3 to 5 checked insights) when there is no question. Then 3 to 6 charts, then the dropped claims (numbers code could not confirm) at the bottom.
+- **User:** the developer while building, plus `/verify` and CI. Later, reviewers reading the report.
+- **Why now:** M4 made cleaned data; the question has only steered ranking so far. M5 answers it.
+- **Success:**
+  1. The sample run on saved replies shows that shape.
+  2. Three real paid Qwen runs on the sample, run with the user's OK, show the same shape with every shown number ✓: "which countries buy the most?", "which products sell the most?", and no question.
+  3. `/verify` passes; the PR has green CI and is merged by the user.
+- **Constraint:** charts and insights use the cleaned data. The LLM sees summaries and totals computed by code, never rows (ADR-0009). Charts are specs that code checks and draws from a fixed menu of chart functions; the LLM never writes code (ADR-0006). Every number in a claim is recomputed by code (ADR-0007). The insight agent may loop with code (ask for totals, read them, write claims), capped at a few rounds. Default `pytest` stays free: a small set of saved replies, one of them recorded from a real run.
+- **Interview decisions (2026-12-15):**
+  - Answer first, charts after: explanatory reports lead with the answer (Minto's pyramid, BLUF, Knaflic's exploratory vs explanatory); profilers such as ydata-profiling lead with stats and answer nothing.
+  - Dropped claims are shown, with what code found, so the check is visible.
+  - Each agent is a separate Qwen call; they share only what code puts in their `<data>` block.
+- **Grill decisions (2026-12-15):**
+  - Code computes every number; the LLM picks what to look at and writes the words (ADR-0007, updated).
+  - Charts and claims share the totals tables code computes: `cleaner → chart → tables → insight → report`. The chart agent orders 3 to 6 chart specs (1 call). The insight agent reads the specs and their tables, may ask for up to 3 more tables (call 1), then writes claims (call 2). The call cap is a setting, default 2 (ADR-0015).
+  - Chart menu: bar (totals per group), line (totals over time: day, week, month, year), histogram (20 bins, set by code). Scatter later.
+  - The form for a chart or table: type, `by` (a column or a time step), measure (a number column, or one number column times another, such as Quantity × UnitPrice), total (sum, count, mean), top (at most 10), at most one filter (`==`, `!=`, `<`, `<=`, `>`, `>=`), log scale yes/no. Every answer names its measure.
+  - Code always adds an "Others" row and a "Total" row, so a share is of all rows. Rows with no value in the `by` column show as "(missing)" and count in the total.
+  - Claim kinds: total ("France: 110"), share ("65% of sales"), top ("France is #1"). Every number in the sentence must match code at the sentence's own rounding. Comparisons come later.
+  - A claim from a chart table points to its chart; a claim from an extra table shows that small table under it.
+  - The agents get the cleaned profile, the question, the Inspector's column meanings and a cleaning summary (applied, undone, not approved). Not the input profile, flags, plan, notes or rows.
+  - No currency signs: the CSV does not say which currency, so code could not check one.
+  - A claim on a column whose fix was undone or not approved is kept, with a ⚠ note.
+  - The question cannot be answered from the table: one line with the reason, then Key findings. The answer claim is dropped: "No checked answer" plus the dropped claim, then Key findings. Fewer than 3 findings pass: show those that passed.
+  - Report order: question and answer (or Key findings), charts, data and cleaning (the M2 to M4 sections), dropped claims.
+  - Charts are Plotly, with plotly.js loaded from the web, so the report stays small (it needs internet to show charts); Streamlit (M6) shows the same figures.
+  - The CLI adds `Answer: ...` (only with `--question`) and counts on the `Report:` line: `(3 findings, 4 charts, 1 dropped)`.
+- **Out of scope:** follow-up chat about charts and insights (M6, a chat box in the app that reuses M5's specs and checks); report and app styling (M6); the Streamlit app (M6); the eval (M7); the replay script (M8); non-CSV input.
+
 Background research: [research report](research/reports/Agentic%20EDA%20prior%20art%20and%20stack.md). Decisions: [docs/adr/](adr/).

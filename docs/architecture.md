@@ -26,7 +26,8 @@ flowchart TD
     M --> E{{Approve: human}}
     E --> F[Clean + cell check]
     F --> H[Chart agent]
-    H --> I[Insight agent]
+    H --> T[Totals]
+    T --> I[Insight agent]
     I --> J[Report]
 ```
 
@@ -41,12 +42,13 @@ flowchart TD
 | Approve | graph node | `graph.py` | plan → user decision per operation (`interrupt()`) |
 | Clean | stage | `stages/clean.py` | Parquet + `SavedPlan` → cleaned Parquet and CSV, in a fixed order; runs the cell check after each operation and undoes one that went out of scope |
 | Verify | stage | `stages/verify.py` | two tables → per-column changed cells, rows removed or added, in scope or not (called by Clean after each operation) |
-| Charts | agent | `agents/chart.py` | profile → `ChartSpec` list, rendered by trusted Plotly code |
-| Insights | agent | `agents/insight.py` | profile → `Claim` list; each value recomputed, unsupported claims dropped |
+| Charts | agent | `agents/chart.py` | cleaned profile + question + cleaning summary → 3 to 6 `ChartSpec`s, checked against the real columns |
+| Totals | stage | `stages/tables.py` | `ChartSpec` + cleaned Parquet → a small totals table per spec (DuckDB); `stages/draw.py` renders it with trusted Plotly code |
+| Insights | agent | `agents/insight.py` | specs + totals tables → asks for up to 3 more tables, then writes `Claim`s; `stages/check.py` recomputes each number and drops unsupported claims ([ADR-0015](adr/0015-charts-and-claims-share-totals-tables.md)) |
 | Report | stage | `stages/report.py` | everything → HTML report, cleaned data, cleaning log, reproduction script |
 
 - **Agents** (4) call the LLM. Each has its own name, prompt file and role. Their tests replay saved LLM replies.
-- **Stages** (7) are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
+- **Stages** (10) are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
 - There is no "coder" agent. Code that runs on the data is always ours; the "LLM writes free code" style exists only as an eval baseline.
 
 ## Modules
@@ -60,7 +62,7 @@ src/eda_agent/
 ├── schemas.py      # Pydantic: Profile, Issue, Operation, CleaningPlan, Decision, ChartSpec, Claim
 ├── prompts/        # prompt text files, versioned
 ├── agents/         # inspector, planner, chart, insight (LLM)
-├── stages/         # ingest, profile, rules, impact, clean, verify, report (plain code)
+├── stages/         # ingest, profile, rules, impact, clean, verify, tables, draw, check, report (plain code)
 ├── templates/      # report HTML template
 ├── cli.py          # the eda-agent command (__main__.py runs it too)
 └── graph.py        # LangGraph wiring only

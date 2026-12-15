@@ -1,91 +1,78 @@
-# Plan: milestone 4, cleaning
+# Plan: milestone 5, charts and insights
 
-Source: [M4 intent in prd.md](../prd.md#milestone-4-intent-confirmed-2026-12-14), [ADR-0005](../adr/0005-verify-each-operation-by-re-profiling.md), [ADR-0014](../adr/0014-apply-operations-in-a-fixed-order.md). Tasks: [todo.md](todo.md). Milestone 3 is merged (PR #3); its plan is in git history.
+Source: [M5 intent in prd.md](../prd.md#milestone-5-intent-confirmed-2026-12-15), [ADR-0006](../adr/0006-chartspec-instead-of-generated-code.md), [ADR-0007](../adr/0007-insights-as-checked-claims.md), [ADR-0015](../adr/0015-charts-and-claims-share-totals-tables.md). Tasks: [todo.md](todo.md). Milestone 4 is merged (PR #4); its plan is in git history.
 
 ## Overview
 
 ```
-uv run eda-agent samples/online_retail_5k.csv --yes
-→ ... approve (as in M3) → clean: apply each approved operation, cell check it, undo it if it went out of scope
-→ runs/<time>/cleaned.parquet, cleaned.csv, cleaning_log.json, profile_clean.json
-→ report: Cleaning section (planned vs actual, ✓ / undone) + before/after table per column
-→ prints "Cleaned: runs/<time>/cleaned.csv (N rows, N applied, 0 undone)"
+uv run eda-agent samples/online_retail_5k.csv --yes --question "which countries buy the most?"
+→ ... clean (as in M4) → chart agent orders 3 to 6 chart specs → code computes each totals table
+→ insight agent reads specs + tables, asks for up to 3 more, writes claims → code checks every number
+→ runs/<time>/insights.json
+→ report: question + ✓ answer (or Key findings) · charts · data and cleaning · dropped claims
+→ prints "Answer: ..." and "Report: runs/<time>/report.html (3 findings, 4 charts, 1 dropped)"
 ```
-
-The input data (`data.parquet`, the CSV) is never changed.
 
 ## Decisions
 
-Settled in the interview and grill (2026-12-14): see the M4 intent in `prd.md`. Build rules that follow from them:
+Settled in the interview and grill (2026-12-15): see the M5 intent in `prd.md`. Build rules that follow from them:
 
 | # | Rule | Why |
 |---|---|---|
-| 1 | Fixed order by kind: merge, trim, blank→missing, drop duplicates, drop rows, cap, fill, convert. Plan order only decides the prompt order. | ADR-0014 |
-| 2 | Fill values and cap limits are stored as numbers in `Impact` at measure time and applied exactly. Clean never recomputes them. | Grill: "the prompt number is a promise" |
-| 3 | `parse_type` uses `TRY_CAST`: values that don't convert become missing. `measure` counts them (`Impact.lost`) and the prompt says `N values become missing`. | Grill Q2 |
-| 4 | Clean adds a hidden row number (`__row_id`) before the first operation and drops it from every output. Drop duplicates ignores it (groups on the other columns, keeps the lowest). | Cell check needs to match rows |
-| 5 | Scope: a cell operation may change its column's cells only, with every row kept; a row operation may only remove whole rows. Anything else fails the cell check. Cells compare with `IS DISTINCT FROM` as text, so missing ↔ value and type changes count. | Glossary: Scope, Cell check |
-| 6 | A failed cell check undoes that operation (the table before it is kept) and cleaning goes on. Planned ≠ actual counts are shown, never a failure; an actual count above the planned one is marked `⚠ more than planned`. | Grill Q4 / round 2 Q1; plan approval |
-| 7 | Clean reuses `impact.py`'s helpers (`_condition`, `cap_limits`, the regexes `EDGES`, `BLANK`, `TARGET_TYPES`); the private ones become public. No copies. | One meaning per operation |
-| 8 | One graph node `cleaner` after `approve`: it writes `plan.json`, then cleans, cell checks, profiles the result. `stages/clean.py` and `stages/verify.py` stay plain functions. | Architecture: stages have no LangGraph |
-| 9 | `profile()` gets an output file name so the cleaned profile goes to `profile_clean.json` and `profile.json` is never overwritten. | `profile()` writes its file every time |
-| 10 | Duplicate rows left after `convert` are read from `profile_clean.json`. Values a convert turned into missing are counted by `clean` itself (`CleanedOperation.lost`), because the profile cannot tell them from other missing values. Both are shown in the report. | Grill Q11 |
-
-## Interfaces
-
-As built (the first draft of this block differed in a few names: `cell_check` takes the row-id name, `clean` takes `apply=`, and `CleanedOperation` gained `column`, `more_than_planned` and `lost`).
-
-```python
-# schemas.py (additions)
-ROW_ID = "__row_id"      # the hidden column; no input column may use the name, in any case
-class Impact:            # + fill_value: int | float | str | None, cap_low / cap_high: float | None, lost: int = 0
-class CellCheck:         # changed_cells per column, rows_removed, rows_added, in_scope, problem
-class CleanedOperation:  # issue_id, description, column, unit, planned, actual, status (applied | undone),
-                         #   more_than_planned, lost, check: CellCheck
-class CleaningLog:       # rows_before, rows_after, operations (in the order they ran)
-
-# stages/clean.py
-def clean(parquet_path: Path, saved: SavedPlan, run_dir: Path, *, apply: dict | None = None) -> CleaningLog
-#   writes cleaned.parquet, cleaned.csv, cleaning_log.json; approved operations only, fixed order;
-#   `apply` swaps the table of apply functions (tests make an operation misbehave with it)
-
-# stages/verify.py
-def cell_check(con, before: str, after: str, op: Operation, row_id: str) -> CellCheck   # table names
-
-# stages/profile.py
-def profile(parquet_path: Path, run_dir: Path, file_name: str = "profile.json") -> Profile
-
-# graph.py
-... measure → approve → cleaner → chart → insight → report
-```
+| 1 | Graph: `cleaner → chart → totals → insight → report`. Node `totals` writes the state key `tables` (a node cannot share a state key's name). Both agents get `cleaned_profile`, never `profile`. | ADR-0015, handoff gotcha |
+| 2 | The spec form: `type` (bar, line, histogram, table), `by`, `time_step`, `measure`, `times`, `total` (sum, count, mean), `top` (≤ 10), one filter (`filter_column`, `operator`, `value`), `log_scale`, `title`. Flat, no `oneOf` (ADR-0003). `table` is the insight agent's extra table: same form, not drawn. | Grill Q13 |
+| 3 | Code checks a spec against the cleaned profile: real column, `measure` and `times` are number columns, `time_step` only on a date or timestamp column, `top` ≤ 10. A broken spec is retried with the error. | ADR-0006 |
+| 4 | Others, Total and (missing): bar and table with `sum` or `count` get an "Others" row and a "Total" row; `mean` gets neither (a share of a mean means nothing). Line: no `top`, every time step in order. Histogram: 20 bins, no Others or Total. Missing `by` values show as "(missing)" and count in the total. | Grill Q10, Q14; defaults for cases the grill did not cover |
+| 5 | Claim kinds: `total`, `share`, `top`. A claim names its table and its group. Code recomputes the value from that table. | Grill Q6 |
+| 6 | Numbers in a claim's text: every number must match a checked number (value, share, rank) to the number's own shown digits: "65%" passes for 64.7, "110" for 110.0, "4,909" for 4909. Numbers that are part of the group label, the filter value or the measure's name ("2011", "85123A") are not checked. Anything else fails, and the claim is dropped. | Grill Q6 |
+| 7 | Insight agent: 2 Qwen calls (`insight_ask`, then `insight_write`), each with its own prompt file and reply schema, each validated and retried as usual. The cap is a setting, `EDA_AGENT_INSIGHT_CALLS`, default 2. | ADR-0015 |
+| 8 | The `<data>` block for both agents: cleaned profile, question, column meanings, cleaning summary (applied, undone, not approved). Nothing else. | Grill Q9, ADR-0009 |
+| 9 | ⚠ notes come from code, not the AI: a claim whose group, measure or filter column had a fix undone or not approved gets "⚠ the fix for X was undone/not approved". | Grill Q4 |
+| 10 | `insights.json` holds the specs, tables and claims (kept and dropped, with what code found). The CLI reads it for `Answer:` and the counts. No file means no counts, like `Cleaned:` (the faked-pipeline tests stay as they are). | Grill Q18 |
+| 11 | Charts: Plotly figures, HTML divs with `include_plotlyjs=False`; the report loads plotly.js once from the CDN. The divs go into the report unescaped, so all text in them (column names, AI titles) is escaped before the figure is built. A test uses a column named `</script><script>x`. | Grill Q3, ADR-0009 |
+| 12 | The CLI writes stdout as UTF-8 (`✓`, `→` and non-Latin group names fail under cp1252). A test runs it with a cp1252 stdout. | Handoff gotcha |
+| 13 | No currency signs anywhere. Every answer names its measure: "by money spent (Quantity × UnitPrice)". | Grill Q2, Q15 |
 
 ## Task order
 
 ```
-T1 M3 leftovers
-T2 promises in Impact ─► T3 clean: text and row operations ─► T4 clean: cap, fill, convert ─► T5 cell check + undo
-T5 ─► T6 graph node + files ─► T7 report + CLI line ─► T8 docs + /verify ─► T9 PR
+T1 totals engine ─► T2 draw ─► T3 chart agent ─┐
+T1 ─► T4 claim check ─► T5 insight agent ──────┴─► T6 wire into graph + re-record ─► T7 report ─► T8 CLI
+T8 ─► T9 three real runs + sample replies ─► T10 docs, review, PR
 ```
 
-Riskiest first: the clean engine and the cell check (T3 to T5), tested on small hand-made tables before anything is wired. Checkpoints after T5 and T7.
+Riskiest first: the totals engine and the claim check (T1, T4) are pure code, tested on small hand-made tables before any AI is involved. Checkpoints after T5, T8 and T9.
 
-## Tests that may change (expected values only; you approved this list on 2026-12-14)
+## Tests that may change (needs your OK)
 
-- `test_graph`: file list (+4 files), step order (`cleaner` after `approve`), state keys (+ cleaning keys).
-- `test_cli`: printed output (+ `Cleaned:` line), file lists (3 places).
-- `test_impact`, `test_approval`: new tests only; no existing expected value changes (none compares whole `Impact` objects).
-- Nothing else is expected to change. If another existing test breaks, I stop and ask.
+Expected values only, unless marked. Values come from hand counts or plain DuckDB, never from the new code.
+
+- `test_stub_agents.py`: **deleted**. Both agents become real; new tests replace it (`test_chart_agent.py`, `test_insight.py`).
+- `test_schemas.py::test_agent_outputs_start_empty`: stops calling `ChartSpec()` and `Claim()` with no fields (they get required fields). `CleaningPlan().operations == []` stays.
+- `test_graph.py`: `send.calls == 2` becomes 5; state keys gain `tables`; the run-file list gains `insights.json`.
+- `test_graph.py::test_nothing_pending_means_no_pause`: **input change**. Its `FakeSend(inspector, planner)` runs out at the chart agent, so it gets chart and insight replies too.
+- `test_cli.py::test_sample_runs_end_to_end`: the `Report:` line gains counts; the file list gains `insights.json`.
+- `test_report.py::test_unbuilt_sections_say_so`: "Not built yet" count 2 becomes 0; it checks the new empty texts and the section order.
+- `test_recorded.py`: no edit, but it goes red at T6 (no recorded chart or insight replies). T6 re-records **only the new agents** (paid, a few cents), replaying the old inspector and planner recordings, so its expected counts stay the same.
+- `.claude/skills/verify/SKILL.md` step 3: new expected lines (not a test; updated with T8).
+
+If any other existing test breaks, I stop and ask.
+
+## Paid Qwen calls (needs your OK when we get there)
+
+- T6: record chart and insight replies for `tiny` and `sample` (2 runs).
+- T9: the three real runs from the success line, then copy one run's chart and insight replies into `tests/replies/sample/` without the `.sha256` file, so `/verify` does not go stale when a prompt changes. Re-record `recorded/` once more if prompts changed.
 
 ## Risks
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| Row order or row numbers shift between steps, so the cell check compares the wrong rows | High | Row number added once, before the first operation; a test drops rows and checks the kept rows still match |
-| `cleaned.csv` writes dates and decimals in a different format from the input CSV | Low | Accept and note it in the README: values are equal, text format may differ (`2010-12-01 08:26:00`) |
-| Copying the table before each operation is slow at 10M rows | Low now | Fine for the sample; measure in M8 before the public demo |
-| A promised fill value no longer fits after an earlier operation | Low | Fixed order runs convert last, so every value meets the type it was planned for (ADR-0014) |
-| `parse_type` on text → date reads formats differently from ingest | Med | Same `TRY_CAST` as `measure`'s round trip; `lost` shows the count before you approve |
+| The AI words claims so that good numbers fail the text check ("about a third") | Med | The prompt asks for digits; the three real runs show the dropped list; tune the prompt, not the check |
+| The answer claim is dropped on a real run | Med | It is shown as dropped with what code found (Grill Q16); counts as a finding in T9, not a crash |
+| plotly.js from the CDN: the report shows no charts offline | Low | Accepted (Grill Q3); the tables stay readable under each claim |
+| A chart title or group name breaks out of the Plotly div | High | Rule 11 and its test |
+| Re-recording replays changes inspector or planner output | Low | Only new agents are recorded in T6 (rule above) |
 
 ## Open questions
 
-- None. Plan approved 2026-12-14, with `⚠ more than planned`.
+- None after your OK on the test list and the paid runs.
