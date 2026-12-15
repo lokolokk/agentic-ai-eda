@@ -36,6 +36,7 @@ from eda_agent.schemas import (
     InspectorResult,
     Pending,
     Profile,
+    SavedInsights,
     SavedPlan,
     TotalsTable,
 )
@@ -146,6 +147,8 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
         return {"claims": result}
 
     def report_step(state: PipelineState) -> dict:
+        """Show what insights.json holds: that file is the contract, as plan.json is."""
+        saved = (state["run_dir"] / "insights.json").read_text(encoding="utf-8")
         return {
             "report_path": report(
                 state["profile"],
@@ -155,8 +158,7 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
                 plan=state["plan"],
                 impacts=state["impacts"],
                 decisions=state["decisions"],
-                charts=state["charts"],
-                claims=[c.claim for c in state["claims"].checked],
+                insights=SavedInsights.model_validate_json(saved),
                 cleaning=state["cleaning"],
                 cleaned_profile=state["cleaned_profile"],
             )

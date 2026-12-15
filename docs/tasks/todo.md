@@ -62,11 +62,11 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T7: Report (M)
 
-- [ ] Order (Grill Q17): question + ✓ answer, or "can't answer" / "no checked answer", then Key findings; charts; data and cleaning (M2 to M4 sections); dropped claims with what code found
-- [ ] Each claim links to its chart, or shows its extra table under it; ⚠ notes; plotly.js loaded once from the CDN
-- [ ] One banner above Insights for each whole-table fix that was undone or not approved (e.g. "⚠ duplicates were not removed, numbers include them"); claims get no extra ⚠ for it (user chose, Checkpoint A)
-- [ ] Approved change in `test_report.py`; new tests for each top-of-report case
-- [ ] `/verify` SKILL.md step 3: the report's new sections and order
+- [x] Order (Grill Q17): question + ✓ answer, or "can't answer" / "no checked answer", then Key findings; charts; data and cleaning (M2 to M4 sections); dropped claims with what code found
+- [x] Each claim links to its chart, or shows its extra table under it; ⚠ notes; plotly.js loaded once from the CDN
+- [x] One banner above Insights for each whole-table fix that was undone or not approved (e.g. "⚠ duplicates were not removed, numbers include them"); claims get no extra ⚠ for it (user chose, Checkpoint A)
+- [x] Approved change in `test_report.py`; new tests for each top-of-report case
+- [x] `/verify` SKILL.md step 3: the report's new sections and order
 - Files: `src/eda_agent/stages/report.py`, `src/eda_agent/templates/report.html.j2`, `tests/test_report.py`, `.claude/skills/verify/SKILL.md`
 
 ### T8: CLI lines and `/verify` (S)
