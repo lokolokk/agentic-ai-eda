@@ -15,9 +15,9 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T2: Draw a chart (S)
 
-- [ ] Add `plotly` to `pyproject.toml`
-- [ ] `draw(spec, table) -> str`: a Plotly HTML div for bar, line, histogram, with `include_plotlyjs=False`; title and axis labels name the measure; no currency sign
-- [ ] Injection test: a column named `</script><script>x`, a title with `<b>` and a label `<a href="javascript:x">` come out as text; open one in the browser pane to see it reads as plain text, not garbled entities
+- [x] Add `plotly` to `pyproject.toml`
+- [x] `draw(spec, table) -> str`: a Plotly HTML div for bar, line, histogram, with `include_plotlyjs=False`; title and axis labels name the measure; no currency sign
+- [x] Injection test: a column named `</script><script>x`, a title with `<b>` and a label `<a href="javascript:x">` come out as text; open one in the browser pane to see it reads as plain text, not garbled entities
 - Files: `pyproject.toml`, `src/eda_agent/stages/draw.py`, `tests/test_draw.py`
 
 ## Phase 2: the two agents
