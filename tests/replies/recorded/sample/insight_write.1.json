@@ -1,0 +1,53 @@
+{
+  "cannot_answer": "",
+  "claims": [
+    {
+      "kind": "top",
+      "table": "T1",
+      "group": "United Kingdom",
+      "value": "97878.97",
+      "text": "The United Kingdom leads all countries in money spent (Quantity × UnitPrice) at 97878.97.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T1",
+      "group": "United Kingdom",
+      "value": "96.06",
+      "text": "The United Kingdom accounts for 96.06% of total money spent (Quantity × UnitPrice).",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T3",
+      "group": "2010-12-01",
+      "value": "58451.56",
+      "text": "Money spent (Quantity × UnitPrice) on 2010-12-01 was 58451.56, the higher of the two days recorded.",
+      "answer": false
+    },
+    {
+      "kind": "top",
+      "table": "T5",
+      "group": "15061",
+      "value": "9407.34",
+      "text": "Customer 15061 is the largest single customer by money spent (Quantity × UnitPrice) at 9407.34.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T2",
+      "group": "Others",
+      "value": "82.27",
+      "text": "Products outside the top 10 descriptions make up 82.27% of total money spent (Quantity × UnitPrice), so revenue is spread across a long tail rather than concentrated in a few items.",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T8",
+      "group": "Total",
+      "value": "-1866.33",
+      "text": "Return lines (Quantity below 0) sum to -1866.33 in money spent (Quantity × UnitPrice).",
+      "answer": false
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "tables": [
+    {
+      "type": "table",
+      "by": "InvoiceNo",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Net value of Quantity times UnitPrice by invoice"
+    },
+    {
+      "type": "table",
+      "by": "Description",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Units of Quantity by product description"
+    }
+  ]
+}

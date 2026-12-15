@@ -1,0 +1,74 @@
+{
+  "charts": [
+    {
+      "type": "bar",
+      "by": "Description",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Money per product (Quantity × UnitPrice) by Description"
+    },
+    {
+      "type": "bar",
+      "by": "CustomerID",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Money spent (Quantity × UnitPrice) by CustomerID"
+    },
+    {
+      "type": "line",
+      "by": "InvoiceDate",
+      "time_step": "day",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Money per day (Quantity × UnitPrice) over InvoiceDate"
+    },
+    {
+      "type": "histogram",
+      "by": "",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "",
+      "total": "count",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Spread of Quantity across invoice lines (returns are negative)"
+    },
+    {
+      "type": "bar",
+      "by": "Description",
+      "time_step": "",
+      "measure": "UnitPrice",
+      "times": "",
+      "total": "mean",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Average UnitPrice by Description"
+    }
+  ]
+}

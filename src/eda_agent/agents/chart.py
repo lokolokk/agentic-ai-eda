@@ -51,8 +51,3 @@ def _check(reply: ChartReply, named: Profile) -> None:
             problems.append(f"chart {number}: {problem}")
     if problems:
         raise ValueError("\n".join(f"- {p}" for p in problems))
-
-
-def chart(profile: Profile) -> list[ChartSpec]:
-    """Stub until the graph is wired (T6), which replaces it with `order_charts`."""
-    return []

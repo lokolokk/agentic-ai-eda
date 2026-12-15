@@ -53,11 +53,11 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T6: Graph, `insights.json`, re-record (M)
 
-- [ ] Nodes `chart`, `totals`, `insight` per rule 1; `insights.json` written per rule 10
-- [ ] Hand-written `tiny/` and `sample/` replies: `chart.1.json`, `insight_ask.1.json`, `insight_write.1.json`, values counted by hand or in plain DuckDB (`sample/` is needed now: `test_cli` and `/verify` run the full pipeline on it)
-- [ ] `/verify` SKILL.md step 3: the Charts section no longer says "Not built yet"; `insights.json` in the file list
-- [ ] Approved changes in `test_graph.py`; `test_stub_agents.py` deleted
-- [ ] Paid (with OK): record chart and insight replies into `recorded/tiny` and `recorded/sample`, replaying the old inspector and planner recordings and copying their `.json` and `.sha256` files into the new folder before the swap; `test_recorded` green with its counts unchanged
+- [x] Nodes `chart`, `totals`, `insight` per rule 1; `insights.json` written per rule 10
+- [x] Hand-written `tiny/` and `sample/` replies: `chart.1.json`, `insight_ask.1.json`, `insight_write.1.json`, values counted by hand or in plain DuckDB (`sample/` is needed now: `test_cli` and `/verify` run the full pipeline on it)
+- [x] `/verify` SKILL.md step 3: the Charts section no longer says "Not built yet"; `insights.json` in the file list
+- [x] Approved changes in `test_graph.py`; `test_stub_agents.py` deleted
+- [x] Paid (with OK): record chart and insight replies into `recorded/tiny` and `recorded/sample`, replaying the old inspector and planner recordings and copying their `.json` and `.sha256` files into the new folder before the swap; `test_recorded` green with its counts unchanged
 - Files: `src/eda_agent/graph.py`, `tests/replies/`, `tests/test_graph.py`, `tests/test_stub_agents.py`, `tests/test_live.py`, `.claude/skills/verify/SKILL.md`
 
 ### T7: Report (M)

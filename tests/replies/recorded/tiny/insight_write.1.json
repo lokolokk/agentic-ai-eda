@@ -1,0 +1,45 @@
+{
+  "cannot_answer": "",
+  "claims": [
+    {
+      "kind": "top",
+      "table": "T1",
+      "group": "HOLDER",
+      "value": "54.00",
+      "text": "HOLDER is the largest product group by money spent (Quantity × UnitPrice) at 54.00.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T2",
+      "group": "13047",
+      "value": "75.95",
+      "text": "Customer 13047 accounts for 75.95% of total money spent (Quantity × UnitPrice).",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T3",
+      "group": "2010-12-02",
+      "value": "70.00",
+      "text": "Money spent (Quantity × UnitPrice) on 2010-12-02 was 70.00, against 9.00 on 2010-12-01.",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "LANTERN",
+      "value": "-6.00",
+      "text": "LANTERN has negative money spent (Quantity × UnitPrice) of -6.00, consistent with a returned line.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T2",
+      "group": "(missing)",
+      "value": "5.06",
+      "text": "Rows with no CustomerID contribute 5.06% of total money spent (Quantity × UnitPrice), so customer-level results are incomplete.",
+      "answer": false
+    }
+  ]
+}

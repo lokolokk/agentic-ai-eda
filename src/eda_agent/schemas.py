@@ -478,3 +478,13 @@ class InsightResult(BaseModel):
     tables: list[TotalsTable]  # T1, T2, ... in this order
     checked: list[CheckedClaim]
     cannot_answer: str = ""
+
+
+class SavedInsights(BaseModel):
+    """insights.json: what the chart and insight agents left, for the report and the CLI."""
+
+    question: str | None
+    charts: int  # the first `charts` tables are the charts; the rest the insight agent asked for
+    tables: list[TotalsTable]
+    claims: list[CheckedClaim]  # kept and dropped, each with what code found
+    cannot_answer: str = ""

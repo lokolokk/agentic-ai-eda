@@ -97,6 +97,7 @@ def test_sample_runs_end_to_end(
         "cleaned.parquet",
         "cleaning_log.json",
         "data.parquet",
+        "insights.json",
         "llm_log.jsonl",
         "plan.json",
         "profile.json",

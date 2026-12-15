@@ -190,8 +190,3 @@ def _table_lines(tables: list[TotalsTable], profile: Profile, charts: int) -> li
                 text += f" ({show(100 * row.value / total.value)}% of total)"
             lines.append(text)
     return lines
-
-
-def insight(profile: Profile) -> list:
-    """Stub until the graph is wired (T6), which replaces it with `write_insights`."""
-    return []

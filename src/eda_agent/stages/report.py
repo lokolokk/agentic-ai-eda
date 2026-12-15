@@ -13,9 +13,11 @@ from eda_agent.schemas import (
     CleaningPlan,
     Decision,
     Impact,
+    InsightResult,
     InspectorResult,
     PlannedOperation,
     Profile,
+    SavedInsights,
     SavedPlan,
 )
 
@@ -148,5 +150,19 @@ def write_plan(
         ],
     )
     path = run_dir / "plan.json"
+    path.write_text(saved.model_dump_json(indent=2), encoding="utf-8")
+    return path
+
+
+def save_insights(run_dir: Path, question: str | None, charts: int, result: InsightResult) -> Path:
+    """Save the tables and every checked claim, kept and dropped (rule 10)."""
+    saved = SavedInsights(
+        question=question,
+        charts=charts,
+        tables=result.tables,
+        claims=result.checked,
+        cannot_answer=result.cannot_answer,
+    )
+    path = run_dir / "insights.json"
     path.write_text(saved.model_dump_json(indent=2), encoding="utf-8")
     return path

@@ -1,0 +1,46 @@
+{
+  "tables": [
+    {
+      "type": "table",
+      "by": "InvoiceNo",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Revenue by invoice"
+    },
+    {
+      "type": "table",
+      "by": "Description",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 5,
+      "filter_column": "Quantity",
+      "operator": "<",
+      "value": "0",
+      "log_scale": false,
+      "title": "Negative line revenue by product"
+    },
+    {
+      "type": "table",
+      "by": "Country",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "mean",
+      "top": 7,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Average line revenue by country"
+    }
+  ]
+}
