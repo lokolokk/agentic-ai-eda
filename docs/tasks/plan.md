@@ -23,9 +23,9 @@ Settled in the interview and grill (2026-12-15): see the M5 intent in `prd.md`. 
 | 2 | The spec form: `type` (bar, line, histogram, table), `by`, `time_step`, `measure`, `times`, `total` (sum, count, mean), `top` (≤ 10), one filter (`filter_column`, `operator`, `value`), `log_scale`, `title`. Flat, no `oneOf` (ADR-0003). `table` is the insight agent's extra table: same form, not drawn. | Grill Q13 |
 | 3 | Code checks a spec against the cleaned profile: real column, `measure` and `times` are number columns, `time_step` only on a date or timestamp column, `top` ≤ 10. A broken spec is retried with the error. | ADR-0006 |
 | 4 | Others, Total and (missing): bar and table with `sum` or `count` get an "Others" row and a "Total" row; `mean` gets neither (a share of a mean means nothing). Line: no `top`, every time step in order. Histogram: 20 bins, no Others or Total. Missing `by` values show as "(missing)" and count in the total. | Grill Q10, Q14; defaults for cases the grill did not cover |
-| 5 | Claim kinds: `total`, `share`, `top`. A claim names its table and its group. Code recomputes the value from that table. | Grill Q6 |
+| 5 | Claim kinds: `total`, `share`, `top`. A claim names its table and its group. Code recomputes the value from that table. `share` needs a Total row (bar or table with sum or count). `top` ranks by value, never by time order. Histogram tables allow `total` only. | Grill Q6; rule 4 |
 | 6 | Numbers in a claim's text: every number must match a checked number (value, share, rank) to the number's own shown digits: "65%" passes for 64.7, "110" for 110.0, "4,909" for 4909. Numbers that are part of the group label, the filter value or the measure's name ("2011", "85123A") are not checked. Anything else fails, and the claim is dropped. | Grill Q6 |
-| 7 | Insight agent: 2 Qwen calls (`insight_ask`, then `insight_write`), each with its own prompt file and reply schema, each validated and retried as usual. The cap is a setting, `EDA_AGENT_INSIGHT_CALLS`, default 2. | ADR-0015 |
+| 7 | Insight agent: `insight_ask` rounds, then one `insight_write`, each with its own prompt file and reply schema, each validated and retried as usual. The cap is a setting, `EDA_AGENT_INSIGHT_CALLS`, default 2: N calls = N−1 ask rounds, then the write. An ask round that wants no tables ends the asking early. | ADR-0015 |
 | 8 | The `<data>` block for both agents: cleaned profile, question, column meanings, cleaning summary (applied, undone, not approved). Nothing else. | Grill Q9, ADR-0009 |
 | 9 | ⚠ notes come from code, not the AI: a claim whose group, measure or filter column had a fix undone or not approved gets "⚠ the fix for X was undone/not approved". | Grill Q4 |
 | 10 | `insights.json` holds the specs, tables and claims (kept and dropped, with what code found). The CLI reads it for `Answer:` and the counts. No file means no counts, like `Cleaned:` (the faked-pipeline tests stay as they are). | Grill Q18 |
@@ -51,16 +51,16 @@ Expected values only, unless marked. Values come from hand counts or plain DuckD
 - `test_schemas.py::test_agent_outputs_start_empty`: stops calling `ChartSpec()` and `Claim()` with no fields (they get required fields). `CleaningPlan().operations == []` stays.
 - `test_graph.py`: `send.calls == 2` becomes 5; state keys gain `tables`; the run-file list gains `insights.json`.
 - `test_graph.py::test_nothing_pending_means_no_pause`: **input change**. Its `FakeSend(inspector, planner)` runs out at the chart agent, so it gets chart and insight replies too.
-- `test_cli.py::test_sample_runs_end_to_end`: the `Report:` line gains counts; the file list gains `insights.json`.
+- `test_cli.py::test_sample_runs_end_to_end`: the `Report:` line gains counts; the file list gains `insights.json` (the only full-run file list in `test_cli`; the others stop before cleaning).
 - `test_report.py::test_unbuilt_sections_say_so`: "Not built yet" count 2 becomes 0; it checks the new empty texts and the section order.
 - `test_recorded.py`: no edit, but it goes red at T6 (no recorded chart or insight replies). T6 re-records **only the new agents** (paid, a few cents), replaying the old inspector and planner recordings, so its expected counts stay the same.
-- `.claude/skills/verify/SKILL.md` step 3: new expected lines (not a test; updated with T8).
+- `.claude/skills/verify/SKILL.md` step 3: new expected lines (not a test), updated in the task that changes each output: T6, T7, T8.
 
 If any other existing test breaks, I stop and ask.
 
 ## Paid Qwen calls (needs your OK when we get there)
 
-- T6: record chart and insight replies for `tiny` and `sample` (2 runs).
+- T6: record chart and insight replies for `tiny` and `sample` (2 runs). The recorder replays the old inspector and planner recordings and copies their `.json` and `.sha256` files into the new folder, so the swap keeps them.
 - T9: the three real runs from the success line, then copy one run's chart and insight replies into `tests/replies/sample/` without the `.sha256` file, so `/verify` does not go stale when a prompt changes. Re-record `recorded/` once more if prompts changed.
 
 ## Risks

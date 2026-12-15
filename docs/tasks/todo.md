@@ -17,7 +17,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 - [ ] Add `plotly` to `pyproject.toml`
 - [ ] `draw(spec, table) -> str`: a Plotly HTML div for bar, line, histogram, with `include_plotlyjs=False`; title and axis labels name the measure; no currency sign
-- [ ] Injection test: a column named `</script><script>x` and a title with `<b>` come out as text
+- [ ] Injection test: a column named `</script><script>x`, a title with `<b>` and a label `<a href="javascript:x">` come out as text; open one in the browser pane to see it reads as plain text, not garbled entities
 - Files: `pyproject.toml`, `src/eda_agent/stages/draw.py`, `tests/test_draw.py`
 
 ## Phase 2: the two agents
@@ -32,7 +32,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T4: Claim check (M)
 
 - [ ] `Claim` in `schemas.py` (kind, table, group, value, text, answer yes/no); `check_claim(claim, table) -> CheckedClaim` (kept, or dropped with what code found)
-- [ ] `total`, `share` (of Total), `top` (rank 1 in the table); mean tables allow `total` and `top` only
+- [ ] `total`, `share` (of Total), `top` (rank 1 by value); mean tables allow `total` and `top` only; histogram tables `total` only; line tables rank by value, not by time
+- [ ] One hand-made case per pairing: share on a mean table ✗, share on a line table ✗, top on a line table ranks by value ✓, top on a histogram ✗
 - [ ] Text rule 6, with hand-made cases: "65%" vs 64.7 ✓, "66%" vs 64.7 ✗, "4,909" vs 4909 ✓, "110" vs 110.0 ✓, "in 2011" with filter 2011 ✓, "85123A" as group ✓, "#1" on a top claim ✓, a stray "3 times more" ✗
 - [ ] ⚠ notes per rule 9 from a `CleaningLog` and the plan decisions
 - Files: `src/eda_agent/schemas.py`, `src/eda_agent/stages/check.py`, `tests/test_check.py`
@@ -41,7 +42,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 - [ ] Prompts `insight_ask_v1.txt` (up to 3 extra `table` specs, or none) and `insight_write_v1.txt` (the answer claim if there is a question, or a reason it cannot be answered; then findings, strongest first)
 - [ ] Code computes the extra tables (T1), checks every claim (T4), keeps the first 5 checked findings; `EDA_AGENT_INSIGHT_CALLS` (default 2) in `config.py`
-- [ ] Tests with `FakeSend`: no extra tables; 1 extra table; a wrong number is dropped with what code found; "can't answer" with a reason; the cap stops a third call
+- [ ] Tests with `FakeSend`: no extra tables; 1 extra table; a wrong number is dropped with what code found; "can't answer" with a reason; cap 2 never asks twice; cap 3 allows a second ask; an ask with no tables goes straight to the write
 - Files: `src/eda_agent/agents/insight.py`, `src/eda_agent/prompts/insight_ask_v1.txt`, `src/eda_agent/prompts/insight_write_v1.txt`, `src/eda_agent/config.py`, `tests/test_insight.py`
 
 ### Checkpoint A (after T5)
@@ -53,24 +54,25 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T6: Graph, `insights.json`, re-record (M)
 
 - [ ] Nodes `chart`, `totals`, `insight` per rule 1; `insights.json` written per rule 10
-- [ ] Hand-written `tiny/` replies: `chart.1.json`, `insight_ask.1.json`, `insight_write.1.json`, values counted by hand
+- [ ] Hand-written `tiny/` and `sample/` replies: `chart.1.json`, `insight_ask.1.json`, `insight_write.1.json`, values counted by hand or in plain DuckDB (`sample/` is needed now: `test_cli` and `/verify` run the full pipeline on it)
+- [ ] `/verify` SKILL.md step 3: the Charts section no longer says "Not built yet"; `insights.json` in the file list
 - [ ] Approved changes in `test_graph.py`; `test_stub_agents.py` deleted
-- [ ] Paid (with OK): record chart and insight replies into `recorded/tiny` and `recorded/sample`, replaying the old inspector and planner recordings; `test_recorded` green with its counts unchanged
-- Files: `src/eda_agent/graph.py`, `tests/replies/`, `tests/test_graph.py`, `tests/test_stub_agents.py`, `tests/test_live.py`
+- [ ] Paid (with OK): record chart and insight replies into `recorded/tiny` and `recorded/sample`, replaying the old inspector and planner recordings and copying their `.json` and `.sha256` files into the new folder before the swap; `test_recorded` green with its counts unchanged
+- Files: `src/eda_agent/graph.py`, `tests/replies/`, `tests/test_graph.py`, `tests/test_stub_agents.py`, `tests/test_live.py`, `.claude/skills/verify/SKILL.md`
 
 ### T7: Report (M)
 
 - [ ] Order (Grill Q17): question + ✓ answer, or "can't answer" / "no checked answer", then Key findings; charts; data and cleaning (M2 to M4 sections); dropped claims with what code found
 - [ ] Each claim links to its chart, or shows its extra table under it; ⚠ notes; plotly.js loaded once from the CDN
 - [ ] Approved change in `test_report.py`; new tests for each top-of-report case
-- Files: `src/eda_agent/stages/report.py`, `src/eda_agent/templates/report.html.j2`, `tests/test_report.py`
+- [ ] `/verify` SKILL.md step 3: the report's new sections and order
+- Files: `src/eda_agent/stages/report.py`, `src/eda_agent/templates/report.html.j2`, `tests/test_report.py`, `.claude/skills/verify/SKILL.md`
 
 ### T8: CLI lines and `/verify` (S)
 
 - [ ] `Answer: ...` (only with `--question`) and `Report: ... (N findings, N charts, N dropped)` from `insights.json`; stdout as UTF-8 (rule 12) with a cp1252 test
-- [ ] Hand-written `sample/` chart and insight replies (from DuckDB counts until T9 replaces them)
-- [ ] Approved change in `test_cli.py`; `/verify` SKILL.md step 3 updated
-- Files: `src/eda_agent/cli.py`, `tests/test_cli.py`, `tests/replies/sample/`, `.claude/skills/verify/SKILL.md`
+- [ ] Approved change in `test_cli.py`; `/verify` SKILL.md step 3: the `Answer:` and `Report:` lines
+- Files: `src/eda_agent/cli.py`, `tests/test_cli.py`, `.claude/skills/verify/SKILL.md`
 
 ### Checkpoint B (after T8)
 

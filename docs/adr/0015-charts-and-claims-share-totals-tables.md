@@ -7,7 +7,7 @@ date: 2026-12-15
 
 The chart agent orders 3 to 6 chart specs from the cleaned profile and the question (one Qwen call). Code checks each spec, then DuckDB computes its totals table on `cleaned.parquet`. The insight agent reads the specs and those tables, may ask for up to 3 more tables (call 1), then writes claims (call 2). Code checks every claim against the table it cites. The graph runs `cleaner → chart → totals → insight → report` (the `totals` node fills the state key `tables`); the agents never see each other, only the tables code made.
 
-A claim then comes with its chart as proof, and an LLM never computes a number. The insight loop is capped (a setting, default 2 calls) so cost and testing stay predictable; the three real runs show whether 2 is enough.
+A claim then comes with its chart as proof, and an LLM never computes a number. The insight loop is capped (a setting, default 2 calls: N calls are N−1 rounds of asking, then the write) so cost and testing stay predictable; the three real runs show whether 2 is enough.
 
 ## Considered options
 
