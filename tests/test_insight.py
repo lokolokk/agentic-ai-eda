@@ -261,3 +261,50 @@ def test_the_call_cap_is_a_setting(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("EDA_AGENT_INSIGHT_CALLS", bad)
         with pytest.raises(ConfigError, match="EDA_AGENT_INSIGHT_CALLS"):
             load_config()
+
+
+def test_a_table_retry_never_echoes_a_raw_column_name(tmp_path) -> None:
+    profile = Profile(rows=1, duplicate_rows=0, columns=[col("a<b", "VARCHAR"), col("n", "BIGINT")])
+    path = tmp_path / "t.parquet"
+    with duckdb.connect() as con:
+        select = "SELECT * FROM (VALUES ('x', 1)) t(\"a<b\", n)"
+        con.execute(f"COPY ({select}) TO '{path.as_posix()}' (FORMAT PARQUET)")
+    bad = asked(spec(type="table", by="a‹b", measure="a‹b", total="sum"))
+    send = FakeSend(bad, NO_TABLES, written(TOP))
+    chart = totals(path, spec(by="a<b", measure="n"))
+    write_insights(
+        profile,
+        None,
+        [],
+        [chart],
+        path,
+        config=config(),
+        log_path=tmp_path / "log.jsonl",
+        send=send,
+    )
+    retry = send.calls[1][-1]["content"]
+    assert "a‹b" in retry and "a<b" not in retry
+
+
+def test_a_mean_on_a_half_is_shown_and_accepted_with_the_same_rounding(tmp_path) -> None:
+    path = tmp_path / "m.parquet"
+    with duckdb.connect() as con:
+        con.execute(
+            "COPY (SELECT * FROM (VALUES ('A', 2.25), ('A', 2.0)) t(Country, Quantity)) "
+            f"TO '{path.as_posix()}' (FORMAT PARQUET)"
+        )  # the mean is exactly 2.125
+    chart = totals(path, spec(total="mean"))
+    mean = claim("total", "A", "2.13", "A averages 2.13 units")
+    send = FakeSend(NO_TABLES, written(mean))
+    result = write_insights(
+        PROFILE,
+        None,
+        [],
+        [chart],
+        path,
+        config=config(),
+        log_path=tmp_path / "log.jsonl",
+        send=send,
+    )
+    assert "2.13" in send.calls[0][1]["content"]
+    assert result.checked[0].kept

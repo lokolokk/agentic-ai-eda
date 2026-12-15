@@ -199,3 +199,14 @@ def test_cleaning_notes_list_applied_undone_and_not_approved() -> None:
     assert "not approved I3" in notes and "<col>Quantity</col>" in notes
     assert "meaning of <col>Country</col>: where" in notes
     assert "because" not in notes  # Qwen's reasons are not passed on
+
+
+def test_a_retry_message_never_echoes_a_raw_column_name(tmp_path) -> None:
+    # "a<b" is shown as "a‹b": the error about it must use the shown name
+    profile = Profile(rows=3, duplicate_rows=0, columns=[col("a<b", "VARCHAR"), col("n", "BIGINT")])
+    bad = reply(*[spec(by="a‹b", measure="a‹b", times="", total="sum")] * 3)
+    good = reply(*[spec(by="a‹b", measure="n", times="", total="sum")] * 3)
+    send = FakeSend(bad, good)
+    order_charts(profile, None, [], config=config(), log_path=tmp_path / "log.jsonl", send=send)
+    retry = send.calls[1][-1]["content"]
+    assert "a‹b" in retry and "a<b" not in retry

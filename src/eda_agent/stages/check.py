@@ -34,19 +34,38 @@ WRITTEN = re.compile(r"[+-]?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*%?|[+-]?\s*\.\d+\s*%?"
 ROW_ORDER = ("group", "bin", "others", "missing", "total")  # a group named "Total" beats the row
 
 
-def shown_matches(written: str, actual: int | float) -> bool:
+def _round(actual: int | float, places: int) -> Decimal:
+    """Round half up on the number as printed (repr), so 2.125 gives 2.13 at 2 places."""
+    exact = Decimal(actual) if isinstance(actual, int) else Decimal(repr(actual))
+    return exact.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+
+
+def show(value: int | float | None) -> str:
+    """How a number is written for Qwen and in `found`: whole numbers as they are, others to 2
+    places, rounded half up. The same rounding as `shown_matches`, so a copied number matches."""
+    if value is None:
+        return "none"
+    return str(value) if isinstance(value, int) else f"{_round(value, 2):f}"
+
+
+def shown_matches(written: str, actual: int | float, *, signed: bool = False) -> bool:
     """Does `actual`, rounded half up to the decimals `written` shows, equal `written`?
 
-    Signs are ignored, so "80" matches -80.
+    Signs are ignored unless `signed`, so "80" matches -80 in a sentence ("returned 80") but not
+    in a claim's `value`.
     """
-    text = written.replace(",", "").replace("%", "").strip().lstrip("+-").strip()
+    text = written.replace(",", "").replace("%", "").strip()
+    negative = text.startswith("-")
+    text = text.lstrip("+-").strip()
     try:
         shown = Decimal(text)
     except InvalidOperation:
         return False
     places = len(text.split(".")[1]) if "." in text else 0
-    exact = Decimal(abs(actual)) if isinstance(actual, int) else Decimal(repr(abs(actual)))
-    return exact.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP) == shown
+    rounded = _round(abs(actual), places)
+    if signed and rounded != 0 and negative != (actual < 0):
+        return False
+    return rounded == shown
 
 
 def check_claim(claim: Claim, table: TotalsTable, unfixed: Sequence[Unfixed] = ()) -> CheckedClaim:
@@ -99,9 +118,9 @@ def _check(claim: Claim, table: TotalsTable) -> tuple[str, str]:
     if total is not None and total.value and row.kind != "total":
         share = 100 * row.value / total.value
     rank = _rank(row, table)
-    facts = f"{row.label}: {_show(row.value)}"
+    facts = f"{row.label}: {show(row.value)}"
     if share is not None:
-        facts += f", {share:.2f}% of the total {_show(total.value)}"
+        facts += f", {show(share)}% of the total {show(total.value)}"
     if rank is not None:
         facts += f", rank {rank}"
 
@@ -127,8 +146,8 @@ def _check(claim: Claim, table: TotalsTable) -> tuple[str, str]:
 
     if not WRITTEN.fullmatch(claim.value.strip()):
         return f"value {claim.value!r} is not a number. Found {facts}", ""
-    if not shown_matches(claim.value, expected):
-        return f"value {claim.value} does not match: found {_show(expected)}. Found {facts}", ""
+    if not shown_matches(claim.value, expected, signed=True):
+        return f"value {claim.value} does not match: found {show(expected)}. Found {facts}", ""
     problem = _text_problem(claim, table, row, total, share, rank)
     return (f"{problem}. Found {facts}", "") if problem else ("", facts)
 
@@ -156,13 +175,7 @@ def _text_problem(
                 return f"rank {word} in the text is not the real rank ({rank})"
         elif PERCENT.match(text, end):
             if share is None or not shown_matches(word, share):
-                return f"{word}% in the text does not match the share ({_show(share)})"
+                return f"{word}% in the text does not match the share ({show(share)})"
         elif not any(shown_matches(word, a) for a in amounts if a is not None):
             return f"the number {word} in the text matches nothing code found"
     return ""
-
-
-def _show(value: int | float | None) -> str:
-    if value is None:
-        return "nothing"
-    return f"{value:,}" if isinstance(value, int) else f"{value:,.2f}"

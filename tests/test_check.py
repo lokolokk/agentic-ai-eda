@@ -7,7 +7,7 @@ import pytest
 
 from eda_agent.agents.summary import Unfixed
 from eda_agent.schemas import ChartSpec, Claim, TotalsRow, TotalsTable
-from eda_agent.stages.check import check_claim, shown_matches
+from eda_agent.stages.check import check_claim, show, shown_matches
 
 
 def spec(**fields: object) -> ChartSpec:
@@ -263,3 +263,19 @@ def test_shown_matches_rounds_half_up_to_the_written_digits() -> None:
     assert shown_matches("65", 64.7)
     assert not shown_matches("64", 64.7)
     assert shown_matches("80", -80)
+
+
+def test_the_value_field_must_match_the_sign() -> None:
+    plus = table(spec(), ("A", 50, "group"), ("Total", 50, "total"))
+    minus = table(spec(), ("A", -50, "group"), ("Total", -50, "total"))
+    assert not kept(claim("total", "A", "-50", "A: 50"), plus)
+    assert not kept(claim("total", "A", "50", "A: 50"), minus)
+    assert kept(claim("total", "A", "-50", "A returned 50"), minus)  # words may carry the sign
+    assert kept(claim("total", "A", "50", "A: 50"), plus)
+
+
+def test_a_tie_on_the_half_rounds_up_the_same_way_everywhere() -> None:
+    mean = table(spec(total="mean"), ("A", 2.125, "group"))
+    assert kept(claim("total", "A", "2.13", "A averages 2.13"), mean)
+    assert not kept(claim("total", "A", "2.12", "A averages 2.12"), mean)
+    assert show(2.125) == "2.13" and show(110) == "110" and show(64.7) == "64.70"

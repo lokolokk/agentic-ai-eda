@@ -203,3 +203,11 @@ def with_raw_names(spec: ChartSpec, raw: dict[str, str], profile: Profile) -> Ch
     if target is not None and target.dtype == "VARCHAR":
         fix["value"] = shown_values(target).get(spec.value, spec.value)
     return spec.model_copy(update=fix)
+
+
+def shown_profile(profile: Profile) -> Profile:
+    """A copy whose column names are the ones Qwen is shown, so an error about a column never
+    echoes the file's raw name (ADR-0009). Used to check what Qwen wrote, before mapping back."""
+    names = shown_names(profile)
+    columns = [c.model_copy(update={"name": names[c.name]}) for c in profile.columns]
+    return profile.model_copy(update={"columns": columns})

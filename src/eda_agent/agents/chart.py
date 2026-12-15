@@ -6,7 +6,7 @@ does not fit the real columns is retried with the error. Code computes the table
 
 from pathlib import Path
 
-from eda_agent.agents.summary import describe, shown_names, with_raw_names
+from eda_agent.agents.summary import describe, shown_names, shown_profile, with_raw_names
 from eda_agent.config import Config
 from eda_agent.llm import Sender, ask, load_prompt
 from eda_agent.schemas import ChartReply, ChartSpec, Profile
@@ -32,13 +32,13 @@ def order_charts(
         ChartReply,
         config=config,
         log_path=log_path,
-        check=lambda r: _check(r, cleaned_profile, raw),
+        check=lambda r: _check(r, shown_profile(cleaned_profile)),
         send=send,
     )
     return [with_raw_names(s, raw, cleaned_profile) for s in reply.charts]
 
 
-def _check(reply: ChartReply, profile: Profile, raw: dict[str, str]) -> None:
+def _check(reply: ChartReply, named: Profile) -> None:
     if not MIN_CHARTS <= len(reply.charts) <= MAX_CHARTS:
         raise ValueError(f"give {MIN_CHARTS} to {MAX_CHARTS} charts, not {len(reply.charts)}")
     problems = []
@@ -47,7 +47,7 @@ def _check(reply: ChartReply, profile: Profile, raw: dict[str, str]) -> None:
             problems.append(
                 f"chart {number}: type table is not a chart; use bar, line or histogram"
             )
-        elif problem := check_spec(with_raw_names(spec, raw, profile), profile):
+        elif problem := check_spec(spec, named):
             problems.append(f"chart {number}: {problem}")
     if problems:
         raise ValueError("\n".join(f"- {p}" for p in problems))

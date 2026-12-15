@@ -14,6 +14,7 @@ from eda_agent.agents.summary import (
     clean,
     describe,
     shown_names,
+    shown_profile,
     with_raw_names,
 )
 from eda_agent.config import Config
@@ -26,7 +27,7 @@ from eda_agent.schemas import (
     TotalsTable,
     WriteReply,
 )
-from eda_agent.stages.check import check_claim
+from eda_agent.stages.check import check_claim, show
 from eda_agent.stages.tables import check_spec, totals
 
 MAX_EXTRA = 3  # extra tables in all, over every ask
@@ -48,6 +49,7 @@ def write_insights(
 ) -> InsightResult:
     """`notes` come from `cleaning_notes`; `unfixed` from `unfixed()`. Tables are T1, T2, ..."""
     raw = {shown: name for name, shown in shown_names(cleaned_profile).items()}
+    named = shown_profile(cleaned_profile)
     tables = list(chart_tables)
 
     def read(prompt: str, reply, check):
@@ -69,7 +71,7 @@ def write_insights(
         wanted = read(
             "insight_ask_v1",
             AskReply,
-            lambda r, left=left: _check_ask(r, cleaned_profile, raw, left),
+            lambda r, left=left: _check_ask(r, named, left),
         )
         if not wanted.tables:
             break
@@ -86,7 +88,7 @@ def write_insights(
     )
 
 
-def _check_ask(reply: AskReply, profile: Profile, raw: dict[str, str], left: int) -> None:
+def _check_ask(reply: AskReply, named: Profile, left: int) -> None:
     if len(reply.tables) > left:
         raise ValueError(
             f"ask for at most {left} more tables ({MAX_EXTRA} in all), not {len(reply.tables)}"
@@ -95,7 +97,7 @@ def _check_ask(reply: AskReply, profile: Profile, raw: dict[str, str], left: int
     for number, spec in enumerate(reply.tables, start=1):
         if spec.type != "table":
             problems.append(f"table {number}: type must be table, not {spec.type}")
-        elif problem := check_spec(with_raw_names(spec, raw, profile), profile):
+        elif problem := check_spec(spec, named):
             problems.append(f"table {number}: {problem}")
     if problems:
         raise ValueError("\n".join(f"- {p}" for p in problems))
@@ -183,17 +185,11 @@ def _table_lines(tables: list[TotalsTable], profile: Profile, charts: int) -> li
                 if row.kind in ("group", "bin")
                 else row.label
             )
-            text = f"  {label} = {_show(row.value)}"
+            text = f"  {label} = {show(row.value)}"
             if total is not None and total.value and row.kind != "total" and row.value is not None:
-                text += f" ({100 * row.value / total.value:.2f}% of total)"
+                text += f" ({show(100 * row.value / total.value)}% of total)"
             lines.append(text)
     return lines
-
-
-def _show(value: int | float | None) -> str:
-    if value is None:
-        return "none"
-    return str(value) if isinstance(value, int) else f"{value:.2f}"
 
 
 def insight(profile: Profile) -> list:
