@@ -448,3 +448,33 @@ class CheckedClaim(BaseModel):
     kept: bool
     found: str  # what code found in the table: the numbers, or what did not match
     notes: list[str] = Field(default_factory=list)  # ⚠ notes: a fix on a column it uses did not run
+
+
+class AskReply(Reply):
+    """The insight agent's first call: the extra tables it wants, or none."""
+
+    tables: list[ChartSpec] = Field(
+        description="up to 3 extra tables (type table) to read before writing; [] if the "
+        "tables you have are enough"
+    )
+
+
+class WriteReply(Reply):
+    """The insight agent's last call: the claims, answer first."""
+
+    cannot_answer: str = Field(
+        description="if the question cannot be answered from the tables: one line why, else ''"
+    )
+    claims: list[Claim] = Field(
+        description="the answer claim first (answer true) if there is a question and it can be "
+        "answered, then 3 to 5 findings, strongest first"
+    )
+
+
+class InsightResult(BaseModel):
+    """What the insight agent leaves: every table (charts first, then extras), the checked
+    claims, and why the question could not be answered, if so."""
+
+    tables: list[TotalsTable]  # T1, T2, ... in this order
+    checked: list[CheckedClaim]
+    cannot_answer: str = ""

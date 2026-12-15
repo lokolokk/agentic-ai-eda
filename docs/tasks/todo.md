@@ -40,9 +40,9 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T5: Insight agent (M)
 
-- [ ] Prompts `insight_ask_v1.txt` (up to 3 extra `table` specs, or none) and `insight_write_v1.txt` (the answer claim if there is a question, or a reason it cannot be answered; then findings, strongest first)
-- [ ] Code computes the extra tables (T1), checks every claim (T4), keeps the first 5 checked findings; `EDA_AGENT_INSIGHT_CALLS` (default 2) in `config.py`
-- [ ] Tests with `FakeSend`: no extra tables; 1 extra table; a wrong number is dropped with what code found; "can't answer" with a reason; cap 2 never asks twice; cap 3 allows a second ask; an ask with no tables goes straight to the write
+- [x] Prompts `insight_ask_v1.txt` (up to 3 extra `table` specs, or none) and `insight_write_v1.txt` (the answer claim if there is a question, or a reason it cannot be answered; then findings, strongest first)
+- [x] Code computes the extra tables (T1), checks every claim (T4), keeps the first 5 checked findings; `EDA_AGENT_INSIGHT_CALLS` (default 2) in `config.py`
+- [x] Tests with `FakeSend`: no extra tables; 1 extra table; a wrong number is dropped with what code found; "can't answer" with a reason; cap 2 never asks twice; cap 3 allows a second ask; an ask with no tables goes straight to the write
 - Files: `src/eda_agent/agents/insight.py`, `src/eda_agent/prompts/insight_ask_v1.txt`, `src/eda_agent/prompts/insight_write_v1.txt`, `src/eda_agent/config.py`, `tests/test_insight.py`
 
 ### Checkpoint A (after T5)

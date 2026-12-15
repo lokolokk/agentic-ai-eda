@@ -17,6 +17,7 @@ class Config(BaseModel, frozen=True):
     model: str
     price_input_per_m: float | None = None  # per million tokens; no price → cost is not logged
     price_output_per_m: float | None = None
+    insight_calls: int = 2  # Qwen calls the insight agent may make: N-1 asks, then the write
 
 
 def load_config() -> Config:
@@ -29,6 +30,7 @@ def load_config() -> Config:
         model=os.environ["QWEN_MODEL"],
         price_input_per_m=_price("QWEN_PRICE_INPUT_PER_M"),
         price_output_per_m=_price("QWEN_PRICE_OUTPUT_PER_M"),
+        insight_calls=_insight_calls(),
     )
 
 
@@ -40,3 +42,12 @@ def _price(name: str) -> float | None:
         return float(value)
     except ValueError:
         raise ConfigError(f"{name} must be a number") from None
+
+
+def _insight_calls() -> int:
+    value = os.environ.get("EDA_AGENT_INSIGHT_CALLS")
+    if not value:
+        return 2
+    if not value.isdigit() or int(value) < 1:
+        raise ConfigError("EDA_AGENT_INSIGHT_CALLS must be a whole number, 1 or more")
+    return int(value)
