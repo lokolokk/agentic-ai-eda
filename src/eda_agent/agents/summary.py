@@ -4,7 +4,19 @@ ADR-0009: names and values are cut short and cannot close the block they sit in,
 column name cannot write instructions outside its own marker.
 """
 
-from eda_agent.schemas import ColumnProfile, Flag, Profile, ValueCount
+from typing import NamedTuple
+
+from eda_agent.schemas import (
+    ChartSpec,
+    CleaningLog,
+    CleaningPlan,
+    ColumnProfile,
+    Decision,
+    Flag,
+    InspectorResult,
+    Profile,
+    ValueCount,
+)
 
 NAME_MAX = 60
 QUESTION_MAX = 300
@@ -117,3 +129,77 @@ def _counts(items: list[ValueCount]) -> str:
 def _flag(f: Flag, names: dict[str, str]) -> str:
     where = f"<col>{names[f.column]}</col>" if f.column else "(whole table)"
     return f"{f.id} {f.kind} {where}: {f.detail}"
+
+
+class Unfixed(NamedTuple):
+    """A fix that did not reach the cleaned table: undone by its cell check, or not approved."""
+
+    issue_id: str
+    column: str  # "" for the whole table
+    status: str  # "undone" or "not approved"
+    what: str  # code's words, e.g. "trim_whitespace" or the cleaning log's description
+    why: str  # what the cell check found, for an undone fix
+
+
+def unfixed(plan: CleaningPlan, decisions: list[Decision], cleaning: CleaningLog) -> list[Unfixed]:
+    """Every planned fix that is not in the cleaned table. Code's words only, never Qwen's."""
+    approved = {d.issue_id: d.approved for d in decisions}
+    undone = {o.issue_id: o for o in cleaning.operations if o.status == "undone"}
+    found = []
+    for op in plan.operations:
+        if op.issue_id in undone:
+            done = undone[op.issue_id]
+            found.append(
+                Unfixed(op.issue_id, op.column, "undone", done.description, done.check.problem)
+            )
+        elif not approved.get(op.issue_id, False):
+            found.append(Unfixed(op.issue_id, op.column, "not approved", f"{op.op}", ""))
+    return found
+
+
+def cleaning_notes(
+    profile: Profile,
+    inspected: InspectorResult,
+    plan: CleaningPlan,
+    decisions: list[Decision],
+    cleaning: CleaningLog,
+) -> list[str]:
+    """The extra lines of the agents' `<data>` block (rule 8): what each column means, and what
+    cleaning did (applied, undone, not approved). Qwen's reasons are not passed on."""
+    names = shown_names(profile)
+
+    def where(column: str) -> str:
+        return f"<col>{names[column]}</col>" if column in names else "(whole table)"
+
+    notes = [f"cleaning: {cleaning.rows_before:,} rows → {cleaning.rows_after:,} rows"]
+    notes += [
+        f"meaning of <col>{names[m.column]}</col>: {clean(m.meaning, NOTE_MAX)}"
+        for m in inspected.column_meanings
+        if m.column in names
+    ]
+    for done in cleaning.operations:
+        if done.status == "applied":
+            notes.append(f"applied {done.issue_id}: {clean(done.description, NOTE_MAX)}")
+    for fix in unfixed(plan, decisions, cleaning):
+        line = f"{fix.status} {fix.issue_id}: {fix.what} on {where(fix.column)}"
+        notes.append(line + (f" ({clean(fix.why, NOTE_MAX)})" if fix.why else ""))
+    return notes
+
+
+def with_raw_names(spec: ChartSpec, raw: dict[str, str], profile: Profile) -> ChartSpec:
+    """Swap the column names and text filter value Qwen was shown for the file's own."""
+    columns = {c.name: c for c in profile.columns}
+
+    def name(shown: str) -> str:
+        return raw.get(shown, shown)
+
+    fix = {
+        "by": name(spec.by),
+        "measure": name(spec.measure),
+        "times": name(spec.times),
+        "filter_column": name(spec.filter_column),
+    }
+    target = columns.get(fix["filter_column"])
+    if target is not None and target.dtype == "VARCHAR":
+        fix["value"] = shown_values(target).get(spec.value, spec.value)
+    return spec.model_copy(update=fix)

@@ -24,9 +24,9 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T3: Chart agent (M)
 
-- [ ] Prompt `chart_v1.txt`; reply `ChartReply` (3 to 6 specs); the `<data>` block per rule 8 (cleaning summary built in `agents/summary.py`, values marked as data)
-- [ ] `_check`: each spec through `check_spec`, 3 to 6 charts, shown names map back to real column names; a broken reply is retried with the error
-- [ ] Tests with `FakeSend`: a good reply, an unknown column (retried), a sum on a text column (retried), 7 charts (retried), the agent sees the cleaned profile and no rows
+- [x] Prompt `chart_v1.txt`; reply `ChartReply` (3 to 6 specs); the `<data>` block per rule 8 (cleaning summary built in `agents/summary.py`, values marked as data)
+- [x] `_check`: each spec through `check_spec`, 3 to 6 charts, shown names map back to real column names; a broken reply is retried with the error
+- [x] Tests with `FakeSend`: a good reply, an unknown column (retried), a sum on a text column (retried), 7 charts (retried), the agent sees the cleaned profile and no rows
 - Files: `src/eda_agent/agents/chart.py`, `src/eda_agent/agents/summary.py`, `src/eda_agent/prompts/chart_v1.txt`, `tests/test_chart_agent.py`
 
 ### T4: Claim check (M)

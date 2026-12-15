@@ -417,5 +417,9 @@ class TotalsTable(BaseModel):
     rows: list[TotalsRow]
 
 
+class ChartReply(Reply):
+    charts: list[ChartSpec] = Field(description="3 to 6 charts, the most useful first")
+
+
 class Claim(BaseModel):
     """A checked insight. Fields arrive in milestone 5 (ADR-0007)."""
