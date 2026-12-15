@@ -71,8 +71,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T8: CLI lines and `/verify` (S)
 
-- [ ] `Answer: ...` (only with `--question`) and `Report: ... (N findings, N charts, N dropped)` from `insights.json`; stdout as UTF-8 (rule 12) with a cp1252 test
-- [ ] Approved change in `test_cli.py`; `/verify` SKILL.md step 3: the `Answer:` and `Report:` lines
+- [x] `Answer: ...` (only with `--question`) and `Report: ... (N findings, N charts, N dropped)` from `insights.json`; stdout as UTF-8 (rule 12) with a cp1252 test
+- [x] Approved change in `test_cli.py`; `/verify` SKILL.md step 3: the `Answer:` and `Report:` lines
 - Files: `src/eda_agent/cli.py`, `tests/test_cli.py`, `.claude/skills/verify/SKILL.md`
 
 ### Checkpoint B (after T8)

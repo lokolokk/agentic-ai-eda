@@ -1,5 +1,6 @@
 """CLI: one command turns a CSV into a run folder, and failures are one readable line."""
 
+import io
 import os
 import subprocess
 import sys
@@ -9,7 +10,17 @@ from pathlib import Path
 import pytest
 
 from eda_agent import cli
-from eda_agent.schemas import Decision, Impact, Operation, Pending, Profile, SavedPlan
+from eda_agent.schemas import (
+    CheckedClaim,
+    Claim,
+    Decision,
+    Impact,
+    Operation,
+    Pending,
+    Profile,
+    SavedInsights,
+    SavedPlan,
+)
 
 SAMPLE = Path(__file__).parents[1] / "samples" / "online_retail_5k.csv"
 TINY = Path(__file__).parent / "fixtures" / "tiny.csv"
@@ -90,7 +101,7 @@ def test_sample_runs_end_to_end(
 
     assert capsys.readouterr().out == (
         "Cleaned: runs/2026-12-07_143005/cleaned.csv (4,909 rows, 3 applied, 0 undone)\n"
-        "Report: runs/2026-12-07_143005/report.html\n"
+        "Report: runs/2026-12-07_143005/report.html (4 findings, 3 charts, 1 dropped)\n"
     )
     assert sorted(p.name for p in run_dir.iterdir()) == [
         "cleaned.csv",
@@ -451,3 +462,124 @@ def test_the_sample_run_cleans_the_data(
         (run_dir / "profile_clean.json").read_text(encoding="utf-8")
     )
     assert (cleaned.rows, cleaned.duplicate_rows) == (4909, 0)
+
+
+# --- the Answer line, the counts and UTF-8 output (T8) ---
+
+
+def claim(text: str, *, kept: bool = True, answer: bool = False) -> CheckedClaim:
+    return CheckedClaim(
+        claim=Claim(kind="total", table="T1", group="g", value="1", text=text, answer=answer),
+        kept=kept,
+        found="found it",
+    )
+
+
+def write_insights_file(run_dir: Path, *claims: CheckedClaim, cannot_answer: str = "") -> None:
+    saved = SavedInsights(
+        question="q", charts=0, tables=[], claims=list(claims), cannot_answer=cannot_answer
+    )
+    (run_dir / "insights.json").write_text(saved.model_dump_json(), encoding="utf-8")
+
+
+def fake_pipeline(monkeypatch: pytest.MonkeyPatch, *claims: CheckedClaim, **more: str) -> None:
+    """A pipeline that only leaves insights.json and a report path."""
+
+    def fake_run(csv, run_dir, **kwargs):
+        write_insights_file(run_dir, *claims, **more)
+        return run_dir / "report.html"
+
+    monkeypatch.setattr(cli, "run_pipeline", fake_run)
+
+
+def test_with_a_question_the_answer_is_printed_before_the_report_line(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], replay_sample: None
+) -> None:
+    freeze_clock(monkeypatch)
+
+    assert cli.main([str(SAMPLE), "--yes", "--question", "which countries buy the most?"]) == 0
+
+    # The answer claim and 3 findings are kept; Norway's claim (75, not 73) is dropped.
+    assert capsys.readouterr().out.splitlines()[1:] == [
+        "Answer: United Kingdom bought the most: 42845 units.",
+        "Report: runs/2026-12-07_143005/report.html (3 findings, 3 charts, 1 dropped)",
+    ]
+
+
+def test_a_question_the_tables_cannot_answer_prints_the_reason(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], replay_sample: None
+) -> None:
+    freeze_clock(monkeypatch)
+    fake_pipeline(monkeypatch, claim("a finding"), cannot_answer="The tables hold no dates.")
+
+    cli.main([str(TINY), "--yes", "--question", "which month?"])
+
+    assert capsys.readouterr().out.splitlines() == [
+        "Answer: can't answer: The tables hold no dates.",
+        "Report: runs/2026-12-07_143005/report.html (1 findings, 0 charts, 0 dropped)",
+    ]
+
+
+def test_a_dropped_answer_prints_no_checked_answer(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], replay_sample: None
+) -> None:
+    freeze_clock(monkeypatch)
+    fake_pipeline(monkeypatch, claim("wrong 5", kept=False, answer=True), claim("a finding"))
+
+    cli.main([str(TINY), "--yes", "--question", "which month?"])
+
+    assert capsys.readouterr().out.splitlines() == [
+        "Answer: no checked answer",
+        "Report: runs/2026-12-07_143005/report.html (1 findings, 0 charts, 1 dropped)",
+    ]
+
+
+def test_an_answer_that_spans_lines_is_printed_on_one(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], replay_sample: None
+) -> None:
+    freeze_clock(monkeypatch)
+    fake_pipeline(monkeypatch, claim("France sold\n 110   units.", answer=True))
+
+    cli.main([str(TINY), "--yes", "--question", "q"])
+
+    assert "Answer: France sold 110 units.\n" in capsys.readouterr().out
+
+
+def test_without_a_question_there_is_no_answer_line_but_still_counts(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], replay_sample: None
+) -> None:
+    freeze_clock(monkeypatch)
+    fake_pipeline(monkeypatch, claim("a finding"), claim("wrong", kept=False))
+
+    cli.main([str(TINY), "--yes"])
+
+    assert capsys.readouterr().out == (
+        "Report: runs/2026-12-07_143005/report.html (1 findings, 0 charts, 1 dropped)\n"
+    )
+
+
+def test_a_pipeline_that_leaves_no_insights_file_prints_no_counts_and_no_answer(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], replay_sample: None
+) -> None:
+    freeze_clock(monkeypatch)
+    monkeypatch.setattr(cli, "run_pipeline", lambda csv, run_dir, **kw: Path("report.html"))
+
+    cli.main([str(TINY), "--yes", "--question", "q"])
+
+    assert capsys.readouterr().out == "Report: report.html\n"
+
+
+def test_output_is_utf_8_even_when_the_console_is_cp1252(
+    monkeypatch: pytest.MonkeyPatch, replay_sample: None
+) -> None:
+    # Piped output on Windows defaults to cp1252, which cannot write these characters.
+    freeze_clock(monkeypatch)
+    fake_pipeline(monkeypatch, claim("Norway → 大 ✓ 1 unit.", answer=True))
+    raw = io.BytesIO()
+    console = io.TextIOWrapper(raw, encoding="cp1252")
+    monkeypatch.setattr(sys, "stdout", console)
+
+    assert cli.main([str(TINY), "--yes", "--question", "q"]) == 0
+
+    console.flush()
+    assert "Answer: Norway → 大 ✓ 1 unit." in raw.getvalue().decode("utf-8")

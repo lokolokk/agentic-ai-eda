@@ -35,7 +35,8 @@ EDA_AGENT_REPLIES=tests/replies/sample uv run eda-agent samples/online_retail_5k
 
 It passes only if all of these hold:
 
-- Exit code 0, and it prints `Report: runs/<date_time>/report.html`.
+- Exit code 0, and it prints `Report: runs/<date_time>/report.html (4 findings, 3 charts, 1 dropped)` as its last line. There is no `Answer:` line without a question.
+- Run it again with `--question "which countries buy the most?"`: it prints `Answer: United Kingdom bought the most: 42845 units.` between the `Cleaned:` and `Report:` lines, and the `Report:` line ends `(3 findings, 3 charts, 1 dropped)`. (The saved answer has no `✓` in the line; the report adds it.)
 - It prints `Cleaned: runs/<date_time>/cleaned.csv (4,909 rows, 3 applied, 0 undone)` just before the `Report:` line.
 - That run folder holds `data.parquet`, `llm_log.jsonl`, `plan.json`, `profile.json`, `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json`, `profile_clean.json`, `insights.json` and `report.html`.
 - `profile.json` says `rows` 5000 and `duplicate_rows` 79 (the input is never changed).
