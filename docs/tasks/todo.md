@@ -47,7 +47,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### Checkpoint A (after T5)
 
-- [ ] ruff, pytest, `/verify` pass; both agents tested alone; nothing wired yet
+- [x] ruff, pytest, `/verify` pass; both agents tested alone; nothing wired yet
 
 ## Phase 3: wire it up
 
