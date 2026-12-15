@@ -77,7 +77,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### Checkpoint B (after T8)
 
-- [ ] `/verify` passes end to end on saved replies; review the report together
+- [x] `/verify` passes end to end on saved replies; review the report together
 
 ## Phase 4: real runs and ship
 
