@@ -14,8 +14,8 @@ An agentic EDA pipeline whose cleaning is **gated, verified and measured**:
 
 ## Users
 
-- **Data analyst:** uploads a table and wants a trustworthy cleaned dataset and an EDA report, without hand-writing the cleaning code.
-- **Portfolio reviewer (recruiter, engineer):** wants to see how an LLM is kept safe and how its output is checked. The docs, ADRs and eval results are part of the product.
+- **User:** a data scientist or other data-role person who wants to hand off the boring, repeated EDA and cleaning, and still gets a trustworthy cleaned dataset and report. Later users go deeper: modeling, machine learning, deep learning.
+- **Audience:** tech recruiters and interviewers. The owner presents the project live; they do not run it. The docs, ADRs and eval results are part of the product.
 
 ## What it does
 
@@ -67,7 +67,22 @@ Out of scope:
 
 ## Milestones
 
-A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, planner, approval) ✓, 4 cleaning (apply, cell check, profile) ✓, 5 charts and insights, 6 app (repo goes public), 7 eval, 8 polish and deploy.
+A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, planner, approval) ✓, 4 cleaning (apply, cell check, profile) ✓, 5 charts and insights, 6 app with chat mode (repo goes public), 7 eval, 8 polish and deploy.
+
+### Project intent (confirmed 2026-12-16)
+
+- **Outcome:** a portfolio project that proves three job-description skills: agent orchestration, reliable LLM output, and data handling with tests. Pitched as an agent that takes over a data scientist's boring EDA and cleaning: autonomous by default, asks before anything risky.
+- **Why now:** M1 to M5 built the engine but no story, so the goal felt unclear.
+- **Success:** in a 5-minute walkthrough on the sample, a recruiter can tick all three skills, each backed by something they see:
+  - orchestration: the graph, the approval pause, the chat loop
+  - reliability: checked numbers, dropped claims, the eval score (M7, the headline result)
+  - data and tests: verified cleaning, the test suite, CI
+- **Constraint:** the owner presents it live. The LLM never computes a number. API cost stays low.
+- **Out of scope now:** training models, agents that write code, self-serve users. The README will show where modeling and ML plug in later.
+- **Hybrid plan for M6:** one app, two modes on the same tools.
+  - Auto mode: the fixed pipeline, one click. Also what the eval runs.
+  - Chat mode: after upload only profiling runs. A router agent picks the next tool from a fixed menu, based on what the user types, in a loop. Destructive fixes still wait for approval and every claim is still checked. The question can come at any time.
+  - First M6 check: call the stage functions with no graph, to prove they work as tools.
 
 ### Milestone 2 intent (confirmed 2026-12-07)
 
