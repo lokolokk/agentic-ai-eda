@@ -83,7 +83,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T9: Three real runs (S, paid, with OK)
 
-- [x] `--question "which countries buy the most?"`, `--question "which products sell the most?"`, no question: each report has the agreed shape and every shown number ✓
+- [ ] `--question "which countries buy the most?"`, `--question "which products sell the most?"`, no question: each report has the agreed shape and every shown number ✓
 - [x] Tune prompts if claims are dropped for wording; note what changed (4 drops in the three runs, all wording; `insight_write_v1` gained "one row per sentence" and "never write the top-N", and the drop message names the other row)
 - [x] Keep the hand-written replies in `tests/replies/sample/`: the planned copy of a real run is dropped (user chose, 2026-12-16), because they hold a planted wrong claim and the tests assert it is dropped. `recorded/` was re-recorded for the prompt change
 - Files: `src/eda_agent/prompts/`, `tests/replies/`
