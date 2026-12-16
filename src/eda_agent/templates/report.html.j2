@@ -51,7 +51,8 @@
 {% if not charts %}<p>No charts.</p>{% endif %}
 {% for c in charts %}<h3 id="chart-{{ c.n }}">Chart {{ c.n }}: {{ c.title }}</h3>
 {% if c.div %}{{ c.div|safe }}{% else %}<p>No rows to draw.</p>{% endif %}
-{% endfor %}
+{% if c.rest %}<p>{{ c.rest }}</p>
+{% endif %}{% endfor %}
 
 <h2>Columns</h2>
 <div class="scroll">

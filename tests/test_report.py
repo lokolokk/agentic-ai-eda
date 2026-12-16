@@ -735,3 +735,27 @@ def test_a_whole_table_fix_left_dismissed_gets_no_banner(tmp_path: Path) -> None
     )
 
     assert banners(html) == []
+
+
+# --- Others is said in words under its chart, not drawn ---
+
+
+def test_the_rest_of_the_groups_is_one_line_under_the_chart(tmp_path: Path) -> None:
+    patients = table(
+        spec(by="Diagnosis", measure="", total="count", title="Patients by Diagnosis"),
+        "count of rows",
+        ("Flu", 30, "group"),
+        ("Asthma", 20, "group"),
+        ("Others", 150, "others"),
+        ("Total", 200, "total"),
+    )
+
+    html = render_insights(tmp_path, insights(tables=(patients, LINE, EXTRA)))
+
+    line = "All other values of Diagnosis together: 150 (75.00% of the total)"
+    assert html.count(line) == 1
+    assert html.index('id="chart-1"') < html.index(line) < html.index('id="chart-2"')
+
+
+def test_a_chart_that_shows_every_group_has_no_such_line(tmp_path: Path) -> None:
+    assert "All other values" not in render_insights(tmp_path, insights(SHARE))

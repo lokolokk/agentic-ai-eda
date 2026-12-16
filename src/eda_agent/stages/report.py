@@ -19,6 +19,7 @@ from eda_agent.schemas import (
     Profile,
     SavedInsights,
     SavedPlan,
+    TotalsTable,
 )
 from eda_agent.stages.check import show
 from eda_agent.stages.draw import draw
@@ -103,7 +104,12 @@ def _insights_view(
         "lost_answer": _claim_view(answer, insights) if answer and not answer.kept else None,
         "findings": [_claim_view(c, insights) for c in claims if c.kept and not c.claim.answer],
         "charts": [
-            {"n": n, "title": t.spec.title, "div": draw(t.spec, t) if t.rows else ""}
+            {
+                "n": n,
+                "title": t.spec.title,
+                "div": draw(t.spec, t) if t.rows else "",
+                "rest": _rest_line(t),
+            }
             for n, t in enumerate(insights.tables[: insights.charts], start=1)
         ],
         "dropped": [_claim_view(c, insights) for c in claims if not c.kept and not c.claim.answer],
@@ -111,6 +117,18 @@ def _insights_view(
         if insights.charts
         else "",
     }
+
+
+def _rest_line(table: TotalsTable) -> str:
+    """The groups left out of a chart, in words: a bar for them would look like the biggest one."""
+    rest = next((r for r in table.rows if r.kind == "others"), None)
+    if rest is None:
+        return ""
+    line = f"All other values of {table.spec.by} together: {show(rest.value)}"
+    total = next((r for r in table.rows if r.kind == "total"), None)
+    if total and total.value and rest.value is not None:
+        line += f" ({show(100 * rest.value / total.value)}% of the total)"
+    return line
 
 
 def _claim_view(item: CheckedClaim, insights: SavedInsights) -> dict:

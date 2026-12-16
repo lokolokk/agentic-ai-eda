@@ -50,13 +50,13 @@ BAR = table(
 )
 
 
-def test_bar_shows_groups_others_and_missing_but_not_total() -> None:
+def test_bar_shows_groups_and_missing_but_not_others_or_total() -> None:
     html = draw(BAR.spec, BAR)
     fig = figure_data(html)
     trace = fig["data"][0]
     assert trace["type"] == "bar"
-    assert trace["x"] == ["France", "Others", "(missing)"]
-    assert trace["y"] == [110, 50, 5]
+    assert trace["x"] == ["France", "(missing)"]
+    assert trace["y"] == [110, 5]
     assert fig["layout"]["title"]["text"] == "Quantity by Country"
     assert fig["layout"]["yaxis"]["title"]["text"] == "sum of Quantity"
 
@@ -117,3 +117,17 @@ def test_hostile_text_comes_out_as_text() -> None:
     assert fig["data"][0]["x"][0] == "&lt;/script&gt;&lt;script&gt;x"
     assert fig["layout"]["title"]["text"].startswith("&lt;b&gt;bold&lt;/b&gt;")
     assert '&lt;a href="javascript:x"&gt;' in fig["data"][0]["x"][1]  # quotes stay quotes
+
+
+def test_others_gets_no_bar_however_big_it_is() -> None:
+    s = spec(by="Diagnosis", measure="", total="count", title="Patients by Diagnosis")
+    rows = table(
+        s,
+        ("Flu", 30, "group"),
+        ("Asthma", 18, "group"),
+        ("Others", 900, "others"),
+        ("Total", 948, "total"),
+    )
+    trace = figure_data(draw(s, rows))["data"][0]
+    assert trace["x"] == ["Flu", "Asthma"]
+    assert trace["y"] == [30, 18]

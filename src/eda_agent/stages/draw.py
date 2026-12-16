@@ -3,7 +3,8 @@
 The div goes into the report unescaped, so every piece of text (column names, group labels, the
 AI's title) is HTML-escaped before the figure is built. Plotly shows `&lt;` as the character `<`,
 so the reader sees the text as typed. The div does not carry plotly.js: the report loads it once.
-The Total row is not drawn (it would dwarf the groups); Others and (missing) are.
+Total and Others are not drawn: each is a sum of many groups and would tower over the real ones
+(the report says Others in words under the chart). (missing) is drawn.
 """
 
 from html import escape as _escape
@@ -24,7 +25,7 @@ def draw(spec: ChartSpec, table: TotalsTable) -> str:
     """A Plotly div for a bar, line or histogram spec. A `table` spec is never drawn."""
     if spec.type == "table":
         raise ValueError("a table spec is not drawn")
-    rows = [row for row in table.rows if row.kind != "total"]
+    rows = [row for row in table.rows if row.kind not in ("total", "others")]
     labels = [escape(row.label) for row in rows]
     values = [row.value for row in rows]
     if spec.type == "line":
