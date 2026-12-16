@@ -279,3 +279,18 @@ def test_a_tie_on_the_half_rounds_up_the_same_way_everywhere() -> None:
     assert kept(claim("total", "A", "2.13", "A averages 2.13"), mean)
     assert not kept(claim("total", "A", "2.12", "A averages 2.12"), mean)
     assert show(2.125) == "2.13" and show(110) == "110" and show(64.7) == "64.70"
+
+
+# --- the message for a dropped number ---
+
+
+def test_a_number_from_another_row_says_which_row() -> None:
+    checked = check_claim(claim("total", "France", "110", "France: 110, ahead of UK at 50"), BAR)
+    assert not checked.kept
+    assert "the number 50 is from another row (UK)" in checked.found
+
+
+def test_a_number_from_no_row_says_it_matches_nothing() -> None:
+    checked = check_claim(claim("total", "France", "110", "France: 110, up from 999"), BAR)
+    assert not checked.kept
+    assert "the number 999 in the text matches nothing code found" in checked.found

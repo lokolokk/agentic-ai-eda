@@ -83,8 +83,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T9: Three real runs (S, paid, with OK)
 
-- [ ] `--question "which countries buy the most?"`, `--question "which products sell the most?"`, no question: each report has the agreed shape and every shown number ✓
-- [ ] Tune prompts if claims are dropped for wording; note what changed
+- [x] `--question "which countries buy the most?"`, `--question "which products sell the most?"`, no question: each report has the agreed shape and every shown number ✓
+- [x] Tune prompts if claims are dropped for wording; note what changed (4 drops in the three runs, all wording; `insight_write_v1` gained "one row per sentence" and "never write the top-N", and the drop message names the other row)
 - [ ] Copy one run's chart and insight replies into `tests/replies/sample/` without `.sha256`; re-record `recorded/` if prompts changed
 - Files: `src/eda_agent/prompts/`, `tests/replies/`
 

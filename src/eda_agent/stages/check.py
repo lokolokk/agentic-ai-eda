@@ -177,5 +177,14 @@ def _text_problem(
             if share is None or not shown_matches(word, share):
                 return f"{word}% in the text does not match the share ({show(share)})"
         elif not any(shown_matches(word, a) for a in amounts if a is not None):
+            other = next(
+                (r for r in table.rows if r.value is not None and shown_matches(word, r.value)),
+                None,
+            )
+            if other is not None:
+                return (
+                    f"the number {word} is from another row ({other.label}); "
+                    "a claim may only use its own row or the Total"
+                )
             return f"the number {word} in the text matches nothing code found"
     return ""

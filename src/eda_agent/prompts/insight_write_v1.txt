@@ -12,6 +12,8 @@ Each claim is one sentence about one row of one table:
 - group: the row's label, copied exactly (for example France, or Others).
 - value: the number exactly as you write it in the sentence, in digits, with the same digits the table shows. Rounding a share to fewer digits is fine (66.67 may be written 67).
 - text: one sentence. Name what is measured, for example "money spent (Quantity × UnitPrice)". Write every number in digits, exactly as the table shows it or rounded. Do not write currency signs, "million", "k", or words like "double" or "a third". Do not write any number that is not in the table.
+- One row per sentence. Never put another row's number in the sentence, not even to compare. Write "France had the most orders: 110.", not "France had 110 orders, ahead of Spain's 55."
+- Never write how many groups a table shows, such as "top 10" or "top 5": that is a setting, not a number in the table. For the Others row, write "all other countries" (or products, and so on), for example "All other countries make up 24% of orders."
 - answer: true only for the claim that answers the user's question.
 
 What to write:
