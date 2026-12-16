@@ -61,7 +61,7 @@ If any other existing test breaks, I stop and ask.
 ## Paid Qwen calls (needs your OK when we get there)
 
 - T6: record chart and insight replies for `tiny` and `sample` (2 runs). The recorder replays the old inspector and planner recordings and copies their `.json` and `.sha256` files into the new folder, so the swap keeps them.
-- T9: the three real runs from the success line, then copy one run's chart and insight replies into `tests/replies/sample/` without the `.sha256` file, so `/verify` does not go stale when a prompt changes. Re-record `recorded/` once more if prompts changed.
+- T9: the three real runs from the success line. Re-record `recorded/` if prompts changed. `tests/replies/sample/` stays hand-written (changed 2026-12-16, user chose): it holds a planted wrong claim the tests rely on, and it has no `.sha256`, so `/verify` does not go stale.
 
 ## Risks
 
