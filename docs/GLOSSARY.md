@@ -114,6 +114,12 @@ _Avoid_: Rejected claim, hallucination
 The 3 to 5 strongest checked claims, shown at the top of the report. With a question they come right after the answer.
 _Avoid_: Summary, highlights
 
+### Chat
+
+**Tool**:
+One action from the fixed set the chat agent may pick for a message (Chart, SQL, Re-clean, Can't do). Only developers add to the set.
+_Avoid_: Command, skill, plugin
+
 ### Tests
 
 **Saved reply**:
