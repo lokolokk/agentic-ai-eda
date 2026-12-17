@@ -108,6 +108,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - SQL locks: no file access (only the cleaned table is visible), read-only, one statement, a 10-second time limit. A blocked or failed query goes back to Qwen with the error for one retry, then Can't do. The 5-row rule applies to what comes back.
   - When in doubt, hide: code trusts only a row count it adds itself to a query that totals by group; any other SQL result counts as one row per number and is hidden from Qwen. The user sees it all. A list of 37 customers reaches Qwen as "37 rows, all hidden", so it can still claim "37 customers" ✓ ([ADR-0017](adr/0017-qwen-writes-read-only-sql-and-sees-summaries.md)).
   - Closing the app starts fresh: the chat is gone, the run folders stay in `runs/`. No list of past runs and no resume in M6.
+  - Cost cap: at most 8 Qwen calls per chat message; past that the message stops with "This took too many steps". Real M5 runs (2026-12-15/16): a full run is about 16k tokens in and 2.4k out; a chart or SQL follow-up is estimated at about half that, a re-clean about one full run.
   - Later option, not M6: run with a local model (Ollama speaks the same OpenAI-style API as `llm.py`), noted in the README. The small-group rule stays either way.
   - Parked (user, 2026-12-17): the app's screen and UI design (does the page show the report, then chat, or only chat; layout; report look). To be discussed later with UI skills and guidelines the user finds, or that Claude finds from the user's requests.
 
