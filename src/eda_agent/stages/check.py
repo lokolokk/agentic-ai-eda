@@ -13,7 +13,9 @@ Which kinds each table allows:
 The numbers in the sentence (plan rule 6). Each must match a number code found, at the digits the
 sentence shows ("65%" passes for 64.7; "4,909" for 4909; "66%" fails):
 - a number with a % or "percent" after it must match the share;
-- another number must match the row's value or the table's Total;
+- another number must match the row's value. The table's Total is accepted only as what the row
+  is out of ("110 of 160", "of all 160"), never as the row's own number;
+- a number followed by "million", "k" and the like fails: the tables hold plain numbers;
 - "#2", "2nd" must be the row's real rank;
 - numbers inside the filter value or a column name ("Q1 sales") are not checked, and neither are
   numbers inside the group label ("2011", "85123A") the first time it appears in the sentence;
@@ -31,6 +33,8 @@ from eda_agent.shared import VALUE_MAX, Unfixed, clean
 NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 PERCENT = re.compile(r"\s?(?:%|percent\b)")
 ORDINAL = re.compile(r"(?:st|nd|rd|th)\b")
+MAGNITUDE = re.compile(r"(?:[kKmMbB]|bn)\b|\s?(?i:thousand|million|billion|trillion)\b")
+OUT_OF = re.compile(r"\bof\s+(?:all\s+|the\s+)?$", re.IGNORECASE)
 WRITTEN = re.compile(r"[+-]?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*%?|[+-]?\s*\.\d+\s*%?")
 ROW_ORDER = ("group", "bin", "others", "missing", "total")  # a group named "Total" beats the row
 
@@ -175,19 +179,24 @@ def _text_problem(
     # A label is exempt once, where it names the row: "Store 999 sold 999 units" checks the second.
     named = [re.search(re.escape(label), text) for label in labels if label]
     spans += [m.span() for m in named if m]
-    amounts = [row.value] + ([total.value] if total is not None else [])
     for number in NUMBER.finditer(text):
         start, end = number.span()
         if any(a <= start and end <= b for a, b in spans):
             continue
         word = number.group()
+        if scale := MAGNITUDE.match(text, end):
+            return f"{scale.group().strip()!r} in the text multiplies {word}; write the full number"
         if text[start - 1 : start] == "#" or ORDINAL.match(text, end):
             if rank is None or not shown_matches(word, rank) or "." in word:
                 return f"rank {word} in the text is not the real rank ({rank})"
         elif PERCENT.match(text, end):
             if share is None or not shown_matches(word, share):
                 return f"{word}% in the text does not match the share ({show(share)})"
-        elif not any(shown_matches(word, a) for a in amounts if a is not None):
+        elif not shown_matches(word, row.value):
+            if total is not None and total.value is not None and shown_matches(word, total.value):
+                if OUT_OF.search(text[:start]):
+                    continue
+                return f"the number {word} is the Total, not the number for {row.label}"
             other = next(
                 (r for r in table.rows if r.value is not None and shown_matches(word, r.value)),
                 None,

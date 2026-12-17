@@ -316,3 +316,41 @@ def test_a_wrong_number_that_equals_the_group_label_is_still_checked() -> None:
     t = table(spec(by="Store"), ("999", 100, "group"), ("Total", 100, "total"))
     assert kept(claim("total", "999", "100", "Store 999 sold 100 units."), t)
     assert not kept(claim("total", "999", "100", "Store 999 sold 999 units."), t)
+
+
+# --- the Total is not the row's number; magnitude words are read (review-2axis) ---
+
+
+@pytest.mark.parametrize(
+    ("text", "ok"),
+    [
+        ("France sold 160 units.", False),
+        ("France sold 110 units. It sold 160 in March.", False),
+        ("France sold 110 of 160 units.", True),
+        ("France sold 110 of all 160 units.", True),
+        ("France sold 110 out of the 160 units.", True),
+        ("France sold 110 out of a total of 160 units.", True),
+    ],
+)
+def test_the_total_is_accepted_only_as_what_the_row_is_out_of(text: str, ok: bool) -> None:
+    assert kept(claim("total", "France", "110", text), BAR) is ok
+
+
+def test_a_total_used_as_the_rows_number_says_so() -> None:
+    checked = check_claim(claim("total", "France", "110", "France sold 160 units."), BAR)
+    assert "160 is the Total, not the number for France" in checked.found
+
+
+@pytest.mark.parametrize(
+    "written",
+    ["110 million", "110 Million", "110 billion", "110 thousand", "110k", "110K", "110M", "110bn"],
+)
+def test_a_magnitude_after_the_number_drops_the_claim(written: str) -> None:
+    checked = check_claim(claim("total", "France", "110", f"France sold {written} units."), BAR)
+    assert not checked.kept
+    assert "multiplies 110" in checked.found
+
+
+@pytest.mark.parametrize("text", ["France sold 110 mugs.", "France sold 110 kettles."])
+def test_a_word_that_only_starts_like_a_magnitude_is_fine(text: str) -> None:
+    assert kept(claim("total", "France", "110", text), BAR)

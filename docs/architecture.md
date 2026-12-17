@@ -60,6 +60,7 @@ src/eda_agent/
 ├── llm.py          # the ONLY place that calls Qwen; validate + retry; logs model, prompt version, tokens, cost
 ├── replay.py       # saved replies instead of Qwen (tests, /verify); recorder; fingerprints
 ├── schemas.py      # Pydantic: Profile, Issue, Operation, CleaningPlan, Decision, ChartSpec, Claim
+├── shared.py       # small helpers both stages/ and agents/ use
 ├── prompts/        # prompt text files, versioned
 ├── agents/         # inspector, planner, chart, insight (LLM)
 ├── stages/         # ingest, profile, rules, impact, clean, verify, tables, draw, check, report (plain code)
@@ -74,7 +75,7 @@ tests/              # pytest; tests/replies/ holds saved Qwen replies (hand-writ
 ## Data flow
 
 - Data lives on disk as Parquet, keyed by run. Graph state holds the **path** and small summaries, never a DataFrame (checkpointers serialize state at every step).
-- The LLM receives profiles and issue summaries. Column names and sample values are delimited, truncated and marked as data.
+- The LLM receives profiles, issue summaries and the totals tables code computes, never rows (ADR-0009, with one known gap listed there). Column names and sample values are delimited, truncated and marked as data.
 - Every LLM reply is parsed into a Pydantic model. A failed parse is retried with the error message.
 - `plan.json` holds the operations with their size, the numbers they promise and the decision (`SavedPlan`); Clean applies the approved ones. Later the approved plan is also exported with a standalone pandas/DuckDB script.
 - Clean builds one DuckDB table per operation from the one before, so an undone operation just drops its table. Each operation kind is one function that returns the SQL (the `APPLY` table); values are bound parameters and column names are quoted.

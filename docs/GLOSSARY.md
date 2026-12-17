@@ -111,7 +111,7 @@ A claim whose number code could not confirm. It is listed at the bottom of the r
 _Avoid_: Rejected claim, hallucination
 
 **Key findings**:
-The 3 to 5 strongest checked claims, shown at the top of the report when there is no question.
+The 3 to 5 strongest checked claims, shown at the top of the report. With a question they come right after the answer.
 _Avoid_: Summary, highlights
 
 ### Tests
