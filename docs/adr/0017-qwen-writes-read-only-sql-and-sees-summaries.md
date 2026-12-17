@@ -29,6 +29,16 @@ Known limits:
 - Counting the rows a query returns is not enough: `FROM data d, range(5) WHERE <one customer>` returns one real row 5 times and would pass the 5-row rule (tried on the sample). The T7 design must count rows of `data` itself.
 - Two queries that differ by one row reveal that row by subtraction. A per-result 5-row rule cannot see this.
 
+## How a SQL answer is counted (decided with the user, 2026-12-17)
+
+Qwen picks the rows, code does the math. For an answer Qwen may comment on, its query returns only the ids of rows in `data` (from `read_parquet(..., file_row_number=true)`). Code fetches those real rows by id, then totals and counts them itself, like a chart table, and the 5-row rule applies to its counts. A row returned twice counts once, and a made-up value cannot get in.
+
+A question that needs its own math (average basket size per order: total each order, then average) still runs as a full query. The user sees the result; Qwen gets it as hidden and writes nothing about it.
+
+Rejected: Qwen writes the totals and code adds a count, or code reads Qwen's query and allows only some totals. The first can be cheated (see known limits), the second needs a large allowlist over DuckDB's parse tree.
+
+For T7: the id query can pick more than the 10,000 rows `run_sql` returns today, so the cap needs to fit it.
+
 ## Considered options
 
 - **Chart form only:** rejected. Questions outside the form would all be Can't do.

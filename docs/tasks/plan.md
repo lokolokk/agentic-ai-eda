@@ -77,4 +77,4 @@ T2 comes second because it is the biggest unknown: if DuckDB cannot be locked do
 
 1. **Before T3:** are histogram bins and line time steps with fewer than 5 rows hidden too? A daily line on the sample could lose many points.
 2. **Before T3:** the profile already sends min, max and, for columns with 20 values or fewer, every value with its count. A max salary is one person's value. Same 5-row rule there?
-3. **Before T7:** how an SQL result becomes a table code can check and count. A query can return any number of columns, and "code adds its own count" means code must know the query's grouping. T2 tries designs (for example, code wraps Qwen's query and does the grouping itself); the pick comes back to you.
+3. **Answered 2026-12-17** (Qwen picks the rows, code counts: [ADR-0017](../adr/0017-qwen-writes-read-only-sql-and-sees-summaries.md)). Was: how an SQL result becomes a table code can check and count. A query can return any number of columns, and "code adds its own count" means code must know the query's grouping. T2 tries designs (for example, code wraps Qwen's query and does the grouping itself); the pick comes back to you.
