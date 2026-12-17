@@ -105,6 +105,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - Chat memory: the chat agent sees the last 5 messages (what the user typed, the tool it picked and its settings), so "now just France" works. Never rows, only the summaries it already saw.
   - The chat loop is a second LangGraph graph (agent → tool → agent), reusing the approval pause and the checkpointer ([ADR-0016](adr/0016-chat-is-a-router-loop-over-a-fixed-tool-set.md)).
   - Terminal chat too: `eda-agent chat <csv>` runs the same chat graph with the same tools, approval as y/n, `add` to put the last answer in the report, and charts saved as files (their path is printed). Plain text, no terminal polish. It lets chat be built and checked before the app's UI is designed. The one-shot `eda-agent <csv>` stays as it is for the eval.
+  - SQL locks: no file access (only the cleaned table is visible), read-only, one statement, a 10-second time limit. A blocked or failed query goes back to Qwen with the error for one retry, then Can't do. The 5-row rule applies to what comes back.
   - Later option, not M6: run with a local model (Ollama speaks the same OpenAI-style API as `llm.py`), noted in the README. The small-group rule stays either way.
   - Parked (user, 2026-12-17): the app's screen and UI design (does the page show the report, then chat, or only chat; layout; report look). To be discussed later with UI skills and guidelines the user finds, or that Claude finds from the user's requests.
 
