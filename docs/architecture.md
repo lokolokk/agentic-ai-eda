@@ -50,7 +50,7 @@ flowchart TD
 | Report | stage | `stages/report.py` | everything → HTML report, cleaned data, cleaning log, reproduction script |
 
 - **Agents** (4) call the LLM. Each has its own name, prompt file and role. Their tests replay saved LLM replies.
-- **Stages** (10) are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
+- **Stages** (11) are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
 - There is no "coder" agent. Code that runs on the data is always ours; the "LLM writes free code" style exists only as an eval baseline.
 
 ## Modules
