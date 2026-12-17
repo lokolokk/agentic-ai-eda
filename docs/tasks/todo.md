@@ -14,8 +14,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T2: SQL lockdown spike (M)
 
-- [ ] Threat tests first: reading a temp file (`read_csv`, `read_text`), `COPY TO`, `ATTACH`, `INSTALL`/`LOAD`, `SET` back on, a write, two statements, a query over 10 s: all blocked; `SELECT ... FROM data GROUP BY ...` runs
-- [ ] `run_sql(parquet_path, sql) -> result or error line` in `stages/sql.py`, locks per rule 10, settings checked against the DuckDB 2.0 docs
+- [x] Threat tests first: reading a temp file (`read_csv`, `read_text`), `COPY TO`, `ATTACH`, `INSTALL`/`LOAD`, `SET` back on, a write, two statements, a query over 10 s: all blocked; `SELECT ... FROM data GROUP BY ...` runs
+- [x] `run_sql(parquet_path, sql) -> result or error line` in `stages/sql.py`, locks per rule 10, settings checked against the DuckDB 2.0 docs
 - [ ] Try designs for open question 3 and bring one back to the user; record the pick in ADR-0017
 - Files: `src/eda_agent/stages/sql.py`, `tests/test_sql.py`, `docs/adr/0017-...md`
 

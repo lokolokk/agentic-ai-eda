@@ -11,6 +11,23 @@ Locks: only the cleaned table is visible and no file can be read, the connection
 
 What comes back to Qwen follows ADR-0009: a number with fewer than 5 rows behind it is hidden. Code trusts only a row count it adds itself to a query that totals by group; for any other query it assumes one row per number and hides it (when in doubt, hide). The user sees the full result. Code adds the row count as the Total, so a claim like "37 customers" is checked like any other total (ADR-0007).
 
+## How the locks are built (spike, 2026-12-17, DuckDB 2.0.1)
+
+`stages/sql.py`, threat tests in `tests/test_sql.py`. Each call gets a fresh in-memory database holding only the table `data`, then three layers:
+
+- **Settings:** external access off, the local file system disabled, extensions off, Python variables not readable as tables, 1 GB of memory, then the configuration is locked ([Securing DuckDB](https://duckdb.org/docs/2.0/operations_manual/securing_duckdb/overview)). No `allowed_paths`: an allowed path is writable too ([duckdb#28083](https://github.com/duckdb/duckdb/issues/28083)).
+- **One statement of type SELECT:** without this, `COMMIT`, `ATTACH ':memory:'`, `SET VARIABLE` and `CREATE TEMP TABLE` run.
+- **Read-only transaction:** without this, `WITH x AS (DELETE FROM data RETURNING *) SELECT ...` runs. DuckDB 2.0 allows [data-modifying CTEs](https://duckdb.org/docs/2.0/sql/query_syntax/with) and types them as SELECT.
+
+Also: a timer interrupts the query after 10 seconds, and a result over 10,000 rows is refused.
+
+The error sent back for the retry is DuckDB's own message only for parser, binder and catalog errors from planning against an empty copy of the table. DuckDB quotes cell values in runtime errors (`CAST(name AS INT)` says the name), so those get a line written by code.
+
+Known limits:
+
+- DuckDB's docs say these settings are defense in depth, "not a substitute for proper sandboxing" of untrusted SQL. In-process is accepted for M6 (local, the owner's own data). A separate process or container is to be decided before the public demo (ADR-0010, M8).
+- Two queries that differ by one row reveal that row by subtraction. A per-result 5-row rule cannot see this.
+
 ## Considered options
 
 - **Chart form only:** rejected. Questions outside the form would all be Can't do.
