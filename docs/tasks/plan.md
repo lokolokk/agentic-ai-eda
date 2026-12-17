@@ -1,78 +1,80 @@
-# Plan: milestone 5, charts and insights
+# Plan: milestone 6, chat and the app
 
-Source: [M5 intent in prd.md](../prd.md#milestone-5-intent-confirmed-2026-12-15), [ADR-0006](../adr/0006-chartspec-instead-of-generated-code.md), [ADR-0007](../adr/0007-insights-as-checked-claims.md), [ADR-0015](../adr/0015-charts-and-claims-share-totals-tables.md). Tasks: [todo.md](todo.md). Milestone 4 is merged (PR #4); its plan is in git history.
+Source: [M6 intent and grill decisions in prd.md](../prd.md#milestone-6-intent-confirmed-2026-12-17), [ADR-0009](../adr/0009-llm-sees-summaries-only.md), [ADR-0016](../adr/0016-chat-is-a-router-loop-over-a-fixed-tool-set.md), [ADR-0017](../adr/0017-qwen-writes-read-only-sql-and-sees-summaries.md). Tasks: [todo.md](todo.md). Milestone 5 is merged (PR #6, `c457399`); its plan is in git history.
 
 ## Overview
 
 ```
-uv run eda-agent samples/online_retail_5k.csv --yes --question "which countries buy the most?"
-→ ... clean (as in M4) → chart agent orders 3 to 6 chart specs → code computes each totals table
-→ insight agent reads specs + tables, asks for up to 3 more, writes claims → code checks every number
-→ runs/<time>/insights.json
-→ report: question + ✓ answer (or Key findings) · charts · data and cleaning · dropped claims
-→ prints "Answer: ..." and "Report: runs/<time>/report.html (3 findings, 4 charts, 1 dropped)"
+uv run eda-agent samples/online_retail_5k.csv --chat
+What do you want to find out? (Enter to skip) which countries buy the most?
+→ the M5 pipeline (approve with y/n/note) → Report: runs/<time>/report.html
+Ask a follow-up: now just France, by month
+✓ ... (checked findings)   Chart: runs/<time>/followups/1/chart.html
+Ask a follow-up: add
+Added to the report.
+Ask a follow-up: which customers will leave?
+This needs different cleaning: drop 1,454 rows with no CustomerID. Redo? [y/n]
 ```
 
-## Decisions
+The app (Streamlit) and the report restyle come last, after the UI design talk (parked by the user, 2026-12-17). Everything before that is built and checked through the terminal chat.
 
-Settled in the interview and grill (2026-12-15): see the M5 intent in `prd.md`. Build rules that follow from them:
+## Build rules
+
+Settled in the interview and grill (2026-12-17). Rules that follow from them:
 
 | # | Rule | Why |
 |---|---|---|
-| 1 | Graph: `cleaner → chart → totals → insight → report`. Node `totals` writes the state key `tables` (a node cannot share a state key's name). Both agents get `cleaned_profile`, never `profile`. | ADR-0015, handoff gotcha |
-| 2 | The spec form: `type` (bar, line, histogram, table), `by`, `time_step`, `measure`, `times`, `total` (sum, count, mean), `top` (≤ 10), one filter (`filter_column`, `operator`, `value`), `log_scale`, `title`. Flat, no `oneOf` (ADR-0003). `table` is the insight agent's extra table: same form, not drawn. | Grill Q13 |
-| 3 | Code checks a spec against the cleaned profile: real column, `measure` and `times` are number columns, `time_step` only on a date or timestamp column, `top` ≤ 10. A broken spec is retried with the error. | ADR-0006 |
-| 4 | Others, Total and (missing): bar and table with `sum` or `count` get an "Others" row and a "Total" row; `mean` gets neither (a share of a mean means nothing). Line: no `top`, every time step in order. Histogram: 20 bins, no Others or Total. Missing `by` values show as "(missing)" and count in the total. | Grill Q10, Q14; defaults for cases the grill did not cover |
-| 5 | Claim kinds: `total`, `share`, `top`. A claim names its table and its group. Code recomputes the value from that table. `share` needs a Total row (bar or table with sum or count). `top` ranks by value, never by time order. Histogram tables allow `total` only. | Grill Q6; rule 4 |
-| 6 | Numbers in a claim's text: every number must match a checked number (value, share, rank) to the number's own shown digits: "65%" passes for 64.7, "110" for 110.0, "4,909" for 4909. Numbers that are part of the group label, the filter value or the measure's name ("2011", "85123A") are not checked. Anything else fails, and the claim is dropped. | Grill Q6 |
-| 7 | Insight agent: `insight_ask` rounds, then one `insight_write`, each with its own prompt file and reply schema, each validated and retried as usual. The cap is a setting, `EDA_AGENT_INSIGHT_CALLS`, default 2: N calls = N−1 ask rounds, then the write. An ask round that wants no tables ends the asking early. | ADR-0015 |
-| 8 | The `<data>` block for both agents: cleaned profile, question, column meanings, cleaning summary (applied, undone, not approved). Nothing else. | Grill Q9, ADR-0009 |
-| 9 | ⚠ notes come from code, not the AI: a claim whose group, measure or filter column had a fix undone or not approved gets "⚠ the fix for X was undone/not approved". No ⚠ for a fix the Inspector dismissed and that stayed dismissed: it was never meant to run (user chose, Checkpoint B). A whole-table fix (e.g. drop duplicates) that was undone or not approved adds no ⚠ to claims; the report shows one banner above Insights instead (T7). | Grill Q4, Checkpoint A |
-| 10 | `insights.json` holds the specs, tables and claims (kept and dropped, with what code found). The CLI reads it for `Answer:` and the counts. No file means no counts, like `Cleaned:` (the faked-pipeline tests stay as they are). | Grill Q18 |
-| 11 | Charts: Plotly figures, HTML divs with `include_plotlyjs=False`; the report loads plotly.js once from the CDN. The divs go into the report unescaped, so all text in them (column names, AI titles) is escaped before the figure is built. A test uses a column named `</script><script>x`. | Grill Q3, ADR-0009 |
-| 12 | The CLI writes stdout as UTF-8 (`✓`, `→` and non-Latin group names fail under cp1252). A test runs it with a cp1252 stdout. | Handoff gotcha |
-| 13 | No currency signs anywhere. Every answer names its measure: "by money spent (Quantity × UnitPrice)". | Grill Q2, Q15 |
+| 1 | Step bodies leave `build_graph`: plain functions in `steps.py` (state in, dict out, config and sender passed in). `graph.py` only wires them; only `approve` (the `interrupt()`) stays in `graph.py`. | Handoff; first M6 check |
+| 2 | Files never collide: a follow-up writes to `<run>/followups/<n>/`; a re-clean writes a new attempt folder `<run>/attempt_<n>/` that reuses the input `data.parquet`. The first report is never overwritten. | Advisor; handoff |
+| 3 | Every totals row carries `n`, the rows behind it, computed by code. Qwen gets a masked copy: rows with `n` < 5 are hidden, and code hides more when the Total minus the shown rows would reveal one hidden row. The user, `insights.json` and the report keep the full table. Claims are checked against the masked copy, so a claim on a hidden row is dropped even if the number is right. | ADR-0009 |
+| 4 | Unmasked tables must reach Qwen byte-for-byte as today, so recorded replies only go stale where something is really hidden. | Keeps paid re-recording small |
+| 5 | The router reply is flat (ADR-0003): `tool` (`chart`, `sql`, `reclean`, `cant_do`) plus every field, `''` when unused. Its `<data>`: cleaned profile, cleaning summary, the last 5 messages (what was typed, the tool and its settings). Never rows, never a table Qwen was not already sent masked. | ADR-0016 |
+| 6 | One chat message = one graph invoke: `router → tool → END`. Memory lives in the checkpointer under the chat's `thread_id`. | ADR-0016 |
+| 7 | A counting wrapper around the sender stops a message at 8 Qwen calls: "This took too many steps. Try a simpler question." | Grill Q11 |
+| 8 | Can't do saves what was typed and the reason to `<run>/cant_do.jsonl`. | Grill Q3 |
+| 9 | Re-clean: inspector and planner run again with the new question; code compares the new plan with the decisions already made. Same operation (kind, column, settings) keeps its decision; new or changed destructive ones go to the approval pause; dropped ones are listed. Then clean from the input into a new attempt folder, chart, totals, insight, report. | Grill Q1 |
+| 10 | SQL locks per ADR-0017: only the cleaned table, no file access, read-only, one statement, 10 seconds. Settings are checked against the DuckDB 2.0 docs, never taken from memory. Threat tests use a temp file, never `.env`. | ADR-0017 |
+| 11 | Terminal chat is a flag, `eda-agent <csv> --chat`, not a subcommand: a subcommand would break `eda-agent sample.csv`. (Changes the PRD's `eda-agent chat <csv>`.) Inside: `add`, `quit`, y/n approvals; charts are saved as HTML files and their path printed. | Grill Q7; `test_cli` |
+| 12 | Default `pytest` stays free: hand-written saved replies for the router; the `/verify` skill gets a scripted terminal-chat step. | CLAUDE.md |
 
 ## Task order
 
 ```
-T1 totals engine ─► T2 draw ─► T3 chart agent ─┐
-T1 ─► T4 claim check ─► T5 insight agent ──────┴─► T6 wire into graph + re-record ─► T7 report ─► T8 CLI
-T8 ─► T9 three real runs + sample replies ─► T10 docs, review, PR
+T1 steps without the graph ─► T2 SQL lockdown spike ─► T3 rows behind every number (leak fix)
+   ─► T4 router agent ─► T5 chat graph: Chart + Can't do + cap ─► T6 terminal chat (--chat)
+   ─► Checkpoint A ─► T7 SQL tool ─► T8 plan diff ─► T9 re-clean tool ─► T10 add to report
+   ─► Checkpoint B (paid run, with OK) ─► UI design talk ─► T11+ app and report restyle ─► docs, PR
 ```
 
-Riskiest first: the totals engine and the claim check (T1, T4) are pure code, tested on small hand-made tables before any AI is involved. Checkpoints after T5, T8 and T9.
+T2 comes second because it is the biggest unknown: if DuckDB cannot be locked down, ADR-0017 changes before anything builds on it.
 
 ## Tests that may change (needs your OK)
 
-Expected values only, unless marked. Values come from hand counts or plain DuckDB, never from the new code.
-
-- `test_stub_agents.py`: **deleted**. Both agents become real; new tests replace it (`test_chart_agent.py`, `test_insight.py`).
-- `test_schemas.py::test_agent_outputs_start_empty`: stops calling `ChartSpec()` and `Claim()` with no fields (they get required fields). `CleaningPlan().operations == []` stays.
-- `test_graph.py`: `send.calls == 2` becomes 5; state keys gain `tables`; the run-file list gains `insights.json`.
-- `test_graph.py::test_nothing_pending_means_no_pause`: **input change**. Its `FakeSend(inspector, planner)` runs out at the chart agent, so it gets chart and insight replies too.
-- `test_cli.py::test_sample_runs_end_to_end`: the `Report:` line gains counts; the file list gains `insights.json` (the only full-run file list in `test_cli`; the others stop before cleaning).
-- `test_report.py::test_unbuilt_sections_say_so`: "Not built yet" count 2 becomes 0; it checks the new empty texts and the section order.
-- `test_recorded.py`: no edit, but it goes red at T6 (no recorded chart or insight replies). T6 re-records **only the new agents** (paid, a few cents), replaying the old inspector and planner recordings, so its expected counts stay the same.
-- `.claude/skills/verify/SKILL.md` step 3: new expected lines (not a test), updated in the task that changes each output: T6, T7, T8.
-
-If any other existing test breaks, I stop and ask.
+| Test | Why |
+|---|---|
+| `test_graph.py` | T1 moves the step bodies; expected results stay the same |
+| `test_tables.py`, `test_check.py`, `test_insight.py` | T3 adds `n` to every row and the masked copy |
+| `test_recorded.py` | T3 may make a recorded reply stale where a row is now hidden (re-record is paid) |
+| `test_cli.py` | T6 adds `--chat` and the opening question |
+| `test_report.py` | T10 adds a Follow-ups section |
 
 ## Paid Qwen calls (needs your OK when we get there)
 
-- T6: record chart and insight replies for `tiny` and `sample` (2 runs). The recorder replays the old inspector and planner recordings and copies their `.json` and `.sha256` files into the new folder, so the swap keeps them.
-- T9: the three real runs from the success line. Re-record `recorded/` if prompts changed. `tests/replies/sample/` stays hand-written (changed 2026-12-16, user chose): it holds a planted wrong claim the tests rely on, and it has no `.sha256`, so `/verify` does not go stale.
+- After T3: re-record the recorded replies that went stale (only if a row is hidden in them).
+- Checkpoint B: one scripted chat on the sample (a chart follow-up, a SQL follow-up, a re-clean) to record router replies and check the shape.
 
 ## Risks
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| The AI words claims so that good numbers fail the text check ("about a third") | Med | The prompt asks for digits; the three real runs show the dropped list; tune the prompt, not the check |
-| The answer claim is dropped on a real run | Med | It is shown as dropped with what code found (Grill Q16); counts as a finding in T9, not a crash |
-| plotly.js from the CDN: the report shows no charts offline | Low | Accepted (Grill Q3); the tables stay readable under each claim |
-| A chart title or group name breaks out of the Plotly div | High | Rule 11 and its test |
-| Re-recording replays changes inspector or planner output | Low | Only new agents are recorded in T6 (rule above) |
+| DuckDB 2.0 cannot block file reads or switch settings back on | High | T2 spike first; if it fails, back to the user before ADR-0017 is built on |
+| No native query timeout | Med | interrupt the connection from a timer; tested in T2 |
+| Qwen picks the wrong tool or writes broken SQL | Med | checked reply, one retry, then Can't do; Checkpoint B shows how often |
+| Hiding small groups empties daily lines or histograms on small data | Med | open question 1 |
+| Re-clean costs about a full run | Low | 8-call cap; only when the router flags it |
 
-## Open questions
+## Open questions (answer before the task that needs it)
 
-- None. Plan approved 2026-12-15, with the four defaults in rule 4 and the `table` spec type, the test list above (including deleting `test_stub_agents.py` and the `FakeSend` input change in `test_graph`), and the paid runs in T6 and T9.
+1. **Before T3:** are histogram bins and line time steps with fewer than 5 rows hidden too? A daily line on the sample could lose many points.
+2. **Before T3:** the profile already sends min, max and, for columns with 20 values or fewer, every value with its count. A max salary is one person's value. Same 5-row rule there?
+3. **Before T7:** how an SQL result becomes a table code can check and count. A query can return any number of columns, and "code adds its own count" means code must know the query's grouping. T2 tries designs (for example, code wraps Qwen's query and does the grouping itself); the pick comes back to you.
