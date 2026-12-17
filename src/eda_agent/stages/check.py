@@ -15,8 +15,8 @@ sentence shows ("65%" passes for 64.7; "4,909" for 4909; "66%" fails):
 - a number with a % or "percent" after it must match the share;
 - another number must match the row's value or the table's Total;
 - "#2", "2nd" must be the row's real rank;
-- numbers inside the group label, the filter value or a column name are not checked ("2011",
-  "85123A", "Q1 sales");
+- numbers inside the filter value or a column name ("Q1 sales") are not checked, and neither are
+  numbers inside the group label ("2011", "85123A") the first time it appears in the sentence;
 - anything else fails and the claim is dropped.
 """
 

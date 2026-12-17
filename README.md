@@ -10,7 +10,7 @@ Needs [uv](https://docs.astral.sh/uv/) and a Qwen API key (copy `.env.example` t
 
 ```
 uv sync
-uv run --env-file .env eda-agent samples/online_retail_5k.csv --question "which countries buy the most?"
+uv run --env-file .env eda-agent samples/online_retail_5k.csv --question "which products sell the most?"
 ```
 
 It asks y/n/note for each fix that needs approval:

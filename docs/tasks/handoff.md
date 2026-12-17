@@ -30,17 +30,27 @@ What we expect to need (not designed yet):
 - Only stdout is UTF-8. An error line with non-Latin text can still fail under a cp1252 stderr.
 - Real Qwen plans cleaning differently between runs: the sample cleaned to 4,909 or 4,921 rows. A live demo should expect that. The eval (M7) should average over seeds.
 - `tests/replies/sample/` stays hand-written: it holds a planted wrong claim (Norway, 75 not 73) that tests rely on. To re-record one agent in `recorded/`, delete its `.json` and `.sha256` and run the live test.
-- Carried from M4: notes are recorded only; a badly formed CSV can load wrongly; DECIMAL columns are not number types; `measure()` does not `SET TimeZone`.
+- Carried from M4:
+  - Notes are recorded only. A badly formed CSV can load wrongly with no error. DECIMAL columns are not number types. `measure()` does not `SET TimeZone`.
+  - Convert runs last (ADR-0014); values that do not convert become missing, and nothing fixes what is left.
+  - `cleaned.csv` holds the same values but the text may differ from the input (`18` → `18.0`).
+  - Clean keeps one DuckDB table per operation: measure the memory before the demo.
+  - `cap_outliers` always asks; revisit after the eval.
+  - Only `IngestError`, `ConfigError`, `LLMError` and `NoTerminalError` become one-line messages.
 
 ## How to work (user preferences)
 
 - One task at a time: stop after each task and wait for the user's go, not only at checkpoints.
+- Expected values in tests come from hand counts or plain DuckDB, never from the code under test.
+- Run the `/verify` skill before each code commit. Call the advisor before substantive work, at checkpoints and before declaring done.
+- For a choice, show what the user types and sees: "you type X, you see Y".
 - Ask before `git push` and before merging to `main`. Ask before editing an existing test, and before paid Qwen calls.
 - The user has ADHD: key points only, plain words, one question at a time. Explain with a tiny everyday example or "you type X, you see Y" before any detail.
 - No Claude attribution in commits or PRs (see `CLAUDE.md` Lessons).
 
 ## Gotchas
 
+- **In a worktree there is no `.env`.** It lives in the main checkout: `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env ...`.
 - **`.env` is off limits to the agent.** Run scripts that need the key with `uv run --env-file .env ...`.
 - **Qwen:** Singapore workspace key and workspace URL. Strict `json_schema` works (ADR-0003); temperature 0 is accepted.
 - **Qwen settings are removed from the environment in every non-`live` test** (`tests/conftest.py`).
