@@ -20,9 +20,10 @@ sentence shows ("65%" passes for 64.7; "4,909" for 4909; "66%" fails):
 - anything else fails and the claim is dropped.
 """
 
+import math
 import re
 from collections.abc import Sequence
-from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 
 from eda_agent.schemas import CheckedClaim, Claim, TotalsRow, TotalsTable
 from eda_agent.shared import VALUE_MAX, Unfixed, clean
@@ -37,7 +38,9 @@ ROW_ORDER = ("group", "bin", "others", "missing", "total")  # a group named "Tot
 def _round(actual: int | float, places: int) -> Decimal:
     """Round half up on the number as printed (repr), so 2.125 gives 2.13 at 2 places."""
     exact = Decimal(actual) if isinstance(actual, int) else Decimal(repr(actual))
-    return exact.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
+    with localcontext() as context:
+        context.prec = 400  # the default 28 digits cannot hold a very large total
+        return exact.quantize(Decimal(1).scaleb(-places), rounding=ROUND_HALF_UP)
 
 
 def show(value: int | float | None) -> str:
@@ -45,6 +48,8 @@ def show(value: int | float | None) -> str:
     places, rounded half up. The same rounding as `shown_matches`, so a copied number matches."""
     if value is None:
         return "none"
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
     return str(value) if isinstance(value, int) else f"{_round(value, 2):f}"
 
 
@@ -54,6 +59,8 @@ def shown_matches(written: str, actual: int | float, *, signed: bool = False) ->
     Signs are ignored unless `signed`, so "80" matches -80 in a sentence ("returned 80") but not
     in a claim's `value`.
     """
+    if isinstance(actual, float) and not math.isfinite(actual):
+        return False
     text = written.replace(",", "").replace("%", "").strip()
     negative = text.startswith("-")
     text = text.lstrip("+-").strip()
@@ -161,9 +168,13 @@ def _text_problem(
     rank: int | None,
 ) -> str:
     text, spec = claim.text, table.spec
-    protected = {claim.group, row.label, clean(row.label, VALUE_MAX), spec.filter_column}
-    protected |= {spec.value, spec.by, spec.measure, spec.times, table.measure_name}
+    labels = {claim.group, row.label, clean(row.label, VALUE_MAX)}
+    protected = {spec.filter_column, spec.value, spec.by, spec.measure, spec.times}
+    protected |= {table.measure_name}
     spans = [m.span() for part in protected if part for m in re.finditer(re.escape(part), text)]
+    # A label is exempt once, where it names the row: "Store 999 sold 999 units" checks the second.
+    named = [re.search(re.escape(label), text) for label in labels if label]
+    spans += [m.span() for m in named if m]
     amounts = [row.value] + ([total.value] if total is not None else [])
     for number in NUMBER.finditer(text):
         start, end = number.span()

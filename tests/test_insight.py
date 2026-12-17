@@ -308,3 +308,14 @@ def test_a_mean_on_a_half_is_shown_and_accepted_with_the_same_rounding(tmp_path)
     )
     assert "2.13" in send.calls[0][1]["content"]
     assert result.checked[0].kept
+
+
+def test_an_empty_question_is_no_question(parquet: Path, tmp_path: Path) -> None:
+    # --question "" shows Qwen no question, so no answer may be demanded of it.
+    finding = claim("total", "France", "110", "France: 110")
+    send = FakeSend(NO_TABLES, json.dumps({"cannot_answer": "", "claims": [finding]}))
+
+    result = run(parquet, tmp_path, send, question="")
+
+    assert len(send.calls) == 2  # the ask and the write, no retry
+    assert [c.kept for c in result.checked] == [True]

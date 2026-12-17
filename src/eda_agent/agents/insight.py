@@ -79,9 +79,7 @@ def write_insights(
             tables.append(totals(parquet_path, with_raw_names(spec, raw, cleaned_profile)))
 
     ids = [f"T{n}" for n in range(1, len(tables) + 1)]
-    reply = read(
-        "insight_write_v1", WriteReply, lambda r: _check_write(r, ids, question is not None)
-    )
+    reply = read("insight_write_v1", WriteReply, lambda r: _check_write(r, ids, bool(question)))
     checked = _check_claims(reply, tables, ids, bool(question), unfixed)
     return InsightResult(
         tables=tables, checked=checked, cannot_answer=reply.cannot_answer if question else ""

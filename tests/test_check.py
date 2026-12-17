@@ -294,3 +294,25 @@ def test_a_number_from_no_row_says_it_matches_nothing() -> None:
     checked = check_claim(claim("total", "France", "110", "France: 110, up from 999"), BAR)
     assert not checked.kept
     assert "the number 999 in the text matches nothing code found" in checked.found
+
+
+# --- review fixes (T10) ---
+
+
+def test_an_infinite_value_is_shown_and_never_matches_a_written_number() -> None:
+    inf = float("inf")
+    assert show(inf) == "inf"
+    assert show(-inf) == "-inf"
+    assert not shown_matches("5", inf)
+    t = table(spec(), ("A", inf, "group"), ("Total", inf, "total"))
+    assert not kept(claim("total", "A", "5", "A: 5"), t)
+
+
+def test_a_very_large_value_is_still_shown() -> None:
+    assert show(1e30) == "1000000000000000000000000000000.00"
+
+
+def test_a_wrong_number_that_equals_the_group_label_is_still_checked() -> None:
+    t = table(spec(by="Store"), ("999", 100, "group"), ("Total", 100, "total"))
+    assert kept(claim("total", "999", "100", "Store 999 sold 100 units."), t)
+    assert not kept(claim("total", "999", "100", "Store 999 sold 999 units."), t)

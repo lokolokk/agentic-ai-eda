@@ -113,7 +113,7 @@ def totals(parquet_path: Path, spec: ChartSpec) -> TotalsTable:
             else:  # a spec that check_spec would have refused: match nothing
                 where = "false"
         if spec.type == "histogram":
-            rows = _histogram(con, spec, where, params)
+            rows = _histogram(con, spec, types, where, params)
         elif spec.type == "line":
             rows = _line(con, spec, types, where, params)
         else:
@@ -121,18 +121,20 @@ def totals(parquet_path: Path, spec: ChartSpec) -> TotalsTable:
     return TotalsTable(spec=spec, measure_name=measure_name(spec), rows=rows)
 
 
-def _value_sql(spec: ChartSpec) -> str:
+def _value_sql(spec: ChartSpec, types: dict[str, str]) -> str:
     expr = quote(spec.measure) if spec.measure else "1"
     if spec.times:
+        if not {types[spec.measure], types[spec.times]} & {"FLOAT", "DOUBLE"}:
+            expr = f"CAST({expr} AS HUGEINT)"  # two 64-bit whole numbers can multiply past 64 bits
         expr = f"{expr} * {quote(spec.times)}"
     return expr
 
 
-def _aggregate(spec: ChartSpec) -> str:
+def _aggregate(spec: ChartSpec, types: dict[str, str]) -> str:
     return {
-        "sum": f"sum({_value_sql(spec)})",
+        "sum": f"sum({_value_sql(spec, types)})",
         "count": "count(*)",
-        "mean": f"avg({_value_sql(spec)})",
+        "mean": f"avg({_value_sql(spec, types)})",
     }[spec.total]
 
 
@@ -146,7 +148,7 @@ def _label_sql(spec: ChartSpec, types: dict[str, str]) -> str:
 def _line(con, spec: ChartSpec, types: dict[str, str], where: str, params: list) -> list[TotalsRow]:
     label = _label_sql(spec, types)
     found = con.execute(
-        f"SELECT {label} AS label, {_aggregate(spec)} FROM data "
+        f"SELECT {label} AS label, {_aggregate(spec, types)} FROM data "
         f"WHERE ({where}) AND {quote(spec.by)} IS NOT NULL GROUP BY label ORDER BY label",
         params,
     ).fetchall()
@@ -158,7 +160,8 @@ def _groups(
 ) -> list[TotalsRow]:
     label = _label_sql(spec, types)
     found = con.execute(
-        f"SELECT {label} AS label, {_aggregate(spec)} FROM data WHERE ({where}) GROUP BY label",
+        f"SELECT {label} AS label, {_aggregate(spec, types)} FROM data "
+        f"WHERE ({where}) GROUP BY label",
         params,
     ).fetchall()
     if not found:
@@ -175,7 +178,7 @@ def _groups(
             rows.append(TotalsRow(label=MISSING, value=value, kind="missing"))
     if adds_up:
         everything = con.execute(
-            f"SELECT {_aggregate(spec)} FROM data WHERE ({where})", params
+            f"SELECT {_aggregate(spec, types)} FROM data WHERE ({where})", params
         ).fetchall()[0][0]
         rows.append(TotalsRow(label="Total", value=everything, kind="total"))
     return rows
@@ -189,8 +192,10 @@ def _add(values) -> int | float | None:
     return math.fsum(present) if any(isinstance(v, float) for v in present) else sum(present)
 
 
-def _histogram(con, spec: ChartSpec, where: str, params: list) -> list[TotalsRow]:
-    x = f"CAST({_value_sql(spec)} AS DOUBLE)"
+def _histogram(
+    con, spec: ChartSpec, types: dict[str, str], where: str, params: list
+) -> list[TotalsRow]:
+    x = f"CAST({_value_sql(spec, types)} AS DOUBLE)"
     low, high, n = con.execute(
         f"SELECT min({x}), max({x}), count({x}) FROM data WHERE ({where}) AND isfinite({x})", params
     ).fetchall()[0]

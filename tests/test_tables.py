@@ -295,3 +295,21 @@ def test_fields_a_type_does_not_use_are_cleared() -> None:
     count = spec(total="count", measure="Quantity", times="UnitPrice")
     assert (count.measure, count.times) == ("", "")
     assert spec(operator="", value="x").value == ""
+
+
+def test_two_whole_number_columns_can_multiply_past_64_bits(tmp_path: Path) -> None:
+    path = tmp_path / "big.parquet"
+    with duckdb.connect() as con:
+        con.execute(
+            "COPY (SELECT 'x' AS g, 4000000000::BIGINT AS a, 4000000000::BIGINT AS b) "
+            f"TO '{path.as_posix()}' (FORMAT PARQUET)"
+        )
+    big = ChartSpec.model_validate(
+        {
+            "type": "bar", "by": "g", "time_step": "", "measure": "a", "times": "b",
+            "total": "sum", "top": 10, "filter_column": "", "operator": "", "value": "",
+            "log_scale": False, "title": "t",
+        }
+    )  # fmt: skip
+
+    assert totals(path, big).rows[0].value == 16_000_000_000_000_000_000
