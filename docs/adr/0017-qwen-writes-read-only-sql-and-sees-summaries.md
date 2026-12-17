@@ -25,7 +25,7 @@ The error sent back for the retry is DuckDB's own message only for parser, binde
 
 Known limits:
 
-- DuckDB's docs say these settings are defense in depth, "not a substitute for proper sandboxing" of untrusted SQL. Open, for the user to decide: run it in-process for M6 (local, the owner's own data) or in a separate process or container.
+- DuckDB's docs say these settings are defense in depth, "not a substitute for proper sandboxing" of untrusted SQL. Decided with the user, 2026-12-17: in-process for M6 (local, the owner's own data), and in a sandbox for the public demo (M8), where strangers type into the app.
 - Counting the rows a query returns is not enough: `FROM data d, range(5) WHERE <one customer>` returns one real row 5 times and would pass the 5-row rule (tried on the sample). The T7 design must count rows of `data` itself.
 - Two queries that differ by one row reveal that row by subtraction. A per-result 5-row rule cannot see this.
 
