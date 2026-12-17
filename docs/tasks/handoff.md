@@ -23,10 +23,9 @@ What we expect to need (not designed yet):
 
 ## Known limits carried over
 
-- **Ranking words are not checked.** "most", "highest" or "second-largest" in a `total` claim keeps its ✓ if the numbers match; only digits (`#2`, `2nd`) and `kind: top` are verified. Undecided: a prompt rule, a code check, or leave it. It matters for the reliability story and the eval.
+- **Ranking words are not checked.** "most", "highest" or "second-largest" in a `total` claim keeps its ✓ if the numbers match; only digits (`#2`, `2nd`) and `kind: top` are verified. Decided 2026-12-17: left for M7. Let the eval show how often it happens, then choose a prompt rule or a code check.
 - A claim may only use its own row and the Total, so a comparison of two rows is dropped. The prompt asks for one row per sentence.
 - `cannot_answer` text is shown as Qwen wrote it, unchecked.
-- The line under a chart shows a percent even when the total is negative ("-10460 (99.90% of the total)").
 - Only stdout is UTF-8. An error line with non-Latin text can still fail under a cp1252 stderr.
 - Real Qwen plans cleaning differently between runs: the sample cleaned to 4,909 or 4,921 rows. A live demo should expect that. The eval (M7) should average over seeds.
 - `tests/replies/sample/` stays hand-written: it holds a planted wrong claim (Norway, 75 not 73) that tests rely on. To re-record one agent in `recorded/`, delete its `.json` and `.sha256` and run the live test.

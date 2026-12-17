@@ -126,7 +126,8 @@ def _rest_line(table: TotalsTable) -> str:
         return ""
     line = f"All other values of {table.spec.by} together: {show(rest.value)}"
     total = next((r for r in table.rows if r.kind == "total"), None)
-    if total and total.value and rest.value is not None:
+    # A share of a negative total reads as nonsense ("-990, 99% of the total"), so it is left out.
+    if total and total.value and total.value > 0 and rest.value is not None and rest.value >= 0:
         line += f" ({show(100 * rest.value / total.value)}% of the total)"
     return line
 

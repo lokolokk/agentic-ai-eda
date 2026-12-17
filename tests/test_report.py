@@ -759,3 +759,17 @@ def test_the_rest_of_the_groups_is_one_line_under_the_chart(tmp_path: Path) -> N
 
 def test_a_chart_that_shows_every_group_has_no_such_line(tmp_path: Path) -> None:
     assert "All other values" not in render_insights(tmp_path, insights(SHARE))
+
+
+def test_no_percent_under_a_chart_whose_total_is_negative(tmp_path: Path) -> None:
+    returns = table(
+        spec(by="Product", title="Units returned by Product"),
+        "sum of Quantity",
+        ("Mug", -10, "group"),
+        ("Others", -990, "others"),
+        ("Total", -1000, "total"),
+    )
+
+    html = render_insights(tmp_path, insights(tables=(returns, LINE, EXTRA)))
+
+    assert "<p>All other values of Product together: -990</p>" in html
