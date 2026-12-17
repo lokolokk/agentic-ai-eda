@@ -79,12 +79,24 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - data and tests: verified cleaning, the test suite, CI
 - **Constraint:** the owner presents it live. The LLM never computes a number. API cost stays low.
 - **Out of scope now:** training models, agents that write code, self-serve users. The README will show where modeling and ML plug in later.
-- **Hybrid plan for M6:** one app, two modes on the same tools.
-  - Auto mode: the fixed pipeline, one click. Also what the eval runs.
-  - Chat mode: after upload only profiling runs. A router agent picks the next tool from a fixed menu, based on what the user types, in a loop. Destructive fixes still wait for approval and every claim is still checked. The question can come at any time.
+- **Hybrid plan for M6:** one app, one flow on the same tools (changed from "two modes" on 2026-12-17, see "Milestone 6 intent" below).
+  - Skip (no request): the fixed pipeline, one click. Also what the eval runs.
+  - Chat: after the report, a router agent picks the next tool from a fixed menu, based on what the user types, in a loop. Destructive fixes still wait for approval and every claim is still checked.
   - First M6 check: call the stage functions with no graph, to prove they work as tools.
   - M6 also restyles the HTML report, which looks plain today (user asked, 2026-12-17).
 - **SQL direction for M6 (user chose, 2026-12-17):** Qwen may write its own read-only SQL over the cleaned data, to ask questions the fixed chart and table form cannot. It gets summaries back, never rows, and claims are still checked against the result table. Not PowerShell or Python. This reverses "no LLM-written code in the app" for SQL only, so M6 writes an ADR for it (supersedes that part of ADR-0006) and settles how DuckDB is locked down (no other files, no writes) and how "summaries only" is enforced.
+
+### Milestone 6 intent (confirmed 2026-12-17)
+
+- **Outcome:** upload a table, get clean data and a business report (findings, charts, checked numbers), then keep asking questions.
+- **Why the request comes before cleaning:** the request decides the cleaning. Same file: "which country sells the most?" keeps rows with no customer id (they are still sales); "which customers will leave?" drops them. Looking at the data changes nothing, so profiling runs first.
+- **Flow (one flow, not two mode buttons):** upload → profile (no changes) → the user types a request or clicks Skip → cleaning planned for that request, risky fixes wait for approval → report → a chat box under it. Skip is today's no-question run.
+- **Follow-ups:** a new request gets new charts and claims when the current cleaning still fits. When it needs different cleaning, the app says what would change and asks before re-cleaning from the original file. Earlier results stay.
+- **User:** the owner or a data person who then writes a business report or moves on to ML. In the demo: a recruiter watching the owner.
+- **Report reader:** a business reader. Answer and finding cards and charts up top, technical sections folded away.
+- **Success:** in 5 minutes on the sample, the owner uploads, asks, approves, sees a ✓ answer, asks a follow-up that needs a new chart, and downloads `cleaned.csv` and the report.
+- **Constraints:** Qwen never computes a number and never sees single rows (the near-unique `by` gap in ADR-0009 gets closed). Qwen may write read-only SQL and gets summaries back.
+- **Out of scope:** "before you model" notes for ML (later), the replay script (M8), the eval and ranking words (M7), deploying (M8).
 
 ### Milestone 2 intent (confirmed 2026-12-07)
 
