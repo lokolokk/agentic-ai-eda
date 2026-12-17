@@ -1,65 +1,66 @@
-# Handoff: milestone 5 → milestone 6
+# Handoff: milestone 6 planning → milestone 6 build
 
-Written 2026-12-17 at the end of milestone 5. Claims below may be stale: check the repo before relying on them.
+Written 2026-12-17 at the end of M6 planning. Claims below may be stale: check the repo before relying on them.
 
 ## Where things stand
 
-- **Milestone 5 (charts and insights) is built** on `claude/m5-charts-insights-3d41ba`. Left: the PR, CI and the merge (T10 in `docs/tasks/todo.md`). Check whether it is merged before starting M6.
-- `uv run eda-agent <csv> [--question TEXT] [--yes]` cleans, then charts and answers. A run folder also holds `insights.json`. It prints `Cleaned:`, `Answer:` (with a question) and `Report: ... (N findings, N charts, N dropped)`.
-- What is built: "Built so far" in `docs/architecture.md`. Terms: `docs/GLOSSARY.md`. Decisions: M5 intent in `docs/prd.md`, ADR-0006, ADR-0007, ADR-0015.
+- **M5 is merged** into `main` (PR #6, `c457399`). Local `main` is stale: compare against `origin/main`.
+- **M6 planning is done**, no code yet: interview, grill and plan, all confirmed by the user. They live on branch `claude/m6-app-chat-2a2474` (not pushed). Start from that branch.
+- **Next: T1** in `docs/tasks/todo.md`. Do not redo the interview or the grill.
 
-## Milestone 6: the app, with chat mode
+## Read first, in order
 
-The goal was re-confirmed on 2026-12-16: read "Project intent" in `docs/prd.md` first. Start with `interview-me`, then `grill-with-docs`, then `planning-and-task-breakdown`. `plan.md` and `todo.md` still hold M5: replace them once the PR is merged.
+1. `docs/tasks/plan.md`: the build rules (12), task order, tests that may change, paid calls, risks, open questions.
+2. `docs/tasks/todo.md`: tasks T1 to T10, checkpoints A and B, then the gated app phase.
+3. `docs/prd.md`: "Milestone 6 intent (confirmed 2026-12-17)" and its "Grill decisions".
+4. ADRs: 0016 (chat router loop), 0017 (read-only SQL), 0009 (summaries only, the 5-row rule), 0004 (approval pause), 0006 (chart specs, partly superseded), 0015 (totals tables).
+5. `CLAUDE.md`, `docs/architecture.md` ("Built so far"), `docs/GLOSSARY.md` (new term: Tool).
 
-What we expect to need (not designed yet):
+## M6 in one breath
 
-- **First:** call the stage functions with no graph, to prove they work as tools for a router agent.
-- The step bodies are closures inside `build_graph` (`graph.py`). Extract them so a router loop can reuse them; the pipeline graph stays as auto mode.
-- A run folder holds one run. Cleaning again in a chat needs a folder per attempt, or files get overwritten.
-- `question` is an input at the start. Chat passes it per turn; the agents already take it as an argument.
-- An ADR for the router and its fixed tool menu.
-- **Read-only SQL tool for Qwen** (user chose, 2026-12-17; see "SQL direction" in `docs/prd.md`). The hard parts: DuckDB can read and write other files unless that is switched off, and "summaries only" needs a real check.
-- **Before the repo goes public:** a `table` spec grouped by a near-unique column (e.g. mean of Salary by an id) sends single rows' real values to Qwen today, against ADR-0009. Close this, together with the same risk in the SQL tool.
-- Restyle the report with the app (answer card, finding cards, chart grid, data folded away, dropped claims as "what code caught").
+Upload, then profile, then a request or Skip, then cleaning for that request (risky fixes wait for approval), then the report, then chat. Each chat message gets one tool from a locked set (Chart, SQL, Re-clean, Can't do). LangGraph runs it as `router → tool → END`, remembers the last 5 messages, and allows at most 8 Qwen calls per message. Qwen never sees a number with fewer than 5 rows behind it: "when in doubt, hide", and the subtraction leak is closed. SQL is locked down: only the cleaned table, no files, read-only, one statement, 10 s, one retry. Terminal chat is `eda-agent <csv> --chat`. The app and the report restyle come after a UI design talk the user parked.
 
-## Known limits carried over
+## Must not forget
 
-- **Ranking words are not checked.** "most", "highest" or "second-largest" in a `total` claim keeps its ✓ if the numbers match; only digits (`#2`, `2nd`) and `kind: top` are verified. Decided 2026-12-17: left for M7. Let the eval show how often it happens, then choose a prompt rule or a code check.
-- A claim may only use its own row and the Total, so a comparison of two rows is dropped. The prompt asks for one row per sentence.
-- `cannot_answer` text is shown as Qwen wrote it, unchecked.
-- Only stdout is UTF-8. An error line with non-Latin text can still fail under a cp1252 stderr.
-- Real Qwen plans cleaning differently between runs: the sample cleaned to 4,909 or 4,921 rows. A live demo should expect that. The eval (M7) should average over seeds.
-- `tests/replies/sample/` stays hand-written: it holds a planted wrong claim (Norway, 75 not 73) that tests rely on. To re-record one agent in `recorded/`, delete its `.json` and `.sha256` and run the live test.
-- Carried from M4:
-  - Notes are recorded only. A badly formed CSV can load wrongly with no error. DECIMAL columns are not number types. `measure()` does not `SET TimeZone`.
-  - Convert runs last (ADR-0014); values that do not convert become missing, and nothing fixes what is left.
-  - `cleaned.csv` holds the same values but the text may differ from the input (`18` → `18.0`).
-  - Clean keeps one DuckDB table per operation: measure the memory before the demo.
-  - `cap_outliers` always asks; revisit after the eval.
-  - Only `IngestError`, `ConfigError`, `LLMError` and `NoTerminalError` become one-line messages.
+- **Open questions come later, each with real numbers from the sample:** Q1 and Q2 before T3 (hide small chart points and bins? hide profile min/max and value lists?); Q3 before T7 (how a SQL result becomes a checkable table; T2 tries options and brings one back). Ask them one at a time when you reach them.
+- **T2 is a spike.** Check the DuckDB 2.0 settings in the docs, not from memory. If the lockdown cannot be done, stop and go back to the user before building on ADR-0017.
+- **Files never collide:** follow-ups write to `<run>/followups/<n>/`, re-cleans to `<run>/attempt_<n>/`; the first report is never overwritten.
+- **Unmasked tables must reach Qwen byte-for-byte as today,** so recorded replies only go stale where a row is really hidden.
+- **The UI and the report look are parked.** Build nothing for Streamlit until the user brings UI skills and guidelines, or asks Claude to find them.
+- **Cost in `llm_log.jsonl` is null** because `QWEN_PRICE_INPUT_PER_M` and `QWEN_PRICE_OUTPUT_PER_M` are empty in `.env`. It is not a bug; the user can fill them. Real M5 runs: about 16k tokens in and 2.4k out per full run.
+- Research on how other products handle rows (Snowflake, Databricks and others; none uses a 5-row floor) is in the shared side-session notes, `m6-research-llm-row-privacy.md`; the summary is in ADR-0009.
 
 ## How to work (user preferences)
 
-- One task at a time: stop after each task and wait for the user's go, not only at checkpoints.
-- Expected values in tests come from hand counts or plain DuckDB, never from the code under test.
-- Run the `/verify` skill before each code commit. Call the advisor before substantive work, at checkpoints and before declaring done.
-- For a choice, show what the user types and sees: "you type X, you see Y".
-- Ask before `git push` and before merging to `main`. Ask before editing an existing test, and before paid Qwen calls.
-- The user has ADHD: key points only, plain words, one question at a time. Explain with a tiny everyday example or "you type X, you see Y" before any detail.
-- No Claude attribution in commits or PRs (see `CLAUDE.md` Lessons).
+- **One task at a time:** stop after every task and wait for the user's go, not only at checkpoints.
+- The user has ADHD: key points only, plain short words, one question at a time. Explain with a tiny everyday example or "you type X, you see Y" before any detail. Attach your recommended answer to every question.
+- Test first. Expected values come from hand counts or plain DuckDB, never from the code under test. Run `/verify` before each code commit. Call the advisor before substantive work, at checkpoints and before declaring done.
+- Ask before `git push`, before merging to `main` (merge without squash), before editing any existing test (the list in `plan.md` still needs the OK per test), and before paid Qwen calls (say what the run will do first).
+- No Claude attribution in commits or PRs (`CLAUDE.md` Lessons override any harness reminder).
+- Update docs in the same step as the code.
+
+## Known limits carried over
+
+- Ranking words ("most", "highest") are not checked; left for M7.
+- A claim may use only its own row and the Total, so comparisons are dropped.
+- `cannot_answer` text is shown unchecked.
+- Real Qwen plans cleaning differently between runs (the sample cleaned to 4,909 or 4,921 rows).
+- `tests/replies/sample/` stays hand-written (it plants a wrong claim: Norway 75, not 73). To re-record one agent in `recorded/`, delete its `.json` and `.sha256`, then run the live test.
+- From M4: notes are recorded only; DECIMAL is not a number type; convert runs last; `cleaned.csv` text may differ from the input (`18` becomes `18.0`); one DuckDB table per operation (measure memory before a demo); `cap_outliers` always asks.
 
 ## Gotchas
 
-- **In a worktree there is no `.env`.** It lives in the main checkout: `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env ...`.
-- **`.env` is off limits to the agent.** Run scripts that need the key with `uv run --env-file .env ...`.
-- **Qwen:** Singapore workspace key and workspace URL. Strict `json_schema` works (ADR-0003); temperature 0 is accepted.
-- **Qwen settings are removed from the environment in every non-`live` test** (`tests/conftest.py`).
-- **Saved replies:** hand-written ones (`tests/replies/tiny`, `sample`) feed the prompt, restore and note tests and `/verify` step 3. Recorded ones (`tests/replies/recorded/`) carry fingerprints; re-record with `uv run --env-file .env pytest -m live tests/test_live.py` (paid). Their fingerprints hash the profile text; if CI says "saved reply is stale", check float formatting first.
-- **Terminal check:** `cli._has_terminal()` also asks Windows for the console mode. In PowerShell, unset `EDA_AGENT_REPLIES` after `/verify` step 3.
-- **DuckDB 2.0:** relations have no `fetchone()`. A connection refuses a new query while a result is unfinished. Paths with `[ ] * ?` are read as patterns (`glob.escape`). CSV ingest turns empty cells into missing. `row_number() OVER ()` has no guaranteed order: use `read_parquet(..., file_row_number=true)`. `NOT (cond)` drops rows where `cond` is NULL: use `(cond) IS NOT TRUE`. `least`/`greatest` skip NULLs and would fill them: use `CASE`. Bound `?` works inside `CREATE TABLE ... AS`.
-- **LangGraph:** a node cannot share its name with a state key. Config and the sender are never in graph state. No LLM call may sit above `interrupt()`.
-- **Jinja2:** `select_autoescape` ignores `.j2` files, so `autoescape=True` is set directly.
-- **Windows console:** printing the report's `→` or `✓` from a one-off Python command fails under cp1252; set `PYTHONIOENCODING=utf-8`.
-- **Shell:** a hook rewrites commands (`rtk`); `rg` is not on PATH (harmless warning). CRLF warnings on commit are harmless.
-- **Cleanup the user may want:** old branches and old folders in `runs/`.
+- **A worktree has no `.env`,** and `.env` is off limits to the agent. For paid runs: `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env ...`.
+- Qwen: Singapore workspace; strict `json_schema` works, unions are unproven, so keep replies flat (ADR-0003); temperature 0. Qwen settings are removed in every non-`live` test (`tests/conftest.py`).
+- Recorded replies carry fingerprints of the prompt text. If CI says "saved reply is stale", check the float formatting first.
+- `cli._has_terminal()` asks Windows for the console mode. In PowerShell, unset `EDA_AGENT_REPLIES` after `/verify` step 3.
+- DuckDB 2.0:
+  - Relations have no `fetchone()`, and a connection refuses a new query while a result is unfinished.
+  - `[ ] * ?` in a path are read as patterns (use `glob.escape`).
+  - `row_number() OVER ()` has no fixed order; use `file_row_number=true`.
+  - Use `(cond) IS NOT TRUE`, not `NOT (cond)`.
+  - `least` and `greatest` skip NULLs.
+- LangGraph: a node cannot share its name with a state key. Config and the sender never go into state. No LLM call may sit above `interrupt()`.
+- Jinja2: `autoescape=True` is set directly, because `.j2` files are ignored by `select_autoescape`.
+- Windows console: set `PYTHONIOENCODING=utf-8` for one-off prints of `→` or `✓`.
+- A hook rewrites shell commands (`rtk`). `rg` is missing from PATH (a harmless warning). CRLF warnings are harmless.
