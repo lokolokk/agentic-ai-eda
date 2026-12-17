@@ -97,6 +97,10 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
 - **Success:** in 5 minutes on the sample, the owner uploads, asks, approves, sees a ✓ answer, asks a follow-up that needs a new chart, and downloads `cleaned.csv` and the report.
 - **Constraints:** Qwen never computes a number and never sees single rows (the near-unique `by` gap in ADR-0009 gets closed). Qwen may write read-only SQL and gets summaries back.
 - **Out of scope:** "before you model" notes for ML (later), the replay script (M8), the eval and ranking words (M7), deploying (M8).
+- **Grill decisions (2026-12-17):**
+  - Re-cleaning on a follow-up: the chat agent flags that the new question needs different cleaning; only then the planner runs, and the user sees just the changes and approves. Not a re-plan on every follow-up (plans vary between runs and it costs 2 calls), and not only when the user asks.
+  - Follow-ups and the report: each chat answer has an "Add to report" button; only the ones the user picks go into the downloaded report. A re-clean starts a fresh report, since its numbers come from different data.
+  - Parked (user, 2026-12-17): the app's screen and UI design (does the page show the report, then chat, or only chat; layout; report look). To be discussed later with UI skills and guidelines the user finds, or that Claude finds from the user's requests.
 
 ### Milestone 2 intent (confirmed 2026-12-07)
 
