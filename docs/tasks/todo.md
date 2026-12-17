@@ -6,10 +6,10 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T1: Steps without the graph (M)
 
-- [ ] Step bodies move from `build_graph` into `steps.py` (rule 1); `graph.py` only wires them
-- [ ] A test calls every step in order with no graph on `tests/replies/tiny` and gets the same `plan.json` and `insights.json` as a graph run
-- [ ] Output paths come from arguments, so a follow-up or attempt folder can be passed in (rule 2)
-- [ ] Existing tests pass unchanged
+- [x] Step bodies move from `build_graph` into `steps.py` (rule 1); `graph.py` only wires them
+- [x] A test calls every step in order with no graph on `tests/replies/tiny` and gets the same `plan.json` and `insights.json` as a graph run
+- [x] Output paths come from arguments, so a follow-up or attempt folder can be passed in (rule 2)
+- [x] Existing tests pass unchanged
 - Files: `src/eda_agent/steps.py`, `src/eda_agent/graph.py`, `tests/test_steps.py`
 
 ### T2: SQL lockdown spike (M)
