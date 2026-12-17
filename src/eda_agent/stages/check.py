@@ -24,8 +24,8 @@ import re
 from collections.abc import Sequence
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
-from eda_agent.agents.summary import VALUE_MAX, Unfixed, clean
 from eda_agent.schemas import CheckedClaim, Claim, TotalsRow, TotalsTable
+from eda_agent.shared import VALUE_MAX, Unfixed, clean
 
 NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 PERCENT = re.compile(r"\s?(?:%|percent\b)")

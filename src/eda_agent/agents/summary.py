@@ -4,8 +4,6 @@ ADR-0009: names and values are cut short and cannot close the block they sit in,
 column name cannot write instructions outside its own marker.
 """
 
-from typing import NamedTuple
-
 from eda_agent.schemas import (
     ChartSpec,
     CleaningLog,
@@ -17,18 +15,11 @@ from eda_agent.schemas import (
     Profile,
     ValueCount,
 )
+from eda_agent.shared import VALUE_MAX, Unfixed, clean
 
 NAME_MAX = 60
 QUESTION_MAX = 300
-VALUE_MAX = 40
 NOTE_MAX = 400  # longest Qwen sentence kept
-
-
-def clean(text: str, limit: int) -> str:
-    """Cut to `limit`, drop control characters, and swap angle brackets for look-alikes."""
-    text = "".join(ch if ch.isprintable() else " " for ch in text)
-    text = text.replace("<", "‹").replace(">", "›")
-    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def shown_names(profile: Profile) -> dict[str, str]:
@@ -129,16 +120,6 @@ def _counts(items: list[ValueCount]) -> str:
 def _flag(f: Flag, names: dict[str, str]) -> str:
     where = f"<col>{names[f.column]}</col>" if f.column else "(whole table)"
     return f"{f.id} {f.kind} {where}: {f.detail}"
-
-
-class Unfixed(NamedTuple):
-    """A fix that did not reach the cleaned table: undone by its cell check, or not approved."""
-
-    issue_id: str
-    column: str  # "" for the whole table
-    status: str  # "undone" or "not approved"
-    what: str  # code's words, e.g. "trim_whitespace" or the cleaning log's description
-    why: str  # what the cell check found, for an undone fix
 
 
 def unfixed(
