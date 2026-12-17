@@ -19,6 +19,8 @@ What we expect to need (not designed yet):
 - A run folder holds one run. Cleaning again in a chat needs a folder per attempt, or files get overwritten.
 - `question` is an input at the start. Chat passes it per turn; the agents already take it as an argument.
 - An ADR for the router and its fixed tool menu.
+- **Read-only SQL tool for Qwen** (user chose, 2026-12-17; see "SQL direction" in `docs/prd.md`). The hard parts: DuckDB can read and write other files unless that is switched off, and "summaries only" needs a real check.
+- **Before the repo goes public:** a `table` spec grouped by a near-unique column (e.g. mean of Salary by an id) sends single rows' real values to Qwen today, against ADR-0009. Close this, together with the same risk in the SQL tool.
 - Restyle the report with the app (answer card, finding cards, chart grid, data folded away, dropped claims as "what code caught").
 
 ## Known limits carried over

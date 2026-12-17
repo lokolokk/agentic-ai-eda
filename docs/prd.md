@@ -84,6 +84,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - Chat mode: after upload only profiling runs. A router agent picks the next tool from a fixed menu, based on what the user types, in a loop. Destructive fixes still wait for approval and every claim is still checked. The question can come at any time.
   - First M6 check: call the stage functions with no graph, to prove they work as tools.
   - M6 also restyles the HTML report, which looks plain today (user asked, 2026-12-17).
+- **SQL direction for M6 (user chose, 2026-12-17):** Qwen may write its own read-only SQL over the cleaned data, to ask questions the fixed chart and table form cannot. It gets summaries back, never rows, and claims are still checked against the result table. Not PowerShell or Python. This reverses "no LLM-written code in the app" for SQL only, so M6 writes an ADR for it (supersedes that part of ADR-0006) and settles how DuckDB is locked down (no other files, no writes) and how "summaries only" is enforced.
 
 ### Milestone 2 intent (confirmed 2026-12-07)
 
