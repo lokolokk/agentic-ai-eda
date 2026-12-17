@@ -17,32 +17,36 @@ from langgraph.types import Command, interrupt
 from pydantic import BaseModel
 
 from eda_agent import schemas
-from eda_agent.agents.chart import chart
-from eda_agent.agents.insight import insight
+from eda_agent.agents.chart import order_charts
+from eda_agent.agents.insight import write_insights
 from eda_agent.agents.inspector import inspect_profile
 from eda_agent.agents.planner import plan_operations
+from eda_agent.agents.summary import cleaning_notes, unfixed
 from eda_agent.approval import check_answers, sort_operations
 from eda_agent.config import Config
 from eda_agent.llm import Sender, qwen_sender
 from eda_agent.schemas import (
     ChartSpec,
-    Claim,
     CleaningLog,
     CleaningPlan,
     Decision,
     Flag,
     Impact,
+    InsightResult,
     InspectorResult,
     Pending,
     Profile,
+    SavedInsights,
     SavedPlan,
+    TotalsTable,
 )
 from eda_agent.stages.clean import clean
 from eda_agent.stages.impact import measure
 from eda_agent.stages.ingest import ingest
 from eda_agent.stages.profile import profile
-from eda_agent.stages.report import report, write_plan
+from eda_agent.stages.report import report, save_insights, write_plan
 from eda_agent.stages.rules import flag
+from eda_agent.stages.tables import totals
 
 
 class PipelineState(TypedDict):
@@ -61,7 +65,8 @@ class PipelineState(TypedDict):
     cleaning: CleaningLog
     cleaned_profile: Profile
     charts: list[ChartSpec]
-    claims: list[Claim]
+    tables: list[TotalsTable]  # one per chart, computed from the cleaned rows
+    claims: InsightResult  # every table, the checked claims, and why a question went unanswered
     report_path: Path
 
 
@@ -104,7 +109,48 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
             "cleaned_profile": profile(run_dir / "cleaned.parquet", run_dir, "profile_clean.json"),
         }
 
+    def notes(state: PipelineState) -> list[str]:
+        """What cleaning did, in code's words: the extra lines of both agents' data."""
+        return cleaning_notes(
+            state["profile"],
+            state["inspected"],
+            state["plan"],
+            state["decisions"],
+            state["cleaning"],
+        )
+
+    def chart_step(state: PipelineState) -> dict:
+        charts = order_charts(
+            state["cleaned_profile"],
+            state["question"],
+            notes(state),
+            config=config,
+            log_path=log(state),
+            send=send,
+        )
+        return {"charts": charts}
+
+    def insight_step(state: PipelineState) -> dict:
+        """Qwen asks and writes; code computes every extra table and checks every claim."""
+        result = write_insights(
+            state["cleaned_profile"],
+            state["question"],
+            notes(state),
+            state["tables"],
+            state["run_dir"] / "cleaned.parquet",
+            config=config,
+            log_path=log(state),
+            send=send,
+            unfixed=unfixed(
+                state["plan"], state["decisions"], state["cleaning"], inspected=state["inspected"]
+            ),
+        )
+        save_insights(state["run_dir"], state["question"], len(state["tables"]), result)
+        return {"claims": result}
+
     def report_step(state: PipelineState) -> dict:
+        """Show what insights.json holds: that file is the contract, as plan.json is."""
+        saved = (state["run_dir"] / "insights.json").read_text(encoding="utf-8")
         return {
             "report_path": report(
                 state["profile"],
@@ -114,8 +160,7 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
                 plan=state["plan"],
                 impacts=state["impacts"],
                 decisions=state["decisions"],
-                charts=state["charts"],
-                claims=state["claims"],
+                insights=SavedInsights.model_validate_json(saved),
                 cleaning=state["cleaning"],
                 cleaned_profile=state["cleaned_profile"],
             )
@@ -145,8 +190,11 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
         "measure": lambda s: {"impacts": measure(s["parquet_path"], s["plan"])},
         "approve": approve,
         "cleaner": cleaner,
-        "chart": lambda s: {"charts": chart(s["profile"])},
-        "insight": lambda s: {"claims": insight(s["profile"])},
+        "chart": chart_step,
+        "totals": lambda s: {
+            "tables": [totals(s["run_dir"] / "cleaned.parquet", spec) for spec in s["charts"]]
+        },
+        "insight": insight_step,
         "report": report_step,
     }
     builder = StateGraph(PipelineState)

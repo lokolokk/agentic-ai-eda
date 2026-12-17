@@ -1,0 +1,53 @@
+{
+  "cannot_answer": "",
+  "claims": [
+    {
+      "kind": "top",
+      "table": "T1",
+      "group": "United Kingdom",
+      "value": "97878.97",
+      "text": "The United Kingdom generated the most money spent (Quantity × UnitPrice) at 97878.97.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T1",
+      "group": "United Kingdom",
+      "value": "96.06",
+      "text": "The United Kingdom accounts for 96.06% of all money spent (Quantity × UnitPrice).",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T3",
+      "group": "2010-12-01",
+      "value": "58451.56",
+      "text": "Money spent (Quantity × UnitPrice) on 2010-12-01 was 58451.56, the higher of the two days recorded.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T5",
+      "group": "(missing)",
+      "value": "12.77",
+      "text": "Lines with no customer identifier make up 12.77% of money spent (Quantity × UnitPrice), so a notable slice of revenue cannot be attributed to a known customer.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T2",
+      "group": "Others",
+      "value": "82.27",
+      "text": "All other products together account for 82.27% of money spent (Quantity × UnitPrice), showing revenue is spread thinly across the catalogue rather than concentrated in a few items.",
+      "answer": false
+    },
+    {
+      "kind": "top",
+      "table": "T9",
+      "group": "Netherlands",
+      "value": "96.30",
+      "text": "The Netherlands has the highest average money spent per line (Quantity × UnitPrice) at 96.30.",
+      "answer": false
+    }
+  ]
+}

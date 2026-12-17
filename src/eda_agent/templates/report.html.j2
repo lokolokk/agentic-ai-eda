@@ -11,13 +11,48 @@
   th, td { border: 1px solid #ccc; padding: 0.35rem 0.6rem; text-align: left; }
   thead th { background: #f2f2f2; }
   tr.undone td { color: #b00020; }
+  .banner { background: #fff4e5; border: 1px solid #f0b36b; padding: 0.4rem 0.6rem; }
+  .answer { font-size: 1.25rem; font-weight: 600; }
+  table.extra { width: auto; font-size: 0.9rem; }
 </style>
-</head>
+{% if plotly_js %}<script src="{{ plotly_js }}" charset="utf-8"></script>
+{% endif %}</head>
 <body>
 <h1>EDA report</h1>
 <p>{{ "{:,}".format(profile.rows) }} rows · {{ profile.columns|length }} columns · {{ "{:,}".format(profile.duplicate_rows) }} duplicate rows</p>
 
-{% if question %}<p><strong>Your question:</strong> {{ question }} <em>(answered after cleaning, in a later milestone)</em></p>{% endif %}
+{% macro source(c) %}{% for note in c.notes %}<br><small>{{ note }}</small>{% endfor %}
+{% if c.chart %}<br><small>from <a href="#chart-{{ c.chart }}">chart {{ c.chart }}</a></small>
+{% else %}<table class="extra"><caption>{{ c.extra.title }} ({{ c.extra.measure }})</caption>
+{% for label, value in c.extra.rows %}<tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+{% endfor %}</table>
+{% endif %}{% endmacro %}
+{% if insights %}
+{% for line in banners %}<p class="banner">{{ line }}</p>
+{% endfor %}
+{% if question %}<p><strong>Your question:</strong> {{ question }}</p>
+{% if answer %}<p class="answer">✓ {{ answer.text }}</p>
+{{ source(answer) }}
+{% elif cannot_answer %}<p>Can't answer from these tables: {{ cannot_answer }}</p>
+{% else %}<p>No checked answer.{% if lost_answer %} Qwen wrote: {{ lost_answer.text }} Code found: {{ lost_answer.found }}{% endif %}</p>
+{% endif %}
+{% endif %}
+{% elif question %}<p><strong>Your question:</strong> {{ question }} <em>(answered after cleaning, in a later milestone)</em></p>{% endif %}
+
+<h2>Key findings</h2>
+{% if not insights %}<p>No insights.</p>
+{% elif not findings %}<p>No finding passed the check.</p>
+{% else %}<ul>
+{% for f in findings %}<li>✓ {{ f.text }}{{ source(f) }}</li>
+{% endfor %}</ul>
+{% endif %}
+
+<h2>Charts</h2>
+{% if not charts %}<p>No charts.</p>{% endif %}
+{% for c in charts %}<h3 id="chart-{{ c.n }}">Chart {{ c.n }}: {{ c.title }}</h3>
+{% if c.div %}{{ c.div|safe }}{% else %}<p>No rows to draw.</p>{% endif %}
+{% if c.rest %}<p>{{ c.rest }}</p>
+{% endif %}{% endfor %}
 
 <h2>Columns</h2>
 <div class="scroll">
@@ -114,9 +149,12 @@
 {% endfor %}</ul>
 {% endif %}
 {% endif %}
-<h2>Charts</h2>
-{% if not charts %}<p>Not built yet (milestone 5).</p>{% endif %}
-<h2>Insights</h2>
-{% if not claims %}<p>Not built yet (milestone 5).</p>{% endif %}
+{% if dropped %}
+<h2>Dropped claims</h2>
+<p>Code could not confirm these numbers, so they are not findings.</p>
+<ul>
+{% for d in dropped %}<li>{{ d.text }}<br><small>Code found: {{ d.found }}</small></li>
+{% endfor %}</ul>
+{% endif %}
 </body>
 </html>

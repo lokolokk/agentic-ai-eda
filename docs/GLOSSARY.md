@@ -84,6 +84,36 @@ _Avoid_: Rolled back, reverted, failed operation
 The table after every approved operation has run. The input data is never changed.
 _Avoid_: Output data, fixed data
 
+### Charts and insights
+
+**Chart spec**:
+A chart ordered from a fixed menu (type, columns, total), which code checks and draws.
+_Avoid_: Chart code, plot
+
+**Totals table**:
+A small table code computes from the cleaned data for a chart spec or for the insight agent (money spent by Country, top 10). Besides the profile, it is the only data the insight agent sees.
+_Avoid_: Query result, aggregation, chart data
+
+**Others, Total, (missing)**:
+Rows code adds to a bar or table with sum or count. "Others" is the groups left out by `top`, "Total" is every row that passed the filter, "(missing)" is rows with no value in the `by` column. A mean table has none of Others and Total. Each row has a `kind`, so a real group named "Total" is still a group.
+_Avoid_: Rest, Grand total, Unknown
+
+**Measure**:
+The number a total adds up: one number column, or one number column times another (money spent = Quantity × UnitPrice). Every answer names its measure.
+_Avoid_: Metric, KPI, value
+
+**Claim**:
+One insight sentence whose numbers code recomputes before it is shown.
+_Avoid_: Insight (that is the report section), finding, fact
+
+**Dropped claim**:
+A claim whose number code could not confirm. It is listed at the bottom of the report with what code found.
+_Avoid_: Rejected claim, hallucination
+
+**Key findings**:
+The 3 to 5 strongest checked claims, shown at the top of the report. With a question they come right after the answer.
+_Avoid_: Summary, highlights
+
 ### Tests
 
 **Saved reply**:

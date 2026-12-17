@@ -11,7 +11,7 @@ from eda_agent.config import Config, ConfigError, load_config
 from eda_agent.graph import run_pipeline
 from eda_agent.llm import LLMError, Sender
 from eda_agent.replay import replay_sender
-from eda_agent.schemas import CleaningLog, Decision, Pending
+from eda_agent.schemas import CleaningLog, Decision, Pending, SavedInsights
 from eda_agent.stages.ingest import IngestError, check_input
 
 
@@ -21,12 +21,18 @@ class NoTerminalError(Exception):
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="eda-agent", description="Profile a CSV, find issues and plan the cleaning."
+        prog="eda-agent",
+        description="Profile a CSV, clean it with your approval, then chart and summarize it.",
     )
     parser.add_argument("csv", type=Path, help="path to a UTF-8 CSV file")
-    parser.add_argument("--question", help="what you want to learn; steers the ranking for now")
+    parser.add_argument(
+        "--question", help="what you want to learn; steers the fixes and gets a checked answer"
+    )
     parser.add_argument("--yes", action="store_true", help="approve every proposed operation")
     args = parser.parse_args(argv)
+    # Piped output on Windows is cp1252, which cannot write ✓, → or non-Latin group names.
+    if reconfigure := getattr(sys.stdout, "reconfigure", None):
+        reconfigure(encoding="utf-8")
 
     run_dir = Path("runs") / datetime.now().strftime("%Y-%m-%d_%H%M%S")
     try:
@@ -68,8 +74,31 @@ def main(argv: list[str] | None = None) -> int:
             f"Cleaned: {(run_dir / 'cleaned.csv').as_posix()} "
             f"({log.rows_after:,} rows, {applied} applied, {len(log.operations) - applied} undone)"
         )
-    print(f"Report: {report_path.as_posix()}")
+    counts = ""
+    insights_path = run_dir / "insights.json"
+    if insights_path.is_file():  # no file, no counts: a stand-in pipeline may not leave one
+        saved = SavedInsights.model_validate_json(insights_path.read_text(encoding="utf-8"))
+        if args.question:
+            print(_answer_line(saved))
+        counts = _counts(saved)
+    print(f"Report: {report_path.as_posix()}{counts}")
     return 0
+
+
+def _answer_line(saved: SavedInsights) -> str:
+    """The answer code checked, or why there is none."""
+    answer = next((c for c in saved.claims if c.claim.answer), None)
+    if answer and answer.kept:
+        return f"Answer: {' '.join(answer.claim.text.split())}"
+    if saved.cannot_answer:
+        return f"Answer: can't answer: {' '.join(saved.cannot_answer.split())}"
+    return "Answer: no checked answer"
+
+
+def _counts(saved: SavedInsights) -> str:
+    findings = sum(c.kept and not c.claim.answer for c in saved.claims)
+    dropped = sum(not c.kept for c in saved.claims)
+    return f" ({findings} findings, {saved.charts} charts, {dropped} dropped)"
 
 
 def _has_terminal() -> bool:

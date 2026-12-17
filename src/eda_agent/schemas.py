@@ -334,9 +334,157 @@ def strict_schema(model: type[BaseModel]) -> dict:
     return clean(schema)
 
 
-class ChartSpec(BaseModel):
-    """A chart to draw. Fields arrive in milestone 5 (ADR-0006)."""
+ChartType = Literal["bar", "line", "histogram", "table"]
+TimeStep = Literal["", "day", "week", "month", "year"]
+TotalKind = Literal["sum", "count", "mean"]
+FilterOperator = Literal["", "==", "!=", "<", "<=", ">", ">="]
+MAX_TOP = 10
+BINS = 20
 
 
-class Claim(BaseModel):
-    """A checked insight. Fields arrive in milestone 5 (ADR-0007)."""
+class ChartSpec(Reply):
+    """A chart or table to compute (ADR-0006). Flat, every field required: '' / 0 / false if unused.
+
+    `table` is the insight agent's extra table: the same form, never drawn. Fields a type does not
+    use are cleared (noise, not worth a paid retry); a missing needed field fails validation.
+    """
+
+    type: ChartType
+    by: str = Field(description="column to group by ('' for a histogram)")
+    time_step: TimeStep = Field(description="group a date column by day, week, month or year")
+    measure: str = Field(description="number column to total or average ('' when counting rows)")
+    times: str = Field(description="second number column, to total measure x times (or '')")
+    total: TotalKind = Field(description="sum, count (rows) or mean")
+    top: int = Field(description="bar and table: how many groups to show, 1 to 10 (0 means 10)")
+    filter_column: str = Field(description="column for the one filter, or ''")
+    operator: FilterOperator = Field(description="filter operator, or ''")
+    value: str = Field(description="filter value, or ''")
+    log_scale: bool = Field(description="draw the value axis on a log scale")
+    title: str = Field(description="chart title; it must name the measure")
+
+    @model_validator(mode="after")
+    def _check_fields(self) -> "ChartSpec":
+        if self.top < 0:
+            raise ValueError("top must be 0 or more")
+        if self.type == "histogram":
+            if not self.measure:
+                raise ValueError("histogram needs measure")
+            self._clear(by="", time_step="", top=0, total="count")
+        else:
+            if not self.by:
+                raise ValueError(f"{self.type} needs by")
+            if self.type == "line" and not self.time_step:
+                raise ValueError("line needs time_step")
+            if self.total != "count" and not self.measure:
+                raise ValueError(f"total {self.total} needs measure")
+            if self.total == "count":
+                self._clear(measure="", times="")
+            if self.type == "line":
+                self._clear(top=0)
+            elif self.top == 0:
+                self._clear(top=MAX_TOP)
+        if self.times and not self.measure:
+            raise ValueError("times needs measure")
+        if bool(self.filter_column) != bool(self.operator):
+            raise ValueError("a filter needs both filter_column and operator")
+        if self.filter_column and not self.value:
+            raise ValueError("a filter needs value")
+        if not self.filter_column:
+            self._clear(operator="", value="")
+        return self
+
+    def _clear(self, **fields: object) -> None:
+        for name, value in fields.items():
+            object.__setattr__(self, name, value)
+
+
+RowKind = Literal["group", "bin", "missing", "others", "total"]
+
+
+class TotalsRow(BaseModel):
+    """One line of a totals table. `kind` says what it is, so a group named "Total" is not one."""
+
+    label: str
+    value: int | float | None  # full precision: later checks round to the digits they show
+    kind: RowKind
+
+
+class TotalsTable(BaseModel):
+    """What code computed for one spec. Rows are empty if the filter left no rows."""
+
+    spec: ChartSpec
+    measure_name: str  # e.g. "sum of Quantity × UnitPrice": every answer names its measure
+    rows: list[TotalsRow]
+
+
+class ChartReply(Reply):
+    charts: list[ChartSpec] = Field(description="3 to 6 charts, the most useful first")
+
+
+ClaimKind = Literal["total", "share", "top"]
+
+
+class Claim(Reply):
+    """One insight sentence that cites a number in a table code computed (ADR-0007, ADR-0015).
+
+    total: the group's value. share: the group's percent of the table's Total row.
+    top: the group ranks first by value. Code recomputes `value` from the table.
+    """
+
+    kind: ClaimKind
+    table: str = Field(description="the table the claim cites, e.g. 'T2'")
+    group: str = Field(description="the row label in that table, copied exactly")
+    value: str = Field(
+        description="the number for this claim exactly as you write it in text, e.g. 64.7 or 4909"
+    )
+    text: str = Field(description="one sentence; write every number in digits, as in the table")
+    answer: bool = Field(description="true if this sentence answers the user's question")
+
+
+class CheckedClaim(BaseModel):
+    """A claim after code recomputed it: kept, or dropped with what code found."""
+
+    claim: Claim
+    kept: bool
+    found: str  # what code found in the table: the numbers, or what did not match
+    notes: list[str] = Field(default_factory=list)  # ⚠ notes: a fix on a column it uses did not run
+
+
+class AskReply(Reply):
+    """The insight agent's first call: the extra tables it wants, or none."""
+
+    tables: list[ChartSpec] = Field(
+        description="up to 3 extra tables (type table) to read before writing; [] if the "
+        "tables you have are enough"
+    )
+
+
+class WriteReply(Reply):
+    """The insight agent's last call: the claims, answer first."""
+
+    cannot_answer: str = Field(
+        description="if the question cannot be answered from the tables: one line why, else ''"
+    )
+    claims: list[Claim] = Field(
+        description="the answer claim first (answer true) if there is a question and it can be "
+        "answered, then 3 to 5 findings, strongest first"
+    )
+
+
+class InsightResult(BaseModel):
+    """What the insight agent leaves: every table (charts first, then extras), the checked
+    claims, and why the question could not be answered, if so."""
+
+    tables: list[TotalsTable]  # T1, T2, ... in this order
+    checked: list[CheckedClaim]
+    cannot_answer: str = ""
+
+
+class SavedInsights(BaseModel):
+    """insights.json: what the chart and insight agents left, for the report and the CLI."""
+
+    question: str | None
+    charts: int  # the first `charts` tables are the charts; the rest the insight agent asked for
+    tables: list[TotalsTable]
+    claims: list[CheckedClaim]  # kept and dropped, each with what code found
+    cannot_answer: str = ""

@@ -4,20 +4,25 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from jinja2 import Environment, PackageLoader
+from plotly.offline import get_plotlyjs_version
 
 from eda_agent.approval import describe, describe_impact, describe_lost
 from eda_agent.schemas import (
-    ChartSpec,
-    Claim,
+    CheckedClaim,
     CleaningLog,
     CleaningPlan,
     Decision,
     Impact,
+    InsightResult,
     InspectorResult,
     PlannedOperation,
     Profile,
+    SavedInsights,
     SavedPlan,
+    TotalsTable,
 )
+from eda_agent.stages.check import show
+from eda_agent.stages.draw import draw
 
 # autoescape=True, not select_autoescape: that one ignores files ending in .j2.
 TEMPLATES = Environment(loader=PackageLoader("eda_agent"), autoescape=True)
@@ -42,8 +47,7 @@ def report(
     plan: CleaningPlan | None = None,
     impacts: Sequence[Impact] = (),
     decisions: Sequence[Decision] = (),
-    charts: Sequence[ChartSpec] = (),
-    claims: Sequence[Claim] = (),
+    insights: SavedInsights | None = None,
     cleaning: CleaningLog | None = None,
     cleaned_profile: Profile | None = None,
 ) -> Path:
@@ -73,11 +77,111 @@ def report(
         cleaning=cleaning,
         compared=_compared(profile, cleaned_profile) if cleaned_profile else [],
         left=_left(cleaning, cleaned_profile) if cleaning and cleaned_profile else [],
-        charts=charts,
-        claims=claims,
+        **_insights_view(question, inspected, plan, decisions, cleaning, insights),
     )
     path.write_text(html, encoding="utf-8")
     return path
+
+
+def _insights_view(
+    question: str | None,
+    inspected: InspectorResult | None,
+    plan: CleaningPlan | None,
+    decisions: Sequence[Decision],
+    cleaning: CleaningLog | None,
+    insights: SavedInsights | None,
+) -> dict:
+    """What the top of the report, the charts and the dropped list show, from insights.json."""
+    if insights is None:
+        return {"insights": False}
+    claims = insights.claims
+    answer = next((c for c in claims if c.claim.answer), None)
+    return {
+        "insights": True,
+        "banners": _banners(inspected, plan, decisions, cleaning),
+        "answer": _claim_view(answer, insights) if answer and answer.kept else None,
+        "cannot_answer": insights.cannot_answer if question else "",
+        "lost_answer": _claim_view(answer, insights) if answer and not answer.kept else None,
+        "findings": [_claim_view(c, insights) for c in claims if c.kept and not c.claim.answer],
+        "charts": [
+            {
+                "n": n,
+                "title": t.spec.title,
+                "div": draw(t.spec, t) if t.rows else "",
+                "rest": _rest_line(t),
+            }
+            for n, t in enumerate(insights.tables[: insights.charts], start=1)
+        ],
+        "dropped": [_claim_view(c, insights) for c in claims if not c.kept and not c.claim.answer],
+        "plotly_js": f"https://cdn.plot.ly/plotly-{get_plotlyjs_version()}.min.js"
+        if insights.charts
+        else "",
+    }
+
+
+def _rest_line(table: TotalsTable) -> str:
+    """The groups left out of a chart, in words: a bar for them would look like the biggest one."""
+    rest = next((r for r in table.rows if r.kind == "others"), None)
+    if rest is None:
+        return ""
+    line = f"All other values of {table.spec.by} together: {show(rest.value)}"
+    total = next((r for r in table.rows if r.kind == "total"), None)
+    # A share of a negative total reads as nonsense ("-990, 99% of the total"), so it is left out.
+    if total and total.value and total.value > 0 and rest.value is not None and rest.value >= 0:
+        line += f" ({show(100 * rest.value / total.value)}% of the total)"
+    return line
+
+
+def _claim_view(item: CheckedClaim, insights: SavedInsights) -> dict:
+    """A claim with where its number comes from: its chart, or its table shown under it."""
+    number = int(item.claim.table.removeprefix("T"))  # ids were checked when the claim was written
+    table = insights.tables[number - 1]
+    from_chart = number <= insights.charts
+    return {
+        "text": item.claim.text,
+        "found": item.found,
+        "notes": item.notes,
+        "chart": number if from_chart else 0,
+        "extra": None
+        if from_chart
+        else {
+            "title": table.spec.title,
+            "measure": table.measure_name,
+            "rows": [(r.label, show(r.value)) for r in table.rows],
+        },
+    }
+
+
+def _banners(
+    inspected: InspectorResult | None,
+    plan: CleaningPlan | None,
+    decisions: Sequence[Decision],
+    cleaning: CleaningLog | None,
+) -> list[str]:
+    """One line for each whole-table fix (no column) that was meant to run and did not.
+
+    A fix the Inspector dismissed and that stayed dismissed is not a warning.
+    """
+    dismissed = {d.flag_id for d in inspected.dismissed} if inspected else set()
+    approved = {d.issue_id: d.approved for d in decisions}
+    undone = (
+        {o.issue_id for o in cleaning.operations if o.status == "undone"} if cleaning else set()
+    )
+    lines = []
+    for op in plan.operations if plan else []:
+        if op.column:
+            continue  # a fix on a column gives that column's claims their own note
+        if op.issue_id in undone:
+            status = "undone"
+        elif not approved.get(op.issue_id, False) and op.issue_id not in dismissed:
+            status = "not approved"
+        else:
+            continue
+        lines.append(
+            f"⚠ {describe(op)} was {status}, so the numbers below still include "
+            "what it would have changed."
+        )
+    return lines
 
 
 def _cleaning_rows(log: CleaningLog) -> list[dict]:
@@ -148,5 +252,19 @@ def write_plan(
         ],
     )
     path = run_dir / "plan.json"
+    path.write_text(saved.model_dump_json(indent=2), encoding="utf-8")
+    return path
+
+
+def save_insights(run_dir: Path, question: str | None, charts: int, result: InsightResult) -> Path:
+    """Save the tables and every checked claim, kept and dropped (rule 10)."""
+    saved = SavedInsights(
+        question=question,
+        charts=charts,
+        tables=result.tables,
+        claims=result.checked,
+        cannot_answer=result.cannot_answer,
+    )
+    path = run_dir / "insights.json"
     path.write_text(saved.model_dump_json(indent=2), encoding="utf-8")
     return path

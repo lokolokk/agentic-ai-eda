@@ -3,8 +3,13 @@
 import json
 from pathlib import Path
 
+from plotly.offline import get_plotlyjs_version
+
 from eda_agent.schemas import (
     CellCheck,
+    ChartSpec,
+    CheckedClaim,
+    Claim,
     CleanedOperation,
     CleaningLog,
     CleaningPlan,
@@ -16,8 +21,11 @@ from eda_agent.schemas import (
     Operation,
     Profile,
     RankedIssue,
+    SavedInsights,
     SavedPlan,
     SkippedIssue,
+    TotalsRow,
+    TotalsTable,
 )
 from eda_agent.stages.report import report, write_plan
 
@@ -60,12 +68,15 @@ def test_report_has_table_totals_and_one_row_per_column(tmp_path: Path) -> None:
     assert "<td></td><td></td><td></td>" in html
 
 
-def test_unbuilt_sections_say_so(tmp_path: Path) -> None:
+def test_a_report_without_insights_says_so_in_order(tmp_path: Path) -> None:
     html = render(tmp_path)
 
-    for section in ("Issues", "Cleaning plan", "Charts", "Insights"):
-        assert f"<h2>{section}</h2>" in html
-    assert html.count("Not built yet") == 2
+    sections = ("Key findings", "Charts", "Columns", "Issues", "Cleaning plan")
+    places = [html.index(f"<h2>{section}</h2>") for section in sections]
+    assert places == sorted(places)  # answer and findings first, then charts, then the data
+    assert "Not built yet" not in html
+    assert "No insights." in html
+    assert "No charts." in html
     assert "No issues found." in html
     assert "No operations proposed." in html
 
@@ -401,3 +412,364 @@ def test_nothing_is_left_when_cleaning_is_complete(tmp_path: Path) -> None:
 
 def test_without_cleaning_the_report_has_no_cleaning_section(tmp_path: Path) -> None:
     assert "<h2>Cleaning</h2>" not in render(tmp_path)
+
+
+# --- the top of the report, charts and dropped claims (T7) ---
+
+
+def spec(**fields: object) -> ChartSpec:
+    base = {
+        "type": "bar", "by": "Country", "time_step": "", "measure": "Quantity", "times": "",
+        "total": "sum", "top": 10, "filter_column": "", "operator": "", "value": "",
+        "log_scale": False, "title": "Quantity by Country",
+    }  # fmt: skip
+    return ChartSpec.model_validate({**base, **fields})
+
+
+def table(s: ChartSpec, name: str, *rows: tuple[str, float, str]) -> TotalsTable:
+    return TotalsTable(
+        spec=s, measure_name=name, rows=[TotalsRow(label=a, value=b, kind=c) for a, b, c in rows]
+    )
+
+
+# T1 and T2 are charts; T3 is a table the insight agent asked for. France 110 + Spain 55 = 165.
+BAR = table(
+    spec(),
+    "sum of Quantity",
+    ("France", 110, "group"),
+    ("Spain", 55, "group"),
+    ("Total", 165, "total"),
+)
+LINE = table(
+    spec(
+        type="line",
+        by="InvoiceDate",
+        time_step="day",
+        measure="",
+        total="count",
+        title="Rows per day",
+    ),
+    "count of rows",
+    ("2011-03-07", 3, "group"),
+    ("2011-03-08", 2, "group"),
+)
+EXTRA = table(
+    spec(type="table", measure="", total="count", title="Rows by Country"),
+    "count of rows",
+    ("France", 4, "group"),
+    ("Spain", 1, "group"),
+    ("Total", 5, "total"),
+)
+
+
+def checked(
+    kind: str,
+    table_id: str,
+    group: str,
+    text: str,
+    *,
+    kept: bool = True,
+    answer: bool = False,
+    found: str = "found it",
+    notes: tuple[str, ...] = (),
+) -> CheckedClaim:
+    claim = Claim(kind=kind, table=table_id, group=group, value="0", text=text, answer=answer)
+    return CheckedClaim(claim=claim, kept=kept, found=found, notes=list(notes))
+
+
+ANSWER = checked("top", "T1", "France", "France sold the most: 110 units.", answer=True)
+SHARE = checked("share", "T1", "France", "France is 66.67% of all 165 units.")
+DAY = checked("total", "T2", "2011-03-07", "On 2011-03-07 there were 3 rows.")
+SMALL = checked("total", "T3", "France", "France has 4 rows.")
+
+
+def insights(
+    *claims: CheckedClaim,
+    tables: tuple[TotalsTable, ...] = (BAR, LINE, EXTRA),
+    cannot_answer: str = "",
+    question: str | None = None,
+) -> SavedInsights:
+    return SavedInsights(
+        question=question, charts=2, tables=list(tables), claims=list(claims),
+        cannot_answer=cannot_answer,
+    )  # fmt: skip
+
+
+def render_insights(tmp_path: Path, saved: SavedInsights, **more: object) -> str:
+    path = report(PROFILE, tmp_path, question=saved.question, insights=saved, **more)
+    return path.read_text(encoding="utf-8")
+
+
+def test_the_checked_answer_comes_first_and_is_not_repeated_in_the_findings(tmp_path: Path) -> None:
+    saved = insights(ANSWER, SHARE, question="which countries buy the most?")
+
+    html = render_insights(tmp_path, saved)
+
+    assert "<strong>Your question:</strong> which countries buy the most?" in html
+    assert '<p class="answer">✓ France sold the most: 110 units.</p>' in html
+    assert "<li>✓ France is 66.67% of all 165 units." in html
+    places = [
+        html.index("Your question"),
+        html.index("✓ France sold the most"),
+        html.index("<h2>Key findings</h2>"),
+        html.index("France is 66.67%"),
+    ]
+    assert places == sorted(places)
+    assert html.count("France sold the most") == 1
+    assert "answered after cleaning" not in html
+
+
+def test_a_question_the_tables_cannot_answer_gives_the_reason_then_the_findings(
+    tmp_path: Path,
+) -> None:
+    saved = insights(SHARE, cannot_answer="The tables hold no dates.", question="which month?")
+
+    html = render_insights(tmp_path, saved)
+
+    assert "Can't answer from these tables: The tables hold no dates." in html
+    assert "No checked answer" not in html
+    assert html.index("Can't answer") < html.index("<h2>Key findings</h2>")
+    assert "France is 66.67%" in html
+
+
+def test_a_dropped_answer_says_no_checked_answer_and_shows_what_code_found(tmp_path: Path) -> None:
+    lost = checked(
+        "top", "T1", "Spain", "Spain sold the most: 75 units.",
+        kept=False, answer=True, found="value 75 does not match: found 55.",
+    )  # fmt: skip
+    saved = insights(lost, SHARE, question="which countries buy the most?")
+
+    html = render_insights(tmp_path, saved)
+
+    assert "No checked answer." in html
+    assert "Spain sold the most: 75 units." in html
+    assert "Code found: value 75 does not match: found 55." in html
+    assert html.index("No checked answer") < html.index("<h2>Key findings</h2>")
+    assert "✓ Spain sold the most" not in html
+    assert "<h2>Dropped claims</h2>" not in html  # shown once, at the top
+
+
+def test_without_a_question_the_report_opens_with_key_findings(tmp_path: Path) -> None:
+    html = render_insights(tmp_path, insights(SHARE, DAY))
+
+    assert "Your question" not in html
+    assert 'class="answer"' not in html
+    assert html.index("<h2>Key findings</h2>") < html.index("France is 66.67%")
+    assert html.count("<li>✓ ") == 2
+
+
+def test_fewer_findings_than_wanted_show_only_those_that_passed(tmp_path: Path) -> None:
+    html = render_insights(tmp_path, insights(SHARE))
+
+    assert html.count("<li>✓ ") == 1
+
+
+def test_no_finding_passing_is_said_plainly(tmp_path: Path) -> None:
+    bad = checked("total", "T1", "France", "France sold 5 units.", kept=False)
+
+    html = render_insights(tmp_path, insights(bad))
+
+    assert "No finding passed the check." in html
+
+
+def test_a_claim_from_a_chart_links_to_its_chart(tmp_path: Path) -> None:
+    html = render_insights(tmp_path, insights(DAY))
+
+    assert '<a href="#chart-2">chart 2</a>' in html
+    assert '<h3 id="chart-2">Chart 2: Rows per day</h3>' in html
+
+
+def test_a_claim_from_an_extra_table_shows_that_table_under_it(tmp_path: Path) -> None:
+    html = render_insights(tmp_path, insights(SMALL))
+
+    assert "<td>France</td><td>4</td>" in html
+    assert "<td>Total</td><td>5</td>" in html
+    assert 'href="#chart-3"' not in html
+    assert '<th scope="row">' not in html.split("Key findings")[1].split("<h2>Charts</h2>")[0]
+
+
+def test_a_warning_note_stays_with_its_claim(tmp_path: Path) -> None:
+    warned = checked(
+        "total", "T1", "France", "France sold 110 units.",
+        notes=("⚠ the fix for Quantity was not approved",),
+    )  # fmt: skip
+
+    html = render_insights(tmp_path, insights(warned))
+
+    assert "⚠ the fix for Quantity was not approved" in html
+
+
+def test_dropped_claims_are_listed_last_with_what_code_found(tmp_path: Path) -> None:
+    lost = checked(
+        "total", "T1", "France", "France sold <b>99</b> units.",
+        kept=False, found="value 99 does not match: found 110.",
+    )  # fmt: skip
+
+    html = render_insights(tmp_path, insights(SHARE, lost), cleaning=LOG, cleaned_profile=CLEANED)
+
+    assert "<h2>Dropped claims</h2>" in html
+    assert "France sold &lt;b&gt;99&lt;/b&gt; units." in html
+    assert "Code found: value 99 does not match: found 110." in html
+    assert html.index("<h2>Cleaning</h2>") < html.index("<h2>Dropped claims</h2>")
+    assert "✓ France sold" not in html
+
+
+def test_there_is_no_dropped_section_when_nothing_was_dropped(tmp_path: Path) -> None:
+    assert "Dropped claims" not in render_insights(tmp_path, insights(SHARE))
+
+
+def test_the_sections_come_in_the_planned_order(tmp_path: Path) -> None:
+    lost = checked("total", "T1", "France", "France sold 5 units.", kept=False)
+    saved = insights(ANSWER, SHARE, lost, question="which countries buy the most?")
+
+    html = render_insights(
+        tmp_path, saved, inspected=INSPECTED, plan=PLAN, impacts=IMPACTS, decisions=YES,
+        cleaning=LOG, cleaned_profile=CLEANED,
+    )  # fmt: skip
+
+    marks = [
+        "Your question",
+        "<h2>Key findings</h2>",
+        "<h2>Charts</h2>",
+        "<h2>Columns</h2>",
+        "<h2>Issues</h2>",
+        "<h2>Cleaning plan</h2>",
+        "<h2>Cleaning</h2>",
+        "<h2>Dropped claims</h2>",
+    ]
+    places = [html.index(m) for m in marks]
+    assert places == sorted(places)
+
+
+def test_charts_load_plotly_once_from_the_web(tmp_path: Path) -> None:
+    html = render_insights(tmp_path, insights(SHARE))
+
+    assert html.count(f"https://cdn.plot.ly/plotly-{get_plotlyjs_version()}.min.js") == 1
+    assert html.count("plotly-graph-div") >= 2  # one div per chart
+    assert '<h3 id="chart-1">Chart 1: Quantity by Country</h3>' in html
+
+
+def test_a_report_with_no_charts_loads_no_plotly(tmp_path: Path) -> None:
+    assert "cdn.plot.ly" not in render(tmp_path)
+
+
+def test_a_chart_with_no_rows_says_so(tmp_path: Path) -> None:
+    empty = TotalsTable(spec=spec(title="Nothing here"), measure_name="sum of Quantity", rows=[])
+    saved = insights(SHARE, tables=(BAR, empty, EXTRA))
+
+    html = render_insights(tmp_path, saved)
+
+    assert "No rows to draw." in html
+
+
+def test_text_from_the_file_or_qwen_cannot_break_out_of_the_page(tmp_path: Path) -> None:
+    evil = "</script><script>x"
+    bad_table = table(
+        spec(title=evil), "sum of Quantity", (evil, 1, "group"), ("Total", 1, "total")
+    )
+    claim = checked("total", "T1", evil, f"{evil} sold 1 unit.")
+
+    html = render_insights(tmp_path, insights(claim, tables=(bad_table, LINE, EXTRA)))
+
+    assert "<script>x" not in html
+    assert "&lt;/script&gt;&lt;script&gt;x" in html
+
+
+def banners(html: str) -> list[str]:
+    return [line for line in html.splitlines() if 'class="banner"' in line]
+
+
+def test_a_whole_table_fix_that_was_not_approved_gets_one_banner_above_the_insights(
+    tmp_path: Path,
+) -> None:
+    no_dupes = [Decision(issue_id="I1", approved=False, source="you"), *YES[1:]]
+
+    html = render_insights(
+        tmp_path, insights(SHARE, DAY, question="q"), plan=PLAN, impacts=IMPACTS, decisions=no_dupes
+    )
+
+    [line] = banners(html)
+    assert "⚠ drop duplicate rows was not approved" in line
+    assert "the numbers below still include what it would have changed" in line
+    assert html.index('class="banner"') < html.index("Your question")
+
+
+def test_a_whole_table_fix_that_was_undone_gets_a_banner(tmp_path: Path) -> None:
+    undone = CleaningLog(
+        rows_before=5000,
+        rows_after=5000,
+        operations=[
+            cleaned_op(
+                "I1",
+                "drop duplicate rows",
+                79,
+                79,
+                status="undone",
+                check=CellCheck(in_scope=False, problem="rows added"),
+            )  # fmt: skip
+        ],
+    )
+
+    html = render_insights(
+        tmp_path, insights(SHARE), plan=PLAN, impacts=IMPACTS, decisions=YES, cleaning=undone
+    )
+
+    [line] = banners(html)
+    assert "⚠ drop duplicate rows was undone" in line
+
+
+def test_no_banner_when_the_whole_table_fixes_ran(tmp_path: Path) -> None:
+    html = render_insights(tmp_path, insights(SHARE), plan=PLAN, impacts=IMPACTS, decisions=YES)
+
+    # F4 (Quantity) was not approved, but it names a column: claims on it get their own note.
+    assert banners(html) == []
+
+
+def test_a_whole_table_fix_left_dismissed_gets_no_banner(tmp_path: Path) -> None:
+    # F4 was dismissed by the Inspector (INSPECTED) and stays so: not a warning.
+    plan = CleaningPlan(operations=[operation("F4", "drop_duplicates")])
+    stays = [Decision(issue_id="F4", approved=False, source="--yes")]
+
+    html = render_insights(
+        tmp_path, insights(SHARE), inspected=INSPECTED, plan=plan, impacts=[], decisions=stays
+    )
+
+    assert banners(html) == []
+
+
+# --- Others is said in words under its chart, not drawn ---
+
+
+def test_the_rest_of_the_groups_is_one_line_under_the_chart(tmp_path: Path) -> None:
+    patients = table(
+        spec(by="Diagnosis", measure="", total="count", title="Patients by Diagnosis"),
+        "count of rows",
+        ("Flu", 30, "group"),
+        ("Asthma", 20, "group"),
+        ("Others", 150, "others"),
+        ("Total", 200, "total"),
+    )
+
+    html = render_insights(tmp_path, insights(tables=(patients, LINE, EXTRA)))
+
+    line = "All other values of Diagnosis together: 150 (75.00% of the total)"
+    assert html.count(line) == 1
+    assert html.index('id="chart-1"') < html.index(line) < html.index('id="chart-2"')
+
+
+def test_a_chart_that_shows_every_group_has_no_such_line(tmp_path: Path) -> None:
+    assert "All other values" not in render_insights(tmp_path, insights(SHARE))
+
+
+def test_no_percent_under_a_chart_whose_total_is_negative(tmp_path: Path) -> None:
+    returns = table(
+        spec(by="Product", title="Units returned by Product"),
+        "sum of Quantity",
+        ("Mug", -10, "group"),
+        ("Others", -990, "others"),
+        ("Total", -1000, "total"),
+    )
+
+    html = render_insights(tmp_path, insights(tables=(returns, LINE, EXTRA)))
+
+    assert "<p>All other values of Product together: -990</p>" in html

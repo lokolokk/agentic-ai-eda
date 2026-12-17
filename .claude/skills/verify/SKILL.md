@@ -35,13 +35,15 @@ EDA_AGENT_REPLIES=tests/replies/sample uv run eda-agent samples/online_retail_5k
 
 It passes only if all of these hold:
 
-- Exit code 0, and it prints `Report: runs/<date_time>/report.html`.
+- Exit code 0, and it prints `Report: runs/<date_time>/report.html (4 findings, 3 charts, 1 dropped)` as its last line. There is no `Answer:` line without a question.
+- Run it again with `--question "which countries buy the most?"`: it prints `Answer: United Kingdom bought the most: 42845 units.` between the `Cleaned:` and `Report:` lines, and the `Report:` line ends `(3 findings, 3 charts, 1 dropped)`. (The saved answer has no `✓` in the line; the report adds it.)
 - It prints `Cleaned: runs/<date_time>/cleaned.csv (4,909 rows, 3 applied, 0 undone)` just before the `Report:` line.
-- That run folder holds `data.parquet`, `llm_log.jsonl`, `plan.json`, `profile.json`, `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json`, `profile_clean.json` and `report.html`.
+- That run folder holds `data.parquet`, `llm_log.jsonl`, `plan.json`, `profile.json`, `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json`, `profile_clean.json`, `insights.json` and `report.html`.
 - `profile.json` says `rows` 5000 and `duplicate_rows` 79 (the input is never changed).
 - `profile_clean.json` says `rows` 4909 and `duplicate_rows` 0. By hand in DuckDB: 4,921 distinct rows, minus 12 with `UnitPrice` 0. `--yes` on the saved replies approves drop duplicates and that drop (the negative-quantity drop stays dismissed) and trims `Description` on its own.
 - `cleaning_log.json` lists 3 operations, all `applied`, none `undone`.
-- `report.html` has one table row for each of the 8 columns in the first table. Its Cleaning section shows `5,000 rows → 4,909 rows`. The Charts and Insights sections say "Not built yet" (milestone 5).
+- `insights.json` holds 3 charts (`charts` is 3) and 4 tables; its 5 claims are 4 kept and 1 dropped (Norway: it wrote 75, the table says 73). By hand in DuckDB on the cleaned rows: United Kingdom 42,845 of 45,712 units, 93.73%.
+- `report.html` has one table row for each of the 8 columns in the first table. Its Cleaning section shows `5,000 rows → 4,909 rows`. With no question, `report.html` opens with `Key findings`: 4 lines starting `✓` (the UK 42845 units, the UK 93.73%, REGENCY CAKESTAND 3 TIER 3480.09, 2010-12-01 with 3054 rows). Then `Charts` has 3 charts, and plotly.js is loaded once (`cdn.plot.ly` appears once). The Columns, Issues, Cleaning plan and Cleaning sections follow, and `Dropped claims` is last with the Norway claim and "Code found: value 75 does not match: found 73". With `--question`, the first `✓` line before Key findings is the answer. The sections must not say "Not built yet".
 
 A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
 

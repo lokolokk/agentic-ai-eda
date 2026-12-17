@@ -2,13 +2,13 @@
 
 **Core rule:** the LLM decides, code computes. The LLM sees summaries, never raw rows, and every LLM output is validated before code acts on it.
 
-## Built so far (milestone 4)
+## Built so far (milestone 5)
 
-- **Runs:** `uv run eda-agent <file.csv> [--question TEXT] [--yes]` writes `runs/<date_time>/` with `data.parquet` (the input, never changed), `profile.json`, `llm_log.jsonl`, `plan.json`, then `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json`, `profile_clean.json` and `report.html`.
+- **Runs:** `uv run eda-agent <file.csv> [--question TEXT] [--yes]` writes `runs/<date_time>/` with `data.parquet` (the input, never changed), `profile.json`, `llm_log.jsonl`, `plan.json`, then `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json`, `profile_clean.json`, `insights.json` and `report.html`. The CLI prints `Cleaned: ...`, then `Answer: ...` (only with `--question`: the checked answer, `can't answer: <reason>` or `no checked answer`), then `Report: ... (N findings, N charts, N dropped)`; the last two read `insights.json`, and stdout is UTF-8.
 - **Real:** ingest, profile (DuckDB stats, plus counts the rules need), rules (code flags), Inspector and Planner agents (Qwen through `llm.py`: validate, retry, log), measure (how many rows or cells each operation would touch, plus the numbers it promises), approve (pauses with `interrupt()`; the CLI asks y/n/note), clean (applies the approved operations), verify (a cell check after each one), report (issues, plan, decisions, cleaning).
-- **Stubs:** the chart and insight agents return empty answers and make no LLM call. They still get the input profile: milestone 5 must switch them to `cleaned_profile`.
+- **Charts and insights:** the chart agent (3 to 6 `ChartSpec`s), `totals` (code computes one table per chart from `cleaned.parquet`) and the insight agent (asks for up to 3 more tables, writes claims, code checks every number) are wired in. Both agents read `cleaned_profile` and the cleaning summary, never raw rows. `insights.json` holds the tables and every claim, kept and dropped, and the report renders from that file. Report order: the question and its ✓ answer (or "Can't answer" with the reason, or "No checked answer" with what code found), Key findings, the charts (Plotly, plotly.js loaded once from the CDN; "Others" gets no bar and is one line under its chart), the data and cleaning sections, then the dropped claims. A claim from a chart links to it; a claim from an extra table shows that table under it; a ⚠ banner sits on top for each whole-table fix that was undone or not approved.
 - **Not built:** `app/`, `eval/`, the standalone replay script (milestone 8).
-- **Graph:** a straight line: ingest, profiler, rules, inspector, planner, measure, approve, cleaner, chart, insight, report. It has an `InMemorySaver` checkpointer that knows the `schemas.py` types. A node cannot share its name with a state key, hence `profiler` and `inspector`. Config and the Qwen sender reach the nodes by closure, never through state, so the checkpointer never stores the key.
+- **Graph:** a straight line: ingest, profiler, rules, inspector, planner, measure, approve, cleaner, chart, totals, insight, report. It has an `InMemorySaver` checkpointer that knows the `schemas.py` types. A node cannot share its name with a state key, hence `profiler`, `inspector` and `totals` (which writes `tables`). Config and the Qwen sender reach the nodes by closure, never through state, so the checkpointer never stores the key.
 - **Cleaning:** the `cleaner` node saves `plan.json`, reads it back (that file is the contract), runs `stages/clean.py`, then profiles `cleaned.parquet` into `profile_clean.json`. Approved operations run in a fixed order by kind, not plan order ([ADR-0014](adr/0014-apply-operations-in-a-fixed-order.md)). Fill values and cap limits are the numbers shown at the prompt, never recomputed; cap limits on a whole-number column round inward so the column stays whole. After each operation the cell check ([ADR-0005](adr/0005-verify-each-operation-by-re-profiling.md)) compares every cell with the table before it (a hidden `__row_id` matches rows). An operation that goes out of scope, or that raises a DuckDB error, is undone and cleaning goes on. The report shows planned vs actual counts, `⚠ more than planned`, undone operations in red, and what is left (duplicates, values a convert turned into missing).
 - **Approval:** an operation runs by itself only if code judges it lossless and its issue was kept. Everything else waits. `--yes` approves what was proposed and restores nothing; typed answers are recorded with their note. No terminal and no `--yes` stops before any LLM call.
 
@@ -26,7 +26,8 @@ flowchart TD
     M --> E{{Approve: human}}
     E --> F[Clean + cell check]
     F --> H[Chart agent]
-    H --> I[Insight agent]
+    H --> T[Totals]
+    T --> I[Insight agent]
     I --> J[Report]
 ```
 
@@ -41,12 +42,13 @@ flowchart TD
 | Approve | graph node | `graph.py` | plan → user decision per operation (`interrupt()`) |
 | Clean | stage | `stages/clean.py` | Parquet + `SavedPlan` → cleaned Parquet and CSV, in a fixed order; runs the cell check after each operation and undoes one that went out of scope |
 | Verify | stage | `stages/verify.py` | two tables → per-column changed cells, rows removed or added, in scope or not (called by Clean after each operation) |
-| Charts | agent | `agents/chart.py` | profile → `ChartSpec` list, rendered by trusted Plotly code |
-| Insights | agent | `agents/insight.py` | profile → `Claim` list; each value recomputed, unsupported claims dropped |
+| Charts | agent | `agents/chart.py` | cleaned profile + question + cleaning summary → 3 to 6 `ChartSpec`s, checked against the real columns |
+| Totals | stage | `stages/tables.py` | `ChartSpec` + cleaned Parquet → a small totals table per spec (DuckDB); `stages/draw.py` renders it with trusted Plotly code |
+| Insights | agent | `agents/insight.py` | specs + totals tables → asks for up to 3 more tables, then writes `Claim`s; `stages/check.py` recomputes each number and drops unsupported claims ([ADR-0015](adr/0015-charts-and-claims-share-totals-tables.md)) |
 | Report | stage | `stages/report.py` | everything → HTML report, cleaned data, cleaning log, reproduction script |
 
 - **Agents** (4) call the LLM. Each has its own name, prompt file and role. Their tests replay saved LLM replies.
-- **Stages** (7) are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
+- **Stages** (10) are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
 - There is no "coder" agent. Code that runs on the data is always ours; the "LLM writes free code" style exists only as an eval baseline.
 
 ## Modules
@@ -58,9 +60,10 @@ src/eda_agent/
 ├── llm.py          # the ONLY place that calls Qwen; validate + retry; logs model, prompt version, tokens, cost
 ├── replay.py       # saved replies instead of Qwen (tests, /verify); recorder; fingerprints
 ├── schemas.py      # Pydantic: Profile, Issue, Operation, CleaningPlan, Decision, ChartSpec, Claim
+├── shared.py       # small helpers both stages/ and agents/ use
 ├── prompts/        # prompt text files, versioned
 ├── agents/         # inspector, planner, chart, insight (LLM)
-├── stages/         # ingest, profile, rules, impact, clean, verify, report (plain code)
+├── stages/         # ingest, profile, rules, impact, clean, verify, tables, draw, check, report (plain code)
 ├── templates/      # report HTML template
 ├── cli.py          # the eda-agent command (__main__.py runs it too)
 └── graph.py        # LangGraph wiring only
@@ -72,7 +75,7 @@ tests/              # pytest; tests/replies/ holds saved Qwen replies (hand-writ
 ## Data flow
 
 - Data lives on disk as Parquet, keyed by run. Graph state holds the **path** and small summaries, never a DataFrame (checkpointers serialize state at every step).
-- The LLM receives profiles and issue summaries. Column names and sample values are delimited, truncated and marked as data.
+- The LLM receives profiles, issue summaries and the totals tables code computes, never rows (ADR-0009, with one known gap listed there). Column names and sample values are delimited, truncated and marked as data.
 - Every LLM reply is parsed into a Pydantic model. A failed parse is retried with the error message.
 - `plan.json` holds the operations with their size, the numbers they promise and the decision (`SavedPlan`); Clean applies the approved ones. Later the approved plan is also exported with a standalone pandas/DuckDB script.
 - Clean builds one DuckDB table per operation from the one before, so an undone operation just drops its table. Each operation kind is one function that returns the SQL (the `APPLY` table); values are bound parameters and column names are quoted.
