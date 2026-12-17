@@ -90,7 +90,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### Checkpoint C (after T9)
 
-- [ ] The three reports reviewed with the user
+- [x] The three reports reviewed with the user
 
 ### T10: Docs, review, PR (S)
 
