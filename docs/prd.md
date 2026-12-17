@@ -101,6 +101,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - Re-cleaning on a follow-up: the chat agent flags that the new question needs different cleaning; only then the planner runs, and the user sees just the changes and approves. Not a re-plan on every follow-up (plans vary between runs and it costs 2 calls), and not only when the user asks.
   - Follow-ups and the report: each chat answer has an "Add to report" button; only the ones the user picks go into the downloaded report. A re-clean starts a fresh report, since its numbers come from different data.
   - Chat tools: the chat agent picks one of 4 per message: Chart (the existing chart form), SQL (its own read-only query, only when the chart form cannot answer), Re-clean (flags that cleaning should change; the planner proposes), Can't do (a one-line reason). Locked for the agent, open for developers. Every Can't do request is saved, so real use shows which tool to build next.
+  - Rows stay hidden from Qwen (ADR-0009 kept, its gap closed): code counts the rows in every group of a table or SQL result; a group with fewer than 5 rows is hidden from Qwen, never from the user. Trade-off accepted: Qwen cannot answer one-row questions ("the biggest single order").
   - Parked (user, 2026-12-17): the app's screen and UI design (does the page show the report, then chat, or only chat; layout; report look). To be discussed later with UI skills and guidelines the user finds, or that Claude finds from the user's requests.
 
 ### Milestone 2 intent (confirmed 2026-12-07)
