@@ -2,7 +2,7 @@
 
 **Core rule:** the LLM decides, code computes. The LLM sees summaries, never raw rows, and every LLM output is validated before code acts on it.
 
-## Built so far (milestone 5, in progress)
+## Built so far (milestone 5)
 
 - **Runs:** `uv run eda-agent <file.csv> [--question TEXT] [--yes]` writes `runs/<date_time>/` with `data.parquet` (the input, never changed), `profile.json`, `llm_log.jsonl`, `plan.json`, then `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json`, `profile_clean.json`, `insights.json` and `report.html`. The CLI prints `Cleaned: ...`, then `Answer: ...` (only with `--question`: the checked answer, `can't answer: <reason>` or `no checked answer`), then `Report: ... (N findings, N charts, N dropped)`; the last two read `insights.json`, and stdout is UTF-8.
 - **Real:** ingest, profile (DuckDB stats, plus counts the rules need), rules (code flags), Inspector and Planner agents (Qwen through `llm.py`: validate, retry, log), measure (how many rows or cells each operation would touch, plus the numbers it promises), approve (pauses with `interrupt()`; the CLI asks y/n/note), clean (applies the approved operations), verify (a cell check after each one), report (issues, plan, decisions, cleaning).

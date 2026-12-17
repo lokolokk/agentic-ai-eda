@@ -94,6 +94,6 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T10: Docs, review, PR (S)
 
-- [ ] `architecture.md` "Built so far", `README`, `handoff.md` (M5 → M6)
+- [x] `architecture.md` "Built so far", `README`, `handoff.md` (M5 → M6)
 - [ ] Review the branch; PR without Claude attribution; CI green; the user merges
 - Files: `docs/`, `README.md`

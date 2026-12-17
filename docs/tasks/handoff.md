@@ -1,48 +1,43 @@
-# Handoff: milestone 4 → milestone 5
+# Handoff: milestone 5 → milestone 6
 
-Written 2026-12-14 at the end of milestone 4. Claims below may be stale: check the repo before relying on them.
+Written 2026-12-17 at the end of milestone 5. Claims below may be stale: check the repo before relying on them.
 
 ## Where things stand
 
-- **Milestone 4 (cleaning) is built** on `claude/m4-apply-and-verify-b576fa`. Left: the review, the PR, CI and the merge (T9 in `docs/tasks/todo.md`). Check whether it is merged before starting M5.
-- `uv run eda-agent <csv> [--question TEXT] [--yes]` now also cleans a copy of the data. A run folder holds `data.parquet` (input, never changed), `profile.json`, `llm_log.jsonl`, `plan.json`, `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json`, `profile_clean.json`, `report.html`. It prints `Cleaned: ... (N rows, N applied, N undone)`.
-- What is real and what is a stub: "Built so far" in `docs/architecture.md`. Terms: `docs/GLOSSARY.md`. Decisions: M4 intent in `docs/prd.md`, ADR-0005, ADR-0014.
-- On the sample with `--yes` and the hand-written replies: 5,000 rows → 4,909 (79 duplicates and 12 zero-price rows dropped, `Description` trimmed), none undone.
+- **Milestone 5 (charts and insights) is built** on `claude/m5-charts-insights-3d41ba`. Left: the PR, CI and the merge (T10 in `docs/tasks/todo.md`). Check whether it is merged before starting M6.
+- `uv run eda-agent <csv> [--question TEXT] [--yes]` cleans, then charts and answers. A run folder also holds `insights.json`. It prints `Cleaned:`, `Answer:` (with a question) and `Report: ... (N findings, N charts, N dropped)`.
+- What is built: "Built so far" in `docs/architecture.md`. Terms: `docs/GLOSSARY.md`. Decisions: M5 intent in `docs/prd.md`, ADR-0006, ADR-0007, ADR-0015.
 
-## Milestone 5: charts and insights
+## Milestone 6: the app, with chat mode
 
-Start with `interview-me`, then `grill-with-docs`, then `planning-and-task-breakdown`. `plan.md` and `todo.md` still hold M4: replace them once the PR is merged. The question is answered here (it only steers ranking until now).
+The goal was re-confirmed on 2026-12-16: read "Project intent" in `docs/prd.md` first. Start with `interview-me`, then `grill-with-docs`, then `planning-and-task-breakdown`. `plan.md` and `todo.md` still hold M5: replace them once the PR is merged.
 
-## What M5 can rely on
+What we expect to need (not designed yet):
 
-- **Use the cleaned data.** `cleaned.parquet` is the table to chart. `profile_clean.json` (`state["cleaned_profile"]`) is its profile. The stub `chart` and `insight` agents still receive `state["profile"]`, the input profile: switch them.
-- **`cleaning_log.json`** (`CleaningLog`) says what each operation did: planned and actual counts, `applied` or `undone` (with the reason in `check.problem`), `more_than_planned`, `lost` (values a convert turned into missing). An insight about a column should know if its fix was undone.
-- **Cell check** (`stages/verify.py`) compares every cell between two tables joined on the hidden `__row_id`. The eval (M7) can reuse it to count damaged cells.
-- **Apply functions** are one table, `APPLY` in `stages/clean.py`, each returning `(select_sql, params)`; `clean(..., apply=)` takes another table, which is how tests make an operation misbehave.
+- **First:** call the stage functions with no graph, to prove they work as tools for a router agent.
+- The step bodies are closures inside `build_graph` (`graph.py`). Extract them so a router loop can reuse them; the pipeline graph stays as auto mode.
+- A run folder holds one run. Cleaning again in a chat needs a folder per attempt, or files get overwritten.
+- `question` is an input at the start. Chat passes it per turn; the agents already take it as an argument.
+- An ADR for the router and its fixed tool menu.
+- Restyle the report with the app (answer card, finding cards, chart grid, data folded away, dropped claims as "what code caught").
 
 ## Known limits carried over
 
-- Notes are recorded only; the AI re-planning from a note is M6. A badly formed CSV can load wrongly with no error (guard planned for M6).
-- Constant columns and inf/nan are profile facts only. Input is UTF-8 CSV only. fg-data-profiling is not added yet (ADR-0001).
-- Only `IngestError`, `ConfigError`, `LLMError` and `NoTerminalError` become one-line messages. A column named `__row_id` or `file_row_number` (any case) is refused at ingest with a one-line message, before any Qwen call (`reserved_name` in `schemas.py`).
-- **New in M4:**
-  - Convert runs last (ADR-0014). Values that do not convert become missing, and rows like `"12"` and `"12.0"` become equal only afterwards. The report lists what is left; nothing fixes it.
-  - DECIMAL columns are not in the profile's number types, so `cap_outliers` and `fill_missing` do not support them (`cap_limits` would crash on one). CSV ingest never gives DECIMAL today; Parquet or SQL input (later) could.
-  - `cleaned.csv` writes values the same but maybe in other text (`18` → `18.0` in a decimal column).
-  - Clean keeps one DuckDB table per operation (it drops the older one); measure the memory before the public demo (M8).
-  - The `Cleaned:` line prints only if `cleaning_log.json` exists. Two `test_cli` tests fake the whole pipeline and write no files, so I added the guard instead of editing them. A real run always writes the log.
-  - The standalone replay script and re-applying a saved plan without the AI are M8 (ADR-0008).
-  - `measure()` does not `SET TimeZone` the way `profile` and `clean` do, so a `fill_missing most_common` on a `TIMESTAMPTZ` column can hit the missing-tzdata error (found in the M4 review; from M3, not fixed).
-  - `cap_outliers` stays in the whitelist and always asks; revisit after the eval (capping real wholesale quantities shrinks totals).
+- **Ranking words are not checked.** "most", "highest" or "second-largest" in a `total` claim keeps its ✓ if the numbers match; only digits (`#2`, `2nd`) and `kind: top` are verified. Undecided: a prompt rule, a code check, or leave it. It matters for the reliability story and the eval.
+- A claim may only use its own row and the Total, so a comparison of two rows is dropped. The prompt asks for one row per sentence.
+- `cannot_answer` text is shown as Qwen wrote it, unchecked.
+- The line under a chart shows a percent even when the total is negative ("-10460 (99.90% of the total)").
+- Only stdout is UTF-8. An error line with non-Latin text can still fail under a cp1252 stderr.
+- Real Qwen plans cleaning differently between runs: the sample cleaned to 4,909 or 4,921 rows. A live demo should expect that. The eval (M7) should average over seeds.
+- `tests/replies/sample/` stays hand-written: it holds a planted wrong claim (Norway, 75 not 73) that tests rely on. To re-record one agent in `recorded/`, delete its `.json` and `.sha256` and run the live test.
+- Carried from M4: notes are recorded only; a badly formed CSV can load wrongly; DECIMAL columns are not number types; `measure()` does not `SET TimeZone`.
 
 ## How to work (user preferences)
 
-- One step at a time; the user approves each step and every push and merge. Ask before `git push` and before merging to `main`.
-- Key points only, plain words. For a choice, show what the user types and sees: one prompt line, then "A gives X in the file, B gives Y". A table of numbers or a long explanation did not land three times in the M4 grill.
+- One task at a time: stop after each task and wait for the user's go, not only at checkpoints.
+- Ask before `git push` and before merging to `main`. Ask before editing an existing test, and before paid Qwen calls.
+- The user has ADHD: key points only, plain words, one question at a time. Explain with a tiny everyday example or "you type X, you see Y" before any detail.
 - No Claude attribution in commits or PRs (see `CLAUDE.md` Lessons).
-- Never edit, loosen or delete a test to make code pass. Expected values come from hand counts or plain DuckDB, never from the code under test. Ask first for an existing test; say so in the commit when an approved test string changes.
-- Paid Qwen calls only when the user says so.
-- The user runs Sonnet with `/advisor opus`; call the advisor before substantive work, at checkpoints and before declaring done. Run the `/verify` skill itself before each commit.
 
 ## Gotchas
 
