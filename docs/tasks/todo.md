@@ -85,11 +85,15 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T9: Re-clean tool (M)
 
-- The chat state has the keys to replace after a re-clean: `plan`, `decisions`, `cleaning`, `cleaned_profile` and `cleaned` (the new attempt folder's Parquet).
+- The chat state has the keys to replace after a re-clean: `inspected`, `plan`, `decisions`, `cleaning`, `cleaned_profile`, `cleaned` (the new attempt folder's Parquet) and `question` (the message that asked for it).
 
-- [ ] Router may pick `reclean`; inspector and planner run with the new question; the approval pause shows only the changes; clean from the input into `attempt_<n>/`; chart, totals, insight, report
-- [ ] Terminal: `Redo? [y/n]`; the first report stays; fits in 8 calls
-- Files: `src/eda_agent/graph.py`, `src/eda_agent/steps.py`, `src/eda_agent/cli.py`, `tests/test_chat.py`
+- [x] Router may pick `reclean`; inspector and planner run with the new question; the pause shows only the changes; clean from the input into `attempt_<n>/`; chart, totals, insight, report
+- [x] Terminal: one `Redo? [y/n]` (user choice, 2026-12-19); the first report stays; 5 Qwen calls (router, inspector, planner, chart, one insight write) of 8
+- [x] Only `y` or `yes` is a yes (blank, EOF or anything else is no); `y` approves what was proposed and restores nothing, with source `you`; asked even with `--yes`
+- [x] Nothing to change (same plan) is not a pause: "already fits"; a step that is only dropped still asks
+- [x] Old test deleted with the user's OK (2026-12-19): `test_chat.py`'s "tool not built yet" test and the `not_built` code
+- For T10: follow-ups made after a re-clean are still numbered in `<run>/followups/`; the report to add them to is the attempt's `report.html`, not the first run's
+- Files: `src/eda_agent/graph.py` (`redo_ask`, `chat_resume`), `src/eda_agent/steps.py`, `src/eda_agent/schemas.py` (`Redo`, `RedoAsk`), `src/eda_agent/cli.py`, `tests/test_chat_reclean.py`, `tests/test_chat_cli_reclean.py`, `tests/replies/chat_reclean/` (new files; `test_chat.py` lost one test)
 
 ### T10: Add to report (S)
 

@@ -1,0 +1,36 @@
+{
+  "operations": [
+    {
+      "issue_id": "I1",
+      "op": "drop_duplicates",
+      "column": "",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Remove the repeated row."
+    },
+    {
+      "issue_id": "I2",
+      "op": "drop_rows_where",
+      "column": "CustomerID",
+      "operator": "is_missing",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "A customer question needs a customer."
+    }
+  ],
+  "skipped": [
+    {
+      "issue_id": "I3",
+      "reason": "leave it"
+    },
+    {
+      "issue_id": "F3",
+      "reason": "returns are real sales"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "tool": "reclean",
+  "chart": [],
+  "sql": "",
+  "reason": "a customer question cannot use rows with no CustomerID"
+}

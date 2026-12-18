@@ -1,0 +1,46 @@
+{
+  "charts": [
+    {
+      "type": "bar",
+      "by": "Description",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Units sold (Quantity) by Description"
+    },
+    {
+      "type": "line",
+      "by": "InvoiceDate",
+      "time_step": "day",
+      "measure": "",
+      "times": "",
+      "total": "count",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Order lines per day"
+    },
+    {
+      "type": "histogram",
+      "by": "",
+      "time_step": "",
+      "measure": "UnitPrice",
+      "times": "",
+      "total": "count",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "How UnitPrice spreads"
+    }
+  ]
+}

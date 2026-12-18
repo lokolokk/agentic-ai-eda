@@ -57,8 +57,6 @@ def pick(tool: str, chart: tuple = (), sql: str = "", reason: str = "") -> str:
 
 CHART = pick("chart", (spec(),))
 CANT = pick("cant_do", reason="The data has no weather.")
-SQL = pick("sql", sql="SELECT 1")
-RECLEAN = pick("reclean", reason="needs other cleaning")
 
 
 def write(value: str = "12", group: str = "HOLDER") -> str:
@@ -172,7 +170,7 @@ def test_a_claim_about_a_hidden_group_is_dropped_in_chat_too(
     assert "hidden from the AI" in saved.claims[0].found
 
 
-# --- Can't do, and the tools that are not built yet ---
+# --- Can't do ---
 
 
 def test_cant_do_saves_what_was_typed_and_why_and_answers_in_one_line(tmp_path: Path) -> None:
@@ -196,18 +194,6 @@ def test_every_cant_do_adds_a_line(tmp_path: Path) -> None:
     chat.say("and tomorrow?", first=False)
 
     assert len((tmp_path / "cant_do.jsonl").read_text("utf-8").splitlines()) == 2
-
-
-@pytest.mark.parametrize("answer", [RECLEAN])  # SQL was built in T7: see test_chat_sql.py
-def test_a_tool_that_is_not_built_yet_says_so_and_is_not_logged_as_a_cant_do(
-    tmp_path: Path, answer: str
-) -> None:
-    chat = Chat(tmp_path, FakeSend(answer))
-
-    state = chat.say("repeat buyers?")
-
-    assert "not built yet" in state["reply"] and state["followup"] is None
-    assert not (tmp_path / "cant_do.jsonl").exists()
 
 
 # --- memory ---

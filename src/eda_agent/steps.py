@@ -17,7 +17,7 @@ from eda_agent.agents.inspector import inspect_profile
 from eda_agent.agents.planner import plan_operations
 from eda_agent.agents.router import MAX_HISTORY, remember, route
 from eda_agent.agents.summary import cleaning_notes, unfixed
-from eda_agent.approval import check_answers, sort_operations
+from eda_agent.approval import check_answers, plan_changes, sort_operations
 from eda_agent.config import Config
 from eda_agent.llm import Sender
 from eda_agent.schemas import (
@@ -31,6 +31,8 @@ from eda_agent.schemas import (
     InspectorResult,
     Pending,
     Profile,
+    Redo,
+    RedoAsk,
     RouterReply,
     SavedInsights,
     SavedPlan,
@@ -79,7 +81,7 @@ class PipelineState(TypedDict):
 
 class ChatState(TypedDict):
     """What a chat keeps between messages (ADR-0016): the finished run's summaries and the last
-    few turns, never rows sent to Qwen. The last four keys belong to one message and are cleared for
+    few turns, never rows sent to Qwen. The last six keys belong to one message and are cleared for
     each. `reply` may hold the first rows of a SQL answer for the user (they never reach Qwen)."""
 
     run_dir: Path
@@ -94,8 +96,10 @@ class ChatState(TypedDict):
     history: list[Turn]  # the last MAX_HISTORY messages, oldest first
     message: str
     picked: RouterReply | None
-    followup: Path | None  # the folder a Chart message made
+    followup: Path | None  # the folder a Chart or SQL message made
     reply: str  # a line for the user when there is no chart
+    redo: Redo | None  # a Re-clean message: the new plan, waiting for the user's answer
+    attempt: Path | None  # the folder a finished Re-clean wrote
 
 
 def _log(out_dir: Path) -> Path:
@@ -403,14 +407,111 @@ def _show_rows(columns: list[str], rows: list[tuple], in_all: int, saved: Path) 
     return "\n".join(lines)
 
 
-NOT_BUILT = {"reclean": "Re-clean"}
+def reclean_plan_step(state: ChatState, *, config: Config, send: Sender) -> dict:
+    """Re-clean, part 1 (plan rule 9): inspector and planner run again with the new message as the
+    question, and code compares the new plan with the one the chat is reading.
+
+    No pause here: the pause is its own node, because a node runs again from its first line when
+    it resumes, and Qwen must not be called twice (ADR-0004).
+    """
+    run_dir, question = state["run_dir"], state["message"]
+    step: dict = {**state, "question": question, "parquet_path": run_dir / "data.parquet"}
+    step["flags"] = flag(state["profile"])  # the input's flags: the profile is the input's
+    step |= inspector_step(step, out_dir=run_dir, config=config, send=send)
+    step |= planner_step(step, out_dir=run_dir, config=config, send=send)
+    step |= measure_step(step)
+    # The plan the chat is reading is the one next to its cleaned file: the first run's, or the
+    # last re-clean's.
+    old = SavedPlan.model_validate_json(
+        (state["cleaned"].parent / "plan.json").read_text(encoding="utf-8")
+    )
+    changes = plan_changes(old.operations, step["plan"], step["impacts"])
+    pending, auto = sort_operations(
+        CleaningPlan(operations=changes.changed), step["impacts"], step["inspected"]
+    )
+    runs_alone = {d.issue_id for d in auto}
+    ask = RedoAsk(
+        pending=[p for p in pending if not p.restore],  # y never restores a dismissed issue
+        also_runs=[o for o in changes.changed if o.issue_id in runs_alone],
+        dropped=changes.dropped,
+    )
+    redo = Redo(
+        inspected=step["inspected"],
+        plan=step["plan"],
+        impacts=step["impacts"],
+        kept=changes.kept,
+        auto=auto,
+        pending=pending,
+        ask=ask,
+    )
+    return {"redo": redo}
 
 
-def not_built_step(state: ChatState) -> dict:
-    """A tool the router may pick that is not built yet. Not a Can't do: the log stays honest."""
-    name = NOT_BUILT[state["picked"].tool]
+def reclean_run_step(state: ChatState, *, config: Config, send: Sender) -> dict:
+    """Re-clean, part 2, after the user said y: clean from the input into `attempt_<n>`, then
+    chart, totals, insight and report, as in the first run. The first report is never touched.
+
+    The chat then reads the new cleaning: these keys are replaced. One insight write (no ask) keeps
+    the message to 5 Qwen calls with the router's.
+    """
+    redo = state["redo"]
+    out_dir = _next_attempt(state["run_dir"])
+    step: dict = {
+        **state,
+        "question": state["message"],
+        "parquet_path": state["run_dir"] / "data.parquet",
+        "inspected": redo.inspected,
+        "plan": redo.plan,
+        "impacts": redo.impacts,
+    }
+    # `y` approves what was proposed and restores nothing, like `--yes`; it is the user's answer.
+    answers = [
+        Decision(issue_id=p.issue_id, approved=not p.restore, source="you") for p in redo.pending
+    ]
+    step |= decisions_step(step, redo.pending, [*redo.kept, *redo.auto], answers)
+    step |= cleaner_step(step, out_dir=out_dir)
+    cleaned = out_dir / "cleaned.parquet"
+    step |= chart_step(step, out_dir=out_dir, config=config, send=send)
+    step |= totals_step(step, cleaned=cleaned)
+    step |= insight_step(
+        step,
+        cleaned=cleaned,
+        out_dir=out_dir,
+        config=config.model_copy(update={"insight_calls": 1}),  # no ask: write only
+        send=send,
+    )
+    step |= report_step(step, out_dir=out_dir)
     return {
+        "inspected": step["inspected"],
+        "plan": step["plan"],
+        "decisions": step["decisions"],
+        "cleaning": step["cleaning"],
+        "cleaned_profile": step["cleaned_profile"],
+        "cleaned": cleaned,
+        "question": state["message"],
+        "attempt": out_dir,
         "followup": None,
-        "reply": f"The {name} tool is not built yet.",
+        "reply": "",
         "history": _kept(state),
     }
+
+
+def _next_attempt(run_dir: Path) -> Path:
+    """The next free `attempt_<n>`, made now. It fails rather than reuse a folder."""
+    taken = [
+        int(p.name.removeprefix("attempt_"))
+        for p in run_dir.glob("attempt_*")
+        if p.name.removeprefix("attempt_").isdigit()
+    ]
+    folder = run_dir / f"attempt_{max(taken, default=0) + 1}"
+    folder.mkdir()
+    return folder
+
+
+def redo_skip_step(state: ChatState) -> dict:
+    """Re-clean ends here: nothing to change, or the user said n. The cleaning stays as it was."""
+    if state["redo"].ask.empty:
+        reply = "The current cleaning already fits this question: nothing was redone."
+    else:
+        reply = "Nothing was redone. Your cleaning and report stay as they were."
+    return {"followup": None, "attempt": None, "reply": reply, "history": _kept(state)}

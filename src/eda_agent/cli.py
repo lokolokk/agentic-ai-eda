@@ -11,13 +11,14 @@ from eda_agent.config import Config, ConfigError, load_config
 from eda_agent.graph import (
     build_chat_graph,
     chat_message,
+    chat_resume,
     chat_start,
     run_pipeline,
     run_pipeline_state,
 )
 from eda_agent.llm import LLMError, Sender, TooManySteps
 from eda_agent.replay import replay_sender
-from eda_agent.schemas import CleaningLog, Decision, Pending, SavedInsights
+from eda_agent.schemas import CleaningLog, Decision, Pending, RedoAsk, SavedInsights
 from eda_agent.stages.ingest import IngestError, check_input
 from eda_agent.stages.mask import HIDDEN
 from eda_agent.stages.sql import CANNOT_COUNT
@@ -85,23 +86,28 @@ def main(argv: list[str] | None = None) -> int:
         print(message, file=sys.stderr)
         return 130
 
-    log_path = run_dir / "cleaning_log.json"
+    _print_run(run_dir, report_path, question)
+    return _chat(state, config, send, run_dir) if args.chat else 0
+
+
+def _print_run(folder: Path, report_path: Path, question: str | None) -> None:
+    """What a run (or a re-clean attempt) left in `folder`: cleaned file, answer, report."""
+    log_path = folder / "cleaning_log.json"
     if log_path.is_file():  # a run that cleaned leaves one; a stand-in pipeline may not
         log = CleaningLog.model_validate_json(log_path.read_text(encoding="utf-8"))
         applied = sum(o.status == "applied" for o in log.operations)
         print(
-            f"Cleaned: {(run_dir / 'cleaned.csv').as_posix()} "
+            f"Cleaned: {(folder / 'cleaned.csv').as_posix()} "
             f"({log.rows_after:,} rows, {applied} applied, {len(log.operations) - applied} undone)"
         )
     counts = ""
-    insights_path = run_dir / "insights.json"
+    insights_path = folder / "insights.json"
     if insights_path.is_file():  # no file, no counts: a stand-in pipeline may not leave one
         saved = SavedInsights.model_validate_json(insights_path.read_text(encoding="utf-8"))
         if question:
             print(_answer_line(saved))
         counts = _counts(saved)
     print(f"Report: {report_path.as_posix()}{counts}")
-    return _chat(state, config, send, run_dir) if args.chat else 0
 
 
 def _ask_question() -> str | None:
@@ -132,6 +138,9 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             continue
         try:
             result = chat_message(graph, run_dir.name, message, start=start)
+            while "__interrupt__" in result:  # a re-clean asks "Redo?" before it spends more calls
+                ask = RedoAsk.model_validate(result["__interrupt__"][0].value)
+                result = chat_resume(graph, run_dir.name, ask_redo(ask))
         except KeyboardInterrupt:  # Ctrl+C while a message is running
             print(file=sys.stderr)
             print(
@@ -147,10 +156,34 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             start = None
             continue
         start = None
+        if result["attempt"]:  # a finished re-clean: the new cleaned file, answer and report
+            attempt = result["attempt"]
+            _print_run(attempt, attempt / "report.html", result["question"])
         if result["followup"]:
             _show_follow_up(result["followup"])
         if result["reply"]:  # a Can't do line, or the rows of a SQL answer
             print(result["reply"])
+
+
+def redo_lines(ask: RedoAsk) -> list[str]:
+    """What `y` would change, in code's words: the steps to approve, the ones that run alone, and
+    the ones no longer planned (the rows they dropped before are kept)."""
+    lines = ["This needs different cleaning:"]
+    lines += [f"  new: {describe(p.operation)} -> {describe_impact(p.impact)}" for p in ask.pending]
+    lines += [f"  also, by itself: {describe(op)}" for op in ask.also_runs]
+    lines += [f"  no longer planned: {describe(op)}" for op in ask.dropped]
+    return lines
+
+
+def ask_redo(ask: RedoAsk) -> bool:
+    """Show the changes and ask once. Only y or yes is a yes: an empty line, the end of the input or
+    anything else leaves the cleaning as it was."""
+    print("\n".join(redo_lines(ask)))
+    try:
+        answer = input("Redo? [y/n] ")
+    except EOFError:
+        return False
+    return answer.strip().lower() in ("y", "yes")
 
 
 def _show_follow_up(folder: Path) -> None:

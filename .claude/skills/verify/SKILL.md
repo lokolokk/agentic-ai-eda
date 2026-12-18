@@ -78,6 +78,16 @@ It passes only if, after the `Ask a follow-up:` prompt, it prints `✓ 33 custom
 
 The other SQL path (a result that is not a list of rows): `printf '\norder lines per country\nquit\n' | EDA_AGENT_REPLIES=tests/replies/chat_sql_full uv run eda-agent samples/online_retail_5k.csv --yes --chat` prints `The AI did not see this result: code cannot count the rows behind it.`, `7 rows, all in .../followups/1/result.csv`, then `Country | order_lines`, `United Kingdom | 4746`, `Norway | 73` and so on; no `Can't answer`, no `Chart:`.
 
+### 3d. The terminal chat, a re-clean (scripted)
+
+The saved replies in `tests/replies/chat_reclean` on the tiny file (6 rows, so the real hiding rule hides most of it). The typed lines: no opening question, the follow-up, `y` to `Redo?`, `quit`.
+
+```
+printf '\nwhich customers will leave?\ny\nquit\n' | EDA_AGENT_REPLIES=tests/replies/chat_reclean uv run eda-agent tests/fixtures/tiny.csv --yes --chat
+```
+
+It passes only if, after the first run's lines, it prints `This needs different cleaning:`, `  new: drop rows where CustomerID is missing -> 2 rows (33.33%)`, `  no longer planned: drop rows where Quantity < 0`, then after `Redo? [y/n]` the lines `Cleaned: runs/<date_time>/attempt_1/cleaned.csv (3 rows, 2 applied, 0 undone)`, `Answer: no checked answer` (HOLDER has 1 row, so the AI never saw it) and `Report: runs/<date_time>/attempt_1/report.html (0 findings, 3 charts, 1 dropped)`. With `n` it prints `Nothing was redone. Your cleaning and report stay as they were.` and no `attempt_1` folder exists. The first run's `report.html` is unchanged either way. By hand in DuckDB: 3 rows are left (MUG 6, no name 4, HOLDER 12) and the units add up to 22.
+
 A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
 
 ## Rules

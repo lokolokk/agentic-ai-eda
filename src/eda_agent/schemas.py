@@ -498,6 +498,33 @@ class Turn(BaseModel):
     detail: str  # code's words for a chart, Qwen's line for the others
 
 
+class RedoAsk(BaseModel):
+    """What a re-clean would change, for the one question "Redo?". Only what `y` will do: the
+    destructive steps it approves, the lossless ones that run alone, and the steps no longer
+    planned (rows they dropped before are kept)."""
+
+    pending: list[Pending] = Field(default_factory=list)
+    also_runs: list[Operation] = Field(default_factory=list)
+    dropped: list[Operation] = Field(default_factory=list)
+
+    @property
+    def empty(self) -> bool:
+        return not (self.pending or self.also_runs or self.dropped)
+
+
+class Redo(BaseModel):
+    """A re-clean waiting for its answer (plan rule 9). Summaries and a plan, never rows."""
+
+    inspected: InspectorResult
+    plan: CleaningPlan
+    impacts: list[Impact]
+    kept: list[Decision]  # answers carried over from the old plan, under the new ids
+    auto: list[Decision]  # lossless changes code takes on its own
+    pending: list[Pending]  # destructive changes, and dismissed issues a step would restore
+    ask: RedoAsk
+    yes: bool | None = None  # the user's answer; None until asked
+
+
 class AskReply(Reply):
     """The insight agent's first call: the extra tables it wants, or none."""
 

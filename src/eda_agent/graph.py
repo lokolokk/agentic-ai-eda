@@ -85,6 +85,12 @@ def build_chat_graph(config: Config, send: Sender | None = None) -> CompiledStat
     """
     counted = CallLimit(send or qwen_sender(config))
 
+    def redo_ask(state: ChatState) -> dict:
+        """Only pauses (ADR-0004): no Qwen call and no file may come above `interrupt`, because the
+        node runs again from its first line when it resumes."""
+        answer = interrupt(state["redo"].ask.model_dump(mode="json"))
+        return {"redo": state["redo"].model_copy(update={"yes": answer is True})}
+
     def router(state: ChatState) -> dict:
         counted.reset()  # every message starts here: each gets the full MAX_CALLS
         return steps.route_step(state, config=config, send=counted)
@@ -95,7 +101,15 @@ def build_chat_graph(config: Config, send: Sender | None = None) -> CompiledStat
     builder.add_node("chart_tool", lambda s: steps.chart_tool_step(s, config=config, send=counted))
     builder.add_node("sql_tool", lambda s: steps.sql_tool_step(s, config=config, send=counted))
     builder.add_node("cant_do_tool", steps.cant_do_step)
-    builder.add_node("not_built_tool", steps.not_built_step)
+    # Re-clean: plan, then the pause (a node of its own: ADR-0004), then the work.
+    builder.add_node(
+        "reclean_plan", lambda s: steps.reclean_plan_step(s, config=config, send=counted)
+    )
+    builder.add_node("redo_ask", redo_ask)
+    builder.add_node(
+        "reclean_run", lambda s: steps.reclean_run_step(s, config=config, send=counted)
+    )
+    builder.add_node("redo_skip", steps.redo_skip_step)
     builder.add_edge(START, "router")
     builder.add_conditional_edges(
         "router",
@@ -104,10 +118,21 @@ def build_chat_graph(config: Config, send: Sender | None = None) -> CompiledStat
             "chart": "chart_tool",
             "cant_do": "cant_do_tool",
             "sql": "sql_tool",
-            "reclean": "not_built_tool",
+            "reclean": "reclean_plan",
         },
     )
-    for tool in ("chart_tool", "sql_tool", "cant_do_tool", "not_built_tool"):
+    # Only conditional edges leave these two; the others have plain edges to END.
+    builder.add_conditional_edges(
+        "reclean_plan",
+        lambda s: "redo_skip" if s["redo"].ask.empty else "redo_ask",
+        {"redo_skip": "redo_skip", "redo_ask": "redo_ask"},
+    )
+    builder.add_conditional_edges(
+        "redo_ask",
+        lambda s: "reclean_run" if s["redo"].yes else "redo_skip",
+        {"reclean_run": "reclean_run", "redo_skip": "redo_skip"},
+    )
+    for tool in ("chart_tool", "sql_tool", "cant_do_tool", "reclean_run", "redo_skip"):
         builder.add_edge(tool, END)
     serde = JsonPlusSerializer(allowed_msgpack_modules=_saved_types())
     return builder.compile(checkpointer=InMemorySaver(serde=serde))
@@ -126,10 +151,20 @@ def chat_message(
     """Run one message and return the state. `start` goes with a chat's first message only.
 
     A thread keeps its last state, so what belongs to one message is cleared here: a Can't do
-    must not show the chart of the message before.
+    must not show the chart of the message before. A Re-clean stops at "Redo?": the state comes
+    back with `__interrupt__`, and `chat_resume` answers it.
     """
-    fresh = {"message": message, "picked": None, "followup": None, "reply": ""}
+    fresh = {
+        "message": message, "picked": None, "followup": None, "reply": "", "redo": None,
+        "attempt": None,
+    }  # fmt: skip
     return graph.invoke((start or {}) | fresh, {"configurable": {"thread_id": thread_id}})
+
+
+def chat_resume(graph: CompiledStateGraph, thread_id: str, answer: bool) -> dict:
+    """Answer the "Redo?" pause of the message that stopped there, and return the state. Not a new
+    message: nothing is cleared, and the call count goes on from before the pause."""
+    return graph.invoke(Command(resume=answer), {"configurable": {"thread_id": thread_id}})
 
 
 def run_pipeline(
