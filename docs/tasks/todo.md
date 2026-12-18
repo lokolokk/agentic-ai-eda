@@ -50,6 +50,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 - `run_pipeline` returns only the report path, but `chat_start` needs the finished run's state (`inspected`, `plan`, `decisions`, `cleaning`, `profile`, `cleaned_profile`). The CLI has to get it (for example a variant that also returns the state), without changing what `run_pipeline` returns for `test_live`, `test_recorded` and `eda-agent <csv>`.
 - Catch `TooManySteps` (an `LLMError`) per message and carry on with the next one.
+- Pass `start` (`chat_start`) with the first message only: sending it again wipes the chat's memory.
+- The folder to print comes from the state's `followup`, never from the newest folder on disk: a stopped message leaves a folder with only its `llm_log.jsonl`.
 
 - [ ] `eda-agent <csv> --chat`: asks "What do you want to find out? (Enter to skip)", runs the pipeline, then `Ask a follow-up:` until `quit`; chart paths printed (rule 11)
 - [ ] `eda-agent <csv>` without `--chat` works as before; scripted chat test on saved replies; UTF-8 output
@@ -87,6 +89,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T10: Add to report (S)
 
+- The follow-up to add is the state's `followup`, never the newest folder on disk (a stopped message leaves one with only a log).
+
 - [ ] `add` puts the last follow-up (its claims, chart and table) into `followups.json`; the report gets a plain Follow-ups section (restyle comes later)
 - Files: `src/eda_agent/stages/report.py`, `src/eda_agent/templates/`, `src/eda_agent/cli.py`, `tests/test_report.py`
 
@@ -96,6 +100,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [ ] Review with the user
 
 ## Phase 4: the app (gated on the UI design talk)
+
+- The 8-call count lives in the compiled chat graph, which `st.cache_resource` shares between browser sessions (ADR-0004): two users would reset each other's count. Use one graph per chat, or count by `thread_id`.
 
 - [ ] UI design talk: the user brings UI skills and guidelines (or Claude finds them from the user's requests); decide the screen, layout and report look
 - [ ] Tasks for the Streamlit app and the report restyle are written after that talk
