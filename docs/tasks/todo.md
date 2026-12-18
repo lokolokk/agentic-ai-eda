@@ -103,6 +103,12 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 - The 8-call count lives in the compiled chat graph, which `st.cache_resource` shares between browser sessions (ADR-0004): two users would reset each other's count. Use one graph per chat, or count by `thread_id`.
 
+- Chart complaints from the user after trying T6 (2026-12-18), for the design talk. Seen on `followups/1/chart.html` (a line over 2 days):
+  - the value axis starts at 1,800, not 0, so a drop of 36% looks like a crash;
+  - a line between 2 points implies a trend; dots with labels, or bars, would read better;
+  - no values on the points: you hover to read 2,895 and 1,851;
+  - raw axis names ("InvoiceDate", "count of rows"), very wide and short, a lot of empty space;
+  - the page holds only the chart: the checked claims are only in the terminal, not next to it.
 - [ ] UI design talk: the user brings UI skills and guidelines (or Claude finds them from the user's requests); decide the screen, layout and report look
 - [ ] Tasks for the Streamlit app and the report restyle are written after that talk
 
