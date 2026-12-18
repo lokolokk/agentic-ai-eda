@@ -22,9 +22,9 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T3: Rows behind every number (M), after open questions 1 and 2
 
 - [x] `n` on every totals row (groups, Others, Total, (missing), time steps, bins), counted by code
-- [x] Masked copy for Qwen (rule 3), unmasked text unchanged (rule 4); claims about a hidden row are dropped, and kept claims are also checked on the full table
+- [x] Masked copy for Qwen (rule 3), text of a table with nothing hidden unchanged (rule 4); claims about a hidden row are dropped, and kept claims are also checked on the full table
 - [x] Chart and insight agents get the cleaned profile without min, max and rare values; the Inspector and Planner still get the full one (answers to open question 2)
-- [x] Histograms are hidden from Qwen whole, because their bar edges give min and max away; decide again after the paid run (user, 2026-12-18)
+- [x] Histograms are hidden from Qwen whole, because their bar edges give min and max away (user, 2026-12-18, kept after the paid run)
 - [x] Hand-count tests: salary by id (all hidden), a country with 2 rows (hidden), one small group plus a Total (the subtraction leak closed), a small group inside Others
 - [x] Re-recorded the stale chart and insight replies (paid, 6 calls, user's OK)
 - Files: `src/eda_agent/schemas.py`, `src/eda_agent/stages/tables.py`, `src/eda_agent/stages/mask.py`, `src/eda_agent/agents/chart.py`, `src/eda_agent/agents/insight.py`, `tests/test_mask.py`, `tests/conftest.py` (a `no_masking` switch the user approved for `test_insight.py` and `test_graph.py`)
@@ -38,6 +38,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - Files: `src/eda_agent/agents/router.py`, `src/eda_agent/prompts/router_v1.txt`, `src/eda_agent/schemas.py`, `tests/test_router.py`, `tests/replies/`
 
 ### T5: Chat graph: Chart, Can't do, call cap (M)
+
+- Never send a checked claim's `found` text back to Qwen: it can name a hidden group and its value (ADR-0009). The same goes for T4's router.
 
 - [ ] Chat graph `router → tool → END` (rule 6), memory of the last 5 messages in the checkpointer
 - [ ] Chart tool: totals, masked, one insight write, files in `followups/<n>/`; Can't do writes `cant_do.jsonl` (rule 8)
