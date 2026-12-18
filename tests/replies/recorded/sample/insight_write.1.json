@@ -14,15 +14,23 @@
       "table": "T1",
       "group": "United Kingdom",
       "value": "96.06",
-      "text": "The United Kingdom accounts for 96.06% of all money spent (Quantity × UnitPrice).",
+      "text": "The United Kingdom accounts for 96.06% of total money spent (Quantity × UnitPrice).",
       "answer": false
     },
     {
       "kind": "total",
-      "table": "T3",
+      "table": "T2",
       "group": "2010-12-01",
       "value": "58451.56",
-      "text": "Money spent (Quantity × UnitPrice) on 2010-12-01 was 58451.56, the higher of the two days recorded.",
+      "text": "Money spent (Quantity × UnitPrice) on 2010-12-01 reached 58451.56, the highest single day shown.",
+      "answer": false
+    },
+    {
+      "kind": "top",
+      "table": "T3",
+      "group": "REGENCY CAKESTAND 3 TIER",
+      "value": "3480.09",
+      "text": "REGENCY CAKESTAND 3 TIER was the best-selling product by money spent (Quantity × UnitPrice) at 3480.09.",
       "answer": false
     },
     {
@@ -30,23 +38,15 @@
       "table": "T5",
       "group": "(missing)",
       "value": "12.77",
-      "text": "Lines with no customer identifier make up 12.77% of money spent (Quantity × UnitPrice), so a notable slice of revenue cannot be attributed to a known customer.",
+      "text": "Lines with no CustomerID account for 12.77% of total money spent (Quantity × UnitPrice).",
       "answer": false
     },
     {
-      "kind": "share",
-      "table": "T2",
-      "group": "Others",
-      "value": "82.27",
-      "text": "All other products together account for 82.27% of money spent (Quantity × UnitPrice), showing revenue is spread thinly across the catalogue rather than concentrated in a few items.",
-      "answer": false
-    },
-    {
-      "kind": "top",
+      "kind": "total",
       "table": "T9",
-      "group": "Netherlands",
-      "value": "96.30",
-      "text": "The Netherlands has the highest average money spent per line (Quantity × UnitPrice) at 96.30.",
+      "group": "Total",
+      "value": "-10518",
+      "text": "Return lines, where Quantity is negative, sum to -10518 units.",
       "answer": false
     }
   ]

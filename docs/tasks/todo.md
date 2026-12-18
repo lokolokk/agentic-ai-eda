@@ -21,11 +21,13 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T3: Rows behind every number (M), after open questions 1 and 2
 
-- [ ] `n` on every totals row (groups, Others, Total, (missing), time steps, bins), counted by code
-- [ ] Masked copy for Qwen (rule 3), unmasked text unchanged (rule 4); claims checked on the masked copy
-- [ ] Hand-count tests: salary by id (all hidden), a country with 2 rows (hidden), one small group plus a Total (the subtraction leak closed), a small group inside Others
-- [ ] Re-record stale recorded replies if any (paid, with OK)
-- Files: `src/eda_agent/schemas.py`, `src/eda_agent/stages/tables.py`, `src/eda_agent/stages/check.py`, `src/eda_agent/agents/insight.py`, tests
+- [x] `n` on every totals row (groups, Others, Total, (missing), time steps, bins), counted by code
+- [x] Masked copy for Qwen (rule 3), unmasked text unchanged (rule 4); claims about a hidden row are dropped, and kept claims are also checked on the full table
+- [x] Chart and insight agents get the cleaned profile without min, max and rare values; the Inspector and Planner still get the full one (answers to open question 2)
+- [x] Histograms are hidden from Qwen whole, because their bar edges give min and max away; decide again after the paid run (user, 2026-12-18)
+- [x] Hand-count tests: salary by id (all hidden), a country with 2 rows (hidden), one small group plus a Total (the subtraction leak closed), a small group inside Others
+- [x] Re-recorded the stale chart and insight replies (paid, 6 calls, user's OK)
+- Files: `src/eda_agent/schemas.py`, `src/eda_agent/stages/tables.py`, `src/eda_agent/stages/mask.py`, `src/eda_agent/agents/chart.py`, `src/eda_agent/agents/insight.py`, `tests/test_mask.py`, `tests/conftest.py` (a `no_masking` switch the user approved for `test_insight.py` and `test_graph.py`)
 
 ## Phase 2: first chat slice (Chart and Can't do)
 

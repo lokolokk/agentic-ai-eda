@@ -14,3 +14,10 @@ def no_paid_calls(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatc
     if "live" not in request.keywords:
         for name in (*QWEN_SETTINGS, "EDA_AGENT_REPLIES"):
             monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture
+def no_masking(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Show Qwen every row, however few. For tests of something else that use toy tables of 1 to 5
+    rows; the hiding rule has its own tests in test_mask.py."""
+    monkeypatch.setattr("eda_agent.stages.mask.MIN_ROWS", 1)

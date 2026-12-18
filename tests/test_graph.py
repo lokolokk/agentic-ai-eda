@@ -27,6 +27,8 @@ from eda_agent.schemas import (
 )
 from eda_agent.stages.ingest import IngestError
 
+pytestmark = pytest.mark.usefixtures("no_masking")
+
 TINY = Path(__file__).parent / "fixtures" / "tiny.csv"
 REPLIES = Path(__file__).parent / "replies" / "tiny"
 

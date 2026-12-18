@@ -14,6 +14,8 @@ from eda_agent.llm import LLMError, load_prompt
 from eda_agent.schemas import ChartSpec, ColumnProfile, Profile
 from eda_agent.stages.tables import totals
 
+pytestmark = pytest.mark.usefixtures("no_masking")
+
 
 def col(name: str, dtype: str, **more) -> ColumnProfile:
     return ColumnProfile(name=name, dtype=dtype, nulls=0, null_pct=0.0, distinct=3, **more)

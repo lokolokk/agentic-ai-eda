@@ -407,6 +407,9 @@ class TotalsRow(BaseModel):
     label: str
     value: int | float | None  # full precision: later checks round to the digits they show
     kind: RowKind
+    n: int | None = (
+        None  # rows behind the value, counted by code; None = unknown, so hidden (ADR-0009)
+    )
 
 
 class TotalsTable(BaseModel):

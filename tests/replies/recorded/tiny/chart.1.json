@@ -12,7 +12,7 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Money per product (Quantity × UnitPrice) by Description"
+      "title": "Money (Quantity × UnitPrice) by product description"
     },
     {
       "type": "bar",
@@ -26,7 +26,7 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Money spent (Quantity × UnitPrice) by CustomerID"
+      "title": "Money (Quantity × UnitPrice) by customer identifier"
     },
     {
       "type": "line",
@@ -40,7 +40,7 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Money per day (Quantity × UnitPrice) over InvoiceDate"
+      "title": "Money (Quantity × UnitPrice) per day of invoice date"
     },
     {
       "type": "histogram",
@@ -54,21 +54,21 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Spread of Quantity across invoice lines (returns are negative)"
+      "title": "Spread of units sold (Quantity), including negative returns"
     },
     {
       "type": "bar",
       "by": "Description",
       "time_step": "",
-      "measure": "UnitPrice",
+      "measure": "Quantity",
       "times": "",
-      "total": "mean",
+      "total": "sum",
       "top": 10,
       "filter_column": "",
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Average UnitPrice by Description"
+      "title": "Units sold (Quantity) by product description"
     }
   ]
 }

@@ -2,43 +2,35 @@
   "cannot_answer": "",
   "claims": [
     {
-      "kind": "top",
+      "kind": "total",
       "table": "T1",
-      "group": "HOLDER",
-      "value": "54.00",
-      "text": "HOLDER generated the most money spent (Quantity × UnitPrice) at 54.00.",
+      "group": "Total",
+      "value": "79.00",
+      "text": "Across all product descriptions, money spent (Quantity × UnitPrice) totals 79.00.",
       "answer": false
     },
     {
-      "kind": "share",
+      "kind": "total",
+      "table": "T5",
+      "group": "Total",
+      "value": "24",
+      "text": "The total units sold (sum of Quantity) across all product descriptions is 24.",
+      "answer": false
+    },
+    {
+      "kind": "total",
       "table": "T2",
-      "group": "13047",
-      "value": "75.95",
-      "text": "Customer 13047 accounts for 75.95% of total money spent (Quantity × UnitPrice).",
+      "group": "Total",
+      "value": "79.00",
+      "text": "Grouped by customer identifier, money spent (Quantity × UnitPrice) sums to 79.00 in total.",
       "answer": false
     },
     {
       "kind": "total",
-      "table": "T3",
-      "group": "2010-12-02",
-      "value": "70.00",
-      "text": "Money spent (Quantity × UnitPrice) on 2010-12-02 was 70.00.",
-      "answer": false
-    },
-    {
-      "kind": "total",
-      "table": "T6",
-      "group": "C536368",
-      "value": "54.00",
-      "text": "Invoice C536368, which carries the cancellation prefix, still contributes 54.00 in money spent (Quantity × UnitPrice).",
-      "answer": false
-    },
-    {
-      "kind": "total",
-      "table": "T1",
-      "group": "LANTERN",
-      "value": "-6.00",
-      "text": "LANTERN is the only product with negative money spent (Quantity × UnitPrice), at -6.00, reflecting a return.",
+      "table": "T8",
+      "group": "Total",
+      "value": "79.00",
+      "text": "Grouped by invoice number, money spent (Quantity × UnitPrice) sums to 79.00 in total.",
       "answer": false
     }
   ]

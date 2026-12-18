@@ -101,7 +101,7 @@ def _notes(table: TotalsTable, unfixed: Sequence[Unfixed]) -> list[str]:
     return notes
 
 
-def _find(table: TotalsTable, group: str) -> TotalsRow | None:
+def find_row(table: TotalsTable, group: str) -> TotalsRow | None:
     matches = [r for r in table.rows if group in (r.label, clean(r.label, VALUE_MAX))]
     matches.sort(key=lambda r: ROW_ORDER.index(r.kind))
     return matches[0] if matches else None
@@ -119,7 +119,7 @@ def _rank(row: TotalsRow, table: TotalsTable) -> int | None:
 def _check(claim: Claim, table: TotalsTable) -> tuple[str, str]:
     """(problem, facts): the problem is "" when the claim holds."""
     kind, spec = claim.kind, table.spec
-    row = _find(table, claim.group)
+    row = find_row(table, claim.group)
     if row is None:
         return f"{claim.group!r} is not a row of the table", ""
     if row.value is None:

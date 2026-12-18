@@ -8,6 +8,7 @@
 - **Real:** ingest, profile (DuckDB stats, plus counts the rules need), rules (code flags), Inspector and Planner agents (Qwen through `llm.py`: validate, retry, log), measure (how many rows or cells each operation would touch, plus the numbers it promises), approve (pauses with `interrupt()`; the CLI asks y/n/note), clean (applies the approved operations), verify (a cell check after each one), report (issues, plan, decisions, cleaning).
 - **Charts and insights:** the chart agent (3 to 6 `ChartSpec`s), `totals` (code computes one table per chart from `cleaned.parquet`) and the insight agent (asks for up to 3 more tables, writes claims, code checks every number) are wired in. Both agents read `cleaned_profile` and the cleaning summary, never raw rows. `insights.json` holds the tables and every claim, kept and dropped, and the report renders from that file. Report order: the question and its ✓ answer (or "Can't answer" with the reason, or "No checked answer" with what code found), Key findings, the charts (Plotly, plotly.js loaded once from the CDN; "Others" gets no bar and is one line under its chart), the data and cleaning sections, then the dropped claims. A claim from a chart links to it; a claim from an extra table shows that table under it; a ⚠ banner sits on top for each whole-table fix that was undone or not approved.
 - **Locked SQL (M6, not wired in yet):** `stages/sql.py` runs one SELECT over a cleaned Parquet file in a locked-down DuckDB and returns the rows or a one-line error that is safe to send to Qwen ([ADR-0017](adr/0017-qwen-writes-read-only-sql-and-sees-summaries.md)).
+- **Hidden small groups (M6, T3):** every totals row carries `n`, the rows behind it. `stages/mask.py` makes the copy Qwen reads: rows with under 5 rows behind them are hidden, code hides more where Total minus the rest would give one away, histograms are hidden whole, and the cleaned profile loses min, max, and rare values. The user, `insights.json` and the report keep everything ([ADR-0009](adr/0009-llm-sees-summaries-only.md)).
 - **Not built:** `app/`, `eval/`, the standalone replay script (milestone 8).
 - **Steps:** each step's body is a plain function in `steps.py` (state in, the keys to update out, no LangGraph). The folder it writes to and the cleaned table it reads are arguments, so a chat follow-up or a re-clean attempt can pass its own. `graph.py` only wires them; only the approval pause (`interrupt()`) lives there.
 - **Graph:** a straight line: ingest, profiler, rules, inspector, planner, measure, approve, cleaner, chart, totals, insight, report. It has an `InMemorySaver` checkpointer that knows the `schemas.py` types. A node cannot share its name with a state key, hence `profiler`, `inspector` and `totals` (which writes `tables`). Config and the Qwen sender reach the nodes by closure, never through state, so the checkpointer never stores the key.
@@ -50,7 +51,7 @@ flowchart TD
 | Report | stage | `stages/report.py` | everything → HTML report, cleaned data, cleaning log, reproduction script |
 
 - **Agents** (4) call the LLM. Each has its own name, prompt file and role. Their tests replay saved LLM replies.
-- **Stages** (11) are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
+- **Stages** (12) are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
 - There is no "coder" agent. Code that runs on the data is always ours; the "LLM writes free code" style exists only as an eval baseline.
 
 ## Modules
@@ -65,7 +66,7 @@ src/eda_agent/
 ├── shared.py       # small helpers both stages/ and agents/ use
 ├── prompts/        # prompt text files, versioned
 ├── agents/         # inspector, planner, chart, insight (LLM)
-├── stages/         # ingest, profile, rules, impact, clean, verify, tables, draw, check, report, sql (plain code)
+├── stages/         # ingest, profile, rules, impact, clean, verify, tables, mask, draw, check, report, sql (plain code)
 ├── templates/      # report HTML template
 ├── cli.py          # the eda-agent command (__main__.py runs it too)
 ├── steps.py        # each pipeline step as a plain function, called by the graph
