@@ -20,6 +20,7 @@ from eda_agent.replay import replay_sender
 from eda_agent.schemas import CleaningLog, Decision, Pending, SavedInsights
 from eda_agent.stages.ingest import IngestError, check_input
 from eda_agent.stages.mask import HIDDEN
+from eda_agent.stages.sql import CANNOT_COUNT
 
 
 class NoTerminalError(Exception):
@@ -158,7 +159,9 @@ def _show_follow_up(folder: Path) -> None:
     kept = [c for c in saved.claims if c.kept]
     answer = next((c for c in kept if c.claim.answer), None)
     if answer is None:
-        if saved.cannot_answer:
+        if saved.cannot_answer == CANNOT_COUNT:
+            print(CANNOT_COUNT)  # code's line: nothing was written, so there is no answer to miss
+        elif saved.cannot_answer:
             print(f"Can't answer: {' '.join(saved.cannot_answer.split())}")
         else:
             print("No checked answer")

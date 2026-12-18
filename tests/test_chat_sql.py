@@ -220,6 +220,15 @@ def test_a_retry_that_is_not_a_query_is_a_cant_do(tmp_path: Path) -> None:
     assert (tmp_path / "cant_do.jsonl").is_file()
 
 
+def test_qwen_is_told_to_write_conditions_in_words(tmp_path: Path) -> None:
+    # "2 or more invoices" would be dropped: a claim may use only numbers from its own table.
+    chat = Chat(tmp_path, FakeSend(sql(ALL_FIVE), total_claim("5", "The query picked 5 rows.")))
+
+    chat.say("list every order line")
+
+    assert "in words" in chat.send.calls[1][1]["content"]
+
+
 # --- what the router is told ---
 
 

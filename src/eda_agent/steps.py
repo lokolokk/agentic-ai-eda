@@ -45,6 +45,7 @@ from eda_agent.stages.profile import profile
 from eda_agent.stages.report import report, save_insights, write_plan
 from eda_agent.stages.rules import flag
 from eda_agent.stages.sql import (
+    CANNOT_COUNT,
     MAX_ROWS,
     SqlError,
     picked_rows,
@@ -78,7 +79,8 @@ class PipelineState(TypedDict):
 
 class ChatState(TypedDict):
     """What a chat keeps between messages (ADR-0016): the finished run's summaries and the last
-    few turns, never rows. The last three keys belong to one message and are cleared for each."""
+    few turns, never rows sent to Qwen. The last four keys belong to one message and are cleared for
+    each. `reply` may hold the first rows of a SQL answer for the user (they never reach Qwen)."""
 
     run_dir: Path
     question: str | None
@@ -314,10 +316,10 @@ def _save_cant_do(state: ChatState, reason: str) -> str:
 SQL_NOTE = (
     "T1 is the rows your SQL query picked, counted by code: its Total is how many rows came "
     "back (one for each customer, order, and so on, as you chose them). The rows themselves "
-    "are never shown to you. Write at most one claim, about the Total."
+    "are never shown to you. Write at most one claim, about the Total. The Total is the only "
+    'number you may write: say any condition in words ("two or more invoices", not "2 or more").'
 )
 PREVIEW = 10  # rows of a SQL result printed for the user; all of them go to result.csv
-CANNOT_COUNT = "this query's result is shown to you only: the AI cannot count the rows behind it"
 
 
 def sql_tool_step(state: ChatState, *, config: Config, send: Sender) -> dict:

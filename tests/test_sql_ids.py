@@ -173,3 +173,22 @@ def test_a_result_of_ids_may_be_as_long_as_the_table(table: Path) -> None:
 def test_more_ids_than_the_table_has_rows_must_repeat_a_row(table: Path) -> None:
     with pytest.raises(SqlError, match="once"):
         run_sql(table, f"SELECT {ID} FROM data, range(2)")
+
+
+# --- ids come from Qwen: none of them may crash the chat ---
+
+
+@pytest.mark.parametrize(
+    "number",
+    ["18446744073709551615::UBIGINT", "170141183460469231731687303715884105727::HUGEINT", "-1"],
+)
+def test_an_id_too_big_for_a_row_number_names_no_row(table: Path, number: str) -> None:
+    ids = ids_of(table, f"SELECT {number} AS file_row_number")
+
+    assert picked_rows(table, ids or []).count == 0
+
+
+def test_no_ids_pick_no_rows(table: Path) -> None:
+    picked = picked_rows(table, [])
+
+    assert (picked.count, picked.rows) == (0, [])

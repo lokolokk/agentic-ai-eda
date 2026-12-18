@@ -76,6 +76,8 @@ printf '\nwhich customers bought on more than one invoice?\nquit\n' | EDA_AGENT_
 
 It passes only if, after the `Ask a follow-up:` prompt, it prints `✓ 33 customers bought on two or more invoices.`, then `33 rows (first 10), all in runs/<date_time>/followups/1/result.csv`, a header line and 10 rows, and no `Chart:` line. `followups/1/` holds `insights.json`, `llm_log.jsonl` and `result.csv` (34 lines). By hand in DuckDB on the cleaned rows: 33 customers with a CustomerID have 2 or more distinct invoices.
 
+The other SQL path (a result that is not a list of rows): `printf '\norder lines per country\nquit\n' | EDA_AGENT_REPLIES=tests/replies/chat_sql_full uv run eda-agent samples/online_retail_5k.csv --yes --chat` prints `The AI did not see this result: code cannot count the rows behind it.`, `7 rows, all in .../followups/1/result.csv`, then `Country | order_lines`, `United Kingdom | 4746`, `Norway | 73` and so on; no `Can't answer`, no `Chart:`.
+
 A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
 
 ## Rules

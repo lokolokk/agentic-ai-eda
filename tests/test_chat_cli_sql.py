@@ -42,3 +42,26 @@ def test_a_sql_follow_up_prints_the_checked_count_and_the_rows_and_no_chart(
     assert len(out[start + 3 :]) == 10 and not any(line.startswith("Chart:") for line in out)
     with (Path(folder) / "result.csv").open(encoding="utf-8", newline="") as file:
         assert len(list(csv.reader(file))) == 34  # the header and 33 customers' first rows
+
+
+def test_a_result_the_ai_cannot_count_is_printed_without_a_fake_answer_line(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Plain DuckDB on the cleaned rows: the United Kingdom has 4,746 order lines, Norway 73.
+    monkeypatch.setenv(
+        "EDA_AGENT_REPLIES", str(Path(__file__).parent / "replies" / "chat_sql_full")
+    )
+    typing(monkeypatch, "", "order lines per country", "quit")
+
+    assert run(SAMPLE) == 0
+
+    out = capsys.readouterr().out.splitlines()
+    folder = f"{RUN}/followups/1"
+    start = out.index("The AI did not see this result: code cannot count the rows behind it.")
+    assert out[start + 1] == f"7 rows, all in {folder}/result.csv"
+    assert out[start + 2 : start + 5] == [
+        "Country | order_lines",
+        "United Kingdom | 4746",
+        "Norway | 73",
+    ]
+    assert not any(line.startswith(("Can't answer", "No checked answer", "Chart:")) for line in out)

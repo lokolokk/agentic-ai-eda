@@ -92,6 +92,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ### T10: Add to report (S)
 
 - The follow-up to add is the state's `followup`, never the newest folder on disk (a stopped message leaves one with only a log).
+- A SQL follow-up saves `charts` = 1 but has no chart (`chart.html` is missing): `add` must not try to draw T1. Its table is one Total row.
 
 - [ ] `add` puts the last follow-up (its claims, chart and table) into `followups.json`; the report gets a plain Follow-ups section (restyle comes later)
 - Files: `src/eda_agent/stages/report.py`, `src/eda_agent/templates/`, `src/eda_agent/cli.py`, `tests/test_report.py`
@@ -103,6 +104,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ## Phase 4: the app (gated on the UI design talk)
 
+- The first rows of a SQL answer sit in the chat state's `reply` (checkpointed, never sent to Qwen). Before the app, read them from `followups/<n>/result.csv` instead, so no row sits in state (needs edits to `test_chat_sql.py`: ask first).
 - The 8-call count lives in the compiled chat graph, which `st.cache_resource` shares between browser sessions (ADR-0004): two users would reset each other's count. Use one graph per chat, or count by `thread_id`.
 
 - Chart complaints from the user after trying T6 (2026-12-18), for the design talk. Seen on `followups/1/chart.html` (a line over 2 days):

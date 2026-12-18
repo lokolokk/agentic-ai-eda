@@ -29,6 +29,8 @@ from eda_agent.schemas import MAX_TOP, ChartSpec, TotalsRow, TotalsTable
 TIMEOUT_S = 10
 MAX_ROWS = 10_000
 ID = "file_row_number"  # DuckDB's own name for the column; see the module docstring
+BIGGEST_ID = 2**63 - 1  # a BIGINT: a bigger number names no row, and DuckDB refuses to bind it
+CANNOT_COUNT = "The AI did not see this result: code cannot count the rows behind it."
 MEMORY_LIMIT = "1GB"
 THREADS = 4
 
@@ -147,13 +149,14 @@ def _run(con: duckdb.DuckDBPyConnection, sql: str, timeout: float) -> SqlResult:
 
 
 def row_ids(result: SqlResult) -> list[int] | None:
-    """The distinct ids of a result that only picks rows, else None (not a list of rows)."""
+    """The distinct ids of a result that only picks rows, else None (not a list of rows). Ids no
+    row can have (negative, past a BIGINT) are left out: they come from Qwen, so none may crash."""
     if result.columns != [ID]:
         return None
     ids = [row[0] for row in result.rows if row[0] is not None]
     if not all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
         return None
-    return sorted(set(ids))
+    return sorted({i for i in ids if 0 <= i <= BIGGEST_ID})
 
 
 def picked_rows(parquet_path: Path, ids: list[int], limit: int = MAX_ROWS) -> Picked:

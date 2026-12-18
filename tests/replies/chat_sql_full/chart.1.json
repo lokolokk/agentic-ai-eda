@@ -1,0 +1,46 @@
+{
+  "charts": [
+    {
+      "type": "bar",
+      "by": "Country",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Units sold (Quantity) by Country"
+    },
+    {
+      "type": "bar",
+      "by": "Description",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 5,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Money spent (Quantity × UnitPrice) by Description"
+    },
+    {
+      "type": "line",
+      "by": "InvoiceDate",
+      "time_step": "day",
+      "measure": "",
+      "times": "",
+      "total": "count",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Order lines per day"
+    }
+  ]
+}
