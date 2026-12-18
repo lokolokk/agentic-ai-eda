@@ -41,12 +41,15 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 - Only keep `Turn`s made by `remember()` (it cleans the texts). Never send a checked claim's `found` text back to Qwen: it can name a hidden group and its value (ADR-0009). The same goes for T4's router.
 
-- [ ] Chat graph `router → tool → END` (rule 6), memory of the last 5 messages in the checkpointer
-- [ ] Chart tool: totals, masked, one insight write, files in `followups/<n>/`; Can't do writes `cant_do.jsonl` (rule 8)
-- [ ] Counting sender stops at 8 calls (rule 7); tests on saved replies, including the stop
+- [x] Chat graph `router → tool → END` (rule 6), memory of the last 5 messages in the checkpointer
+- [x] Chart tool: totals, masked, one insight write, files in `followups/<n>/`; Can't do writes `cant_do.jsonl` (rule 8)
+- [x] Counting sender stops at 8 calls (rule 7); tests on saved replies, including the stop
 - Files: `src/eda_agent/graph.py`, `src/eda_agent/steps.py`, `src/eda_agent/llm.py`, `tests/test_chat.py`
 
 ### T6: Terminal chat `--chat` (M)
+
+- `run_pipeline` returns only the report path, but `chat_start` needs the finished run's state (`inspected`, `plan`, `decisions`, `cleaning`, `profile`, `cleaned_profile`). The CLI has to get it (for example a variant that also returns the state), without changing what `run_pipeline` returns for `test_live`, `test_recorded` and `eda-agent <csv>`.
+- Catch `TooManySteps` (an `LLMError`) per message and carry on with the next one.
 
 - [ ] `eda-agent <csv> --chat`: asks "What do you want to find out? (Enter to skip)", runs the pipeline, then `Ask a follow-up:` until `quit`; chart paths printed (rule 11)
 - [ ] `eda-agent <csv>` without `--chat` works as before; scripted chat test on saved replies; UTF-8 output
@@ -75,6 +78,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - Files: `src/eda_agent/approval.py`, `tests/test_approval.py`
 
 ### T9: Re-clean tool (M)
+
+- The chat state has the keys to replace after a re-clean: `plan`, `decisions`, `cleaning`, `cleaned_profile` and `cleaned` (the new attempt folder's Parquet).
 
 - [ ] Router may pick `reclean`; inspector and planner run with the new question; the approval pause shows only the changes; clean from the input into `attempt_<n>/`; chart, totals, insight, report
 - [ ] Terminal: `Redo? [y/n]`; the first report stays; fits in 8 calls

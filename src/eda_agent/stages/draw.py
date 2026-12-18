@@ -10,10 +10,12 @@ Total and Others are not drawn: each is a sum of many groups and would tower ove
 from html import escape as _escape
 
 import plotly.graph_objects as go
+from plotly.offline import get_plotlyjs_version
 
 from eda_agent.schemas import ChartSpec, TotalsTable
 
 COLOR = "#2f6fdf"
+PLOTLY_JS = f"https://cdn.plot.ly/plotly-{get_plotlyjs_version()}.min.js"
 
 
 def escape(text: str) -> str:
@@ -46,3 +48,11 @@ def draw(spec: ChartSpec, table: TotalsTable) -> str:
         template="simple_white",
     )
     return figure.to_html(full_html=False, include_plotlyjs=False)
+
+
+def chart_page(spec: ChartSpec, table: TotalsTable) -> str:
+    """One chart as a page of its own (a chat follow-up). plotly.js comes from the web."""
+    return (
+        '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
+        f'<script src="{PLOTLY_JS}"></script></head>\n<body>{draw(spec, table)}</body></html>\n'
+    )

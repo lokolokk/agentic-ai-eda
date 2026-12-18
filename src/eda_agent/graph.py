@@ -17,9 +17,9 @@ from pydantic import BaseModel
 
 from eda_agent import schemas, steps
 from eda_agent.config import Config
-from eda_agent.llm import Sender, qwen_sender
+from eda_agent.llm import CallLimit, Sender, qwen_sender
 from eda_agent.schemas import Decision, Pending
-from eda_agent.steps import PipelineState
+from eda_agent.steps import ChatState, PipelineState
 
 
 def _saved_types() -> list[tuple[str, str]]:
@@ -72,6 +72,63 @@ def build_graph(config: Config, send: Sender | None = None) -> CompiledStateGrap
         builder.add_edge(before, after)
     serde = JsonPlusSerializer(allowed_msgpack_modules=_saved_types())
     return builder.compile(checkpointer=InMemorySaver(serde=serde))
+
+
+def build_chat_graph(config: Config, send: Sender | None = None) -> CompiledStateGraph:
+    """One chat message is one run: router, then one tool, then the end (ADR-0016).
+
+    The conditional edge maps the router's pick to a node name, and the tool nodes have plain
+    edges to END; a node may not mix the two kinds
+    (https://docs.langchain.com/oss/python/langgraph/graph-api#edges). The memory is the
+    checkpointer's: a thread keeps the keys a new input does not mention
+    (https://docs.langchain.com/oss/python/langgraph/checkpointers#threads).
+    """
+    counted = CallLimit(send or qwen_sender(config))
+
+    def router(state: ChatState) -> dict:
+        counted.reset()  # every message starts here: each gets the full MAX_CALLS
+        return steps.route_step(state, config=config, send=counted)
+
+    # Node names may not share a name with a state key, hence "router" and the *_tool names.
+    builder = StateGraph(ChatState)
+    builder.add_node("router", router)
+    builder.add_node("chart_tool", lambda s: steps.chart_tool_step(s, config=config, send=counted))
+    builder.add_node("cant_do_tool", steps.cant_do_step)
+    builder.add_node("not_built_tool", steps.not_built_step)
+    builder.add_edge(START, "router")
+    builder.add_conditional_edges(
+        "router",
+        lambda s: s["picked"].tool,
+        {
+            "chart": "chart_tool",
+            "cant_do": "cant_do_tool",
+            "sql": "not_built_tool",
+            "reclean": "not_built_tool",
+        },
+    )
+    for tool in ("chart_tool", "cant_do_tool", "not_built_tool"):
+        builder.add_edge(tool, END)
+    serde = JsonPlusSerializer(allowed_msgpack_modules=_saved_types())
+    return builder.compile(checkpointer=InMemorySaver(serde=serde))
+
+
+def chat_start(state: dict) -> dict:
+    """The chat's starting state, from a finished pipeline run's state."""
+    keys = ("run_dir", "question", "profile", "inspected", "plan", "decisions", "cleaning")
+    start = {key: state[key] for key in (*keys, "cleaned_profile")}
+    return start | {"cleaned": state["run_dir"] / "cleaned.parquet", "history": []}
+
+
+def chat_message(
+    graph: CompiledStateGraph, thread_id: str, message: str, *, start: dict | None = None
+) -> dict:
+    """Run one message and return the state. `start` goes with a chat's first message only.
+
+    A thread keeps its last state, so what belongs to one message is cleared here: a Can't do
+    must not show the chart of the message before.
+    """
+    fresh = {"message": message, "picked": None, "followup": None, "reply": ""}
+    return graph.invoke((start or {}) | fresh, {"configurable": {"thread_id": thread_id}})
 
 
 def run_pipeline(

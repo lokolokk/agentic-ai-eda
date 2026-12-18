@@ -6,6 +6,7 @@ follow-up or a re-clean attempt has its own folder. Config and the Qwen sender a
 arguments too, never state: state is checkpointed, and the key must not be stored with it.
 """
 
+import json
 from pathlib import Path
 from typing import TypedDict
 
@@ -13,6 +14,7 @@ from eda_agent.agents.chart import order_charts
 from eda_agent.agents.insight import write_insights
 from eda_agent.agents.inspector import inspect_profile
 from eda_agent.agents.planner import plan_operations
+from eda_agent.agents.router import MAX_HISTORY, remember, route
 from eda_agent.agents.summary import cleaning_notes, unfixed
 from eda_agent.approval import check_answers, sort_operations
 from eda_agent.config import Config
@@ -28,11 +30,14 @@ from eda_agent.schemas import (
     InspectorResult,
     Pending,
     Profile,
+    RouterReply,
     SavedInsights,
     SavedPlan,
     TotalsTable,
+    Turn,
 )
 from eda_agent.stages.clean import clean
+from eda_agent.stages.draw import chart_page
 from eda_agent.stages.impact import measure
 from eda_agent.stages.ingest import ingest
 from eda_agent.stages.profile import profile
@@ -62,11 +67,31 @@ class PipelineState(TypedDict):
     report_path: Path
 
 
+class ChatState(TypedDict):
+    """What a chat keeps between messages (ADR-0016): the finished run's summaries and the last
+    few turns, never rows. The last three keys belong to one message and are cleared for each."""
+
+    run_dir: Path
+    question: str | None
+    profile: Profile
+    inspected: InspectorResult
+    plan: CleaningPlan
+    decisions: list[Decision]
+    cleaning: CleaningLog
+    cleaned_profile: Profile
+    cleaned: Path  # the cleaned Parquet file the chat reads
+    history: list[Turn]  # the last MAX_HISTORY messages, oldest first
+    message: str
+    picked: RouterReply | None
+    followup: Path | None  # the folder a Chart message made
+    reply: str  # a line for the user when there is no chart
+
+
 def _log(out_dir: Path) -> Path:
     return out_dir / "llm_log.jsonl"
 
 
-def _notes(state: PipelineState) -> list[str]:
+def _notes(state: PipelineState | ChatState) -> list[str]:
     """What cleaning did, in code's words: the extra lines of both agents' data."""
     return cleaning_notes(
         state["profile"], state["inspected"], state["plan"], state["decisions"], state["cleaning"]
@@ -195,4 +220,79 @@ def report_step(state: PipelineState, *, out_dir: Path) -> dict:
             cleaning=state["cleaning"],
             cleaned_profile=state["cleaned_profile"],
         )
+    }
+
+
+# --- chat: one message = a router step, then one tool step (ADR-0016) ---
+
+
+def route_step(state: ChatState, *, config: Config, send: Sender) -> dict:
+    picked = route(
+        state["cleaned_profile"],
+        state["question"],
+        _notes(state),
+        state["history"],
+        state["message"],
+        config=config,
+        log_path=_log(state["run_dir"]),
+        send=send,
+    )
+    return {"picked": picked}
+
+
+def _kept(state: ChatState) -> list[Turn]:
+    """The history with this message added. Only `remember` makes a Turn: it cleans the texts."""
+    turn = remember(state["message"], state["picked"], state["cleaned_profile"])
+    return [*state["history"], turn][-MAX_HISTORY:]
+
+
+def chart_tool_step(state: ChatState, *, config: Config, send: Sender) -> dict:
+    """The Chart tool: totals for the form, one insight write on that one table, and a chart.
+
+    Everything goes in a new folder, `followups/<n>`: the first report is never overwritten.
+    """
+    spec = state["picked"].chart[0]
+    out_dir = _next_followup(state["run_dir"])
+    step: dict = {**state, "question": state["message"], "charts": [spec]}
+    step |= totals_step(step, cleaned=state["cleaned"])
+    step |= insight_step(
+        step,
+        cleaned=state["cleaned"],
+        out_dir=out_dir,
+        config=config.model_copy(update={"insight_calls": 1}),  # no ask: write only
+        send=send,
+    )
+    (out_dir / "chart.html").write_text(chart_page(spec, step["tables"][0]), encoding="utf-8")
+    return {"followup": out_dir, "reply": "", "history": _kept(state)}
+
+
+def _next_followup(run_dir: Path) -> Path:
+    """The next free `followups/<n>`, made now. It fails rather than reuse a folder."""
+    base = run_dir / "followups"
+    base.mkdir(exist_ok=True)
+    taken = [int(p.name) for p in base.iterdir() if p.name.isdigit()]
+    folder = base / str(max(taken, default=0) + 1)
+    folder.mkdir()
+    return folder
+
+
+def cant_do_step(state: ChatState) -> dict:
+    """Can't do: say why in one line, and save it, so real use shows which tool to build next."""
+    reason = " ".join(state["picked"].reason.split())
+    line = json.dumps({"typed": state["message"], "reason": reason}, ensure_ascii=False)
+    with (state["run_dir"] / "cant_do.jsonl").open("a", encoding="utf-8") as log:
+        log.write(line + "\n")
+    return {"followup": None, "reply": reason, "history": _kept(state)}
+
+
+NOT_BUILT = {"sql": "SQL", "reclean": "Re-clean"}
+
+
+def not_built_step(state: ChatState) -> dict:
+    """A tool the router may pick that is not built yet. Not a Can't do: the log stays honest."""
+    name = NOT_BUILT[state["picked"].tool]
+    return {
+        "followup": None,
+        "reply": f"The {name} tool is not built yet.",
+        "history": _kept(state),
     }

@@ -26,6 +26,14 @@ class LLMError(Exception):
     """Qwen could not give a valid answer. The message is one line and never holds the key."""
 
 
+MAX_CALLS = 8  # Qwen calls one chat message may make (retries count)
+TOO_MANY = "This took too many steps. Try a simpler question."
+
+
+class TooManySteps(LLMError):
+    """One chat message needed more than MAX_CALLS Qwen calls."""
+
+
 @dataclass(frozen=True)
 class Prompt:
     name: str  # file stem with its version, e.g. "inspector_v1"
@@ -52,6 +60,27 @@ def load_prompt(name: str) -> Prompt:
 
 class Sender(Protocol):
     def __call__(self, messages: list[dict], name: str, schema: dict) -> Answer: ...
+
+
+class CallLimit:
+    """A sender that counts its calls and refuses the one past the limit, before it is made.
+
+    `reset()` starts a new chat message. The limit is read at each call, so it can be changed.
+    """
+
+    def __init__(self, inner: Sender, limit: int | None = None) -> None:
+        self.inner = inner
+        self.limit = limit
+        self.calls = 0
+
+    def reset(self) -> None:
+        self.calls = 0
+
+    def __call__(self, messages: list[dict], name: str, schema: dict) -> Answer:
+        if self.calls >= (self.limit if self.limit is not None else MAX_CALLS):
+            raise TooManySteps(TOO_MANY)
+        self.calls += 1
+        return self.inner(messages, name, schema)
 
 
 def ask[T: BaseModel](
