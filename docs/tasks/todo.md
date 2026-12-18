@@ -33,8 +33,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T4: Router agent (M)
 
-- [ ] Prompt `router_v1.txt`; flat reply (rule 5); checked like the chart agent (a chart spec through `check_spec`); a broken reply is retried
-- [ ] Hand-written saved replies; `FakeSend` tests: each tool picked, unknown column retried, "now just France" uses the last messages, no rows in the prompt
+- [x] Prompt `router_v1.txt`; flat reply (rule 5); checked like the chart agent (a chart spec through `check_spec`); a broken reply is retried
+- [x] Hand-written saved replies; `FakeSend` tests: each tool picked, unknown column retried, "now just France" uses the last messages, no rows in the prompt
 - Files: `src/eda_agent/agents/router.py`, `src/eda_agent/prompts/router_v1.txt`, `src/eda_agent/schemas.py`, `tests/test_router.py`, `tests/replies/`
 
 ### T5: Chat graph: Chart, Can't do, call cap (M)

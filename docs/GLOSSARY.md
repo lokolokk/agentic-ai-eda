@@ -23,8 +23,20 @@ A step done by plain code, with no LLM (ingest, profile, clean, verify, report).
 _Avoid_: Tool, function
 
 **Agent**:
-A step where the LLM decides (inspector, planner, chart, insight).
+A step where the LLM decides (inspector, planner, chart, insight, router).
 _Avoid_: Bot, assistant
+
+**Router**:
+The agent that reads each chat message and picks one Tool. It never answers a question or computes a number.
+_Avoid_: Dispatcher, planner
+
+**Tool**:
+One thing chat can do for a message: Chart, SQL, Re-clean or Can't do. The router picks from this fixed set; only developers add tools.
+_Avoid_: Function, skill, stage
+
+**Turn**:
+One chat message, the tool it got and what that tool was set to. The last 5 are shown to the router.
+_Avoid_: Message log, history entry
 
 **Stub agent**:
 An agent placeholder that returns an empty answer and makes no LLM call.

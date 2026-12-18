@@ -453,6 +453,51 @@ class CheckedClaim(BaseModel):
     notes: list[str] = Field(default_factory=list)  # ⚠ notes: a fix on a column it uses did not run
 
 
+ToolName = Literal["chart", "sql", "reclean", "cant_do"]
+
+
+class RouterReply(Reply):
+    """The router's pick for one chat message (ADR-0016). Flat: every field is required, and
+    [] / '' when the tool does not use it. Fields a tool does not use are cleared (noise); a
+    missing needed field fails validation, so Qwen is asked again."""
+
+    tool: ToolName = Field(description="chart, sql, reclean or cant_do")
+    chart: list[ChartSpec] = Field(description="tool chart: exactly one chart form; else []")
+    sql: str = Field(description="tool sql: one SELECT query over the table data; else ''")
+    reason: str = Field(
+        description="tool reclean: what must change; tool cant_do: why. One short line; else ''"
+    )
+
+    @model_validator(mode="after")
+    def _check_fields(self) -> "RouterReply":
+        if self.tool == "chart":
+            if len(self.chart) != 1:
+                raise ValueError("tool chart needs exactly one chart")
+            self._clear(sql="", reason="")
+        elif self.tool == "sql":
+            if not self.sql.strip():
+                raise ValueError("tool sql needs sql")
+            self._clear(chart=[], reason="")
+        else:
+            if not self.reason.strip():
+                raise ValueError(f"tool {self.tool} needs reason")
+            self._clear(chart=[], sql="")
+        return self
+
+    def _clear(self, **fields: object) -> None:
+        for name, value in fields.items():
+            object.__setattr__(self, name, value)
+
+
+class Turn(BaseModel):
+    """One chat message and what was done with it, kept for the next messages (ADR-0016). Both
+    texts are cleaned and marked, so they are safe to put in the next prompt."""
+
+    typed: str
+    tool: ToolName
+    detail: str  # code's words for a chart, Qwen's line for the others
+
+
 class AskReply(Reply):
     """The insight agent's first call: the extra tables it wants, or none."""
 
