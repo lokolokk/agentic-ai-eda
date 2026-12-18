@@ -77,9 +77,11 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T8: Plan diff (S)
 
-- [ ] `plan_changes(old plan + decisions, new plan) -> kept, to approve, dropped` (rule 9), plain code
-- [ ] Hand-made cases: same plan (nothing to ask), one new drop-rows, a changed fill value, a dropped operation
-- Files: `src/eda_agent/approval.py`, `tests/test_approval.py`
+- [x] `plan_changes(old plan.json lines, new plan, new impacts) -> PlanChanges(kept, changed, dropped)` (rule 9), plain code. `kept` are the old decisions re-keyed to the new ids; `changed` are new or changed operations; `dropped` are old ones gone
+- [x] Hand-made cases: same plan (nothing to ask), one new drop-rows, a changed fill value, a dropped operation; plus new ids and reasons, a "no" stays a "no", duplicates, merge pair order
+- [x] User decision (2026-12-18): an operation whose words are the same but whose number code computes changes (median 3 becomes 6 after dropping 1,193 rows; cap limits) is asked again. Row counts alone do not count
+- For T9: `plan_changes` does not say which `changed` operations wait for the user. Run `sort_operations` on them with the new impacts and the new Inspector result: lossless ones run alone, the rest are the approval pause. Its inputs: the old `plan.json` lines (`SavedPlan.operations`: operation, impact, decision), the new plan, the new impacts
+- Files: `src/eda_agent/approval.py`, `tests/test_plan_changes.py` (new; `test_approval.py` untouched)
 
 ### T9: Re-clean tool (M)
 
