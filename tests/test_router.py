@@ -69,7 +69,7 @@ def reply(tool: str, chart: tuple = (), sql: str = "", reason: str = "") -> str:
 
 
 CHART = reply("chart", (spec(),))
-SQL = reply("sql", sql="SELECT CustomerID FROM data GROUP BY 1 HAVING count(*) = 2")
+SQL = reply("sql", sql="SELECT CustomerID FROM data GROUP BY 1 HAVING count(*) > 1")
 RECLEAN = reply("reclean", reason="a customer question cannot use rows with no CustomerID")
 CANT = reply("cant_do", reason="The data has no weather.")
 
@@ -259,7 +259,8 @@ def test_the_other_tools_are_remembered_with_their_text() -> None:
     sql = remember("repeat buyers", RouterReply.model_validate_json(SQL), PROFILE)
     cant = remember("weather?", RouterReply.model_validate_json(CANT), PROFILE)
 
-    assert sql.detail == "SELECT CustomerID FROM data GROUP BY 1 HAVING count(*) = 2"
+    # `>` is swapped for a look-alike, as in every text the router reads
+    assert sql.detail == "SELECT CustomerID FROM data GROUP BY 1 HAVING count(*) › 1"
     assert cant == Turn(typed="weather?", tool="cant_do", detail="The data has no weather.")
 
 

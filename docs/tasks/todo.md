@@ -39,7 +39,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### T5: Chat graph: Chart, Can't do, call cap (M)
 
-- Never send a checked claim's `found` text back to Qwen: it can name a hidden group and its value (ADR-0009). The same goes for T4's router.
+- Only keep `Turn`s made by `remember()` (it cleans the texts). Never send a checked claim's `found` text back to Qwen: it can name a hidden group and its value (ADR-0009). The same goes for T4's router.
 
 - [ ] Chat graph `router → tool → END` (rule 6), memory of the last 5 messages in the checkpointer
 - [ ] Chart tool: totals, masked, one insight write, files in `followups/<n>/`; Can't do writes `cant_do.jsonl` (rule 8)
@@ -60,6 +60,8 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ## Phase 3: the other tools
 
 ### T7: SQL tool (M), after open question 3
+
+- The router's `sql` instructions (`router_v1.txt`) only say "one SELECT over data" and must change to the id-query design of ADR-0017 (the query returns row ids; code counts), with what the router is shown about the id column. The prompt is free to edit until Checkpoint B records router replies.
 
 - [ ] Router may pick `sql`; the query runs through `run_sql`; the result becomes a checkable table per the T2 design, masked, "when in doubt, hide"
 - [ ] A blocked or failed query goes back with the error for one retry, then Can't do

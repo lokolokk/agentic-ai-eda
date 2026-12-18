@@ -36,7 +36,7 @@ def route(
     raw = {shown: name for name, shown in shown_names(cleaned_profile).items()}
     named = shown_profile(cleaned_profile)
     earlier = [
-        f"earlier <message>{turn.typed}</message> → {turn.tool}: {turn.detail}"
+        f"earlier <message>{clean(turn.typed, MESSAGE_MAX)}</message> → {turn.tool}: {turn.detail}"
         for turn in history[-MAX_HISTORY:]
     ]
     data = describe(mask_profile(cleaned_profile), [], question, notes=notes + earlier)
