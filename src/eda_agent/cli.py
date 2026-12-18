@@ -148,7 +148,7 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
         start = None
         if result["followup"]:
             _show_follow_up(result["followup"])
-        else:
+        if result["reply"]:  # a Can't do line, or the rows of a SQL answer
             print(result["reply"])
 
 
@@ -175,7 +175,8 @@ def _show_follow_up(folder: Path) -> None:
     for count, why in reasons:
         if count:
             print(f"{count} {'claim' if count == 1 else 'claims'} dropped: {why}")
-    print(f"Chart: {(folder / 'chart.html').as_posix()}")
+    if (folder / "chart.html").is_file():  # a SQL answer has no chart
+        print(f"Chart: {(folder / 'chart.html').as_posix()}")
 
 
 def _answer_line(saved: SavedInsights) -> str:

@@ -6,6 +6,7 @@ follow-up or a re-clean attempt has its own folder. Config and the Qwen sender a
 arguments too, never state: state is checkpointed, and the key must not be stored with it.
 """
 
+import csv
 import json
 from pathlib import Path
 from typing import TypedDict
@@ -43,6 +44,14 @@ from eda_agent.stages.ingest import ingest
 from eda_agent.stages.profile import profile
 from eda_agent.stages.report import report, save_insights, write_plan
 from eda_agent.stages.rules import flag
+from eda_agent.stages.sql import (
+    MAX_ROWS,
+    SqlError,
+    picked_rows,
+    row_ids,
+    run_sql,
+    sql_table,
+)
 from eda_agent.stages.tables import totals
 
 
@@ -184,13 +193,19 @@ def totals_step(state: PipelineState, *, cleaned: Path) -> dict:
 
 
 def insight_step(
-    state: PipelineState, *, cleaned: Path, out_dir: Path, config: Config, send: Sender
+    state: PipelineState,
+    *,
+    cleaned: Path,
+    out_dir: Path,
+    config: Config,
+    send: Sender,
+    extra_notes: list[str] | None = None,
 ) -> dict:
     """Qwen asks and writes; code computes every extra table and checks every claim."""
     result = write_insights(
         state["cleaned_profile"],
         state["question"],
-        _notes(state),
+        _notes(state) + (extra_notes or []),
         state["tables"],
         cleaned,
         config=config,
@@ -227,7 +242,13 @@ def report_step(state: PipelineState, *, out_dir: Path) -> dict:
 
 
 def route_step(state: ChatState, *, config: Config, send: Sender) -> dict:
-    picked = route(
+    return {"picked": _route(state, config, send)}
+
+
+def _route(
+    state: ChatState, config: Config, send: Sender, failed: tuple[str, str] | None = None
+) -> RouterReply:
+    return route(
         state["cleaned_profile"],
         state["question"],
         _notes(state),
@@ -236,13 +257,13 @@ def route_step(state: ChatState, *, config: Config, send: Sender) -> dict:
         config=config,
         log_path=_log(state["run_dir"]),
         send=send,
+        failed=failed,
     )
-    return {"picked": picked}
 
 
-def _kept(state: ChatState) -> list[Turn]:
+def _kept(state: ChatState, picked: RouterReply | None = None) -> list[Turn]:
     """The history with this message added. Only `remember` makes a Turn: it cleans the texts."""
-    turn = remember(state["message"], state["picked"], state["cleaned_profile"])
+    turn = remember(state["message"], picked or state["picked"], state["cleaned_profile"])
     return [*state["history"], turn][-MAX_HISTORY:]
 
 
@@ -278,14 +299,109 @@ def _next_followup(run_dir: Path) -> Path:
 
 def cant_do_step(state: ChatState) -> dict:
     """Can't do: say why in one line, and save it, so real use shows which tool to build next."""
-    reason = " ".join(state["picked"].reason.split())
-    line = json.dumps({"typed": state["message"], "reason": reason}, ensure_ascii=False)
-    with (state["run_dir"] / "cant_do.jsonl").open("a", encoding="utf-8") as log:
-        log.write(line + "\n")
+    reason = _save_cant_do(state, state["picked"].reason)
     return {"followup": None, "reply": reason, "history": _kept(state)}
 
 
-NOT_BUILT = {"sql": "SQL", "reclean": "Re-clean"}
+def _save_cant_do(state: ChatState, reason: str) -> str:
+    reason = " ".join(reason.split())
+    line = json.dumps({"typed": state["message"], "reason": reason}, ensure_ascii=False)
+    with (state["run_dir"] / "cant_do.jsonl").open("a", encoding="utf-8") as log:
+        log.write(line + "\n")
+    return reason
+
+
+SQL_NOTE = (
+    "T1 is the rows your SQL query picked, counted by code: its Total is how many rows came "
+    "back (one for each customer, order, and so on, as you chose them). The rows themselves "
+    "are never shown to you. Write at most one claim, about the Total."
+)
+PREVIEW = 10  # rows of a SQL result printed for the user; all of them go to result.csv
+CANNOT_COUNT = "this query's result is shown to you only: the AI cannot count the rows behind it"
+
+
+def sql_tool_step(state: ChatState, *, config: Config, send: Sender) -> dict:
+    """The SQL tool (ADR-0017): run Qwen's query locked down, then count what it picked.
+
+    A query that fails gets one retry with the error line; a second failure is a Can't do. A result
+    that only picks rows (`file_row_number`) becomes a table of real rows that code counts, and
+    Qwen writes about it; any other result is shown to the user and never to Qwen.
+    """
+    cleaned = state["cleaned"]
+    picked = state["picked"]
+    try:
+        result = run_sql(cleaned, picked.sql)
+    except SqlError as error:  # one retry, with the line that says why
+        retry = _route(state, config, send, failed=(picked.sql, str(error)))
+        if retry.tool != "sql":
+            return _sql_gave_up(state, str(error))
+        picked = retry
+        try:
+            result = run_sql(cleaned, picked.sql)
+        except SqlError as second:
+            return _sql_gave_up(state, str(second))
+
+    out_dir = _next_followup(state["run_dir"])
+    ids = row_ids(result)
+    if ids is None:  # code cannot count the rows behind it: nothing for Qwen to read
+        table, columns, rows = (
+            sql_table(len(result.rows), counted=False),
+            result.columns,
+            result.rows,
+        )
+        insights = InsightResult(tables=[table], checked=[], cannot_answer=CANNOT_COUNT)
+        save_insights(out_dir, state["message"], 1, insights)
+        in_all = len(rows)
+    else:
+        found = picked_rows(cleaned, ids, MAX_ROWS)
+        columns, rows, in_all = found.columns, found.rows, found.count
+        step: dict = {
+            **state,
+            "question": state["message"],
+            "tables": [sql_table(in_all, counted=True)],
+        }
+        insight_step(
+            step,
+            cleaned=cleaned,
+            out_dir=out_dir,
+            config=config.model_copy(update={"insight_calls": 1}),  # no ask: write only
+            send=send,
+            extra_notes=[SQL_NOTE],
+        )
+    _write_csv(out_dir / "result.csv", columns, rows[:MAX_ROWS])
+    reply = _show_rows(columns, rows, in_all, out_dir / "result.csv")
+    return {"picked": picked, "followup": out_dir, "reply": reply, "history": _kept(state, picked)}
+
+
+def _sql_gave_up(state: ChatState, problem: str) -> dict:
+    """The query did not run, even after one retry. Code's line only, never Qwen's words."""
+    reason = _save_cant_do(state, f"I could not run a query for that: {problem}")
+    gave_up = RouterReply(tool="cant_do", chart=[], sql="", reason=reason)
+    return {"picked": gave_up, "followup": None, "reply": reason, "history": _kept(state, gave_up)}
+
+
+def _write_csv(path: Path, columns: list[str], rows: list[tuple]) -> None:
+    with path.open("w", encoding="utf-8", newline="") as file:
+        writer = csv.writer(file)
+        writer.writerow(columns)
+        writer.writerows(rows)
+
+
+def _show_rows(columns: list[str], rows: list[tuple], in_all: int, saved: Path) -> str:
+    """The first rows as plain lines for the terminal, and where all of them are."""
+
+    def cell(value: object) -> str:
+        text = "" if value is None else "".join(c if c.isprintable() else " " for c in str(value))
+        return text if len(text) <= 40 else text[:39] + "…"
+
+    unit = "row" if in_all == 1 else "rows"
+    head = f"{in_all:,} {unit}" + (f" (first {PREVIEW})" if in_all > PREVIEW else "")
+    lines = [f"{head}, all in {saved.as_posix()}", " | ".join(columns)]
+    lines += [" | ".join(cell(v) for v in row) for row in rows[:PREVIEW]]
+    return "\n".join(lines)
+
+
+NOT_BUILT = {"reclean": "Re-clean"}
 
 
 def not_built_step(state: ChatState) -> dict:

@@ -66,6 +66,16 @@ It passes only if all of these hold:
 - `followups/1/` holds `chart.html`, `insights.json` and `llm_log.jsonl`. The run's own `insights.json` is byte for byte the one from step 3, and its `report.html` differs only in plotly's random chart ids.
 - By hand in DuckDB on the cleaned rows: the United Kingdom has 2,895 order lines on 2010-12-01 and 1,851 on 2010-12-02.
 
+### 3c. The terminal chat, a SQL follow-up (scripted)
+
+Same as 3b with `tests/replies/chat_sql` (its router reply picks `sql`).
+
+```
+printf '\nwhich customers bought on more than one invoice?\nquit\n' | EDA_AGENT_REPLIES=tests/replies/chat_sql uv run eda-agent samples/online_retail_5k.csv --yes --chat
+```
+
+It passes only if, after the `Ask a follow-up:` prompt, it prints `✓ 33 customers bought on two or more invoices.`, then `33 rows (first 10), all in runs/<date_time>/followups/1/result.csv`, a header line and 10 rows, and no `Chart:` line. `followups/1/` holds `insights.json`, `llm_log.jsonl` and `result.csv` (34 lines). By hand in DuckDB on the cleaned rows: 33 customers with a CustomerID have 2 or more distinct invoices.
+
 A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
 
 ## Rules

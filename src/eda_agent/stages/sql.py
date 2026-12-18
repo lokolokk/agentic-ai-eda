@@ -9,6 +9,13 @@ Every call gets a fresh in-memory DuckDB whose only table is `data`. Three layer
 The error line goes back to Qwen for its retry, and DuckDB quotes cell values in its errors. So
 a message is passed on only if it came from planning the query against an empty copy of the
 table. Anything that goes wrong with the real rows gets a line written here.
+
+Counting (ADR-0017). `data` has one extra column, `file_row_number`: the 0-based number of each row
+in the Parquet file (https://duckdb.org/docs/2.0/data/parquet/overview, parameter
+`file_row_number`). A query that returns only that column "picks rows": `row_ids` reads the ids,
+`picked_rows` fetches the real rows and counts them (a repeated id is one row, an id no row has
+is nothing), and `sql_table` turns the count into the table Qwen may read. Any other result is
+shown to the user only: code cannot say how many table rows are behind its numbers.
 """
 
 import threading
@@ -17,8 +24,11 @@ from typing import Any, NamedTuple
 
 import duckdb
 
+from eda_agent.schemas import MAX_TOP, ChartSpec, TotalsRow, TotalsTable
+
 TIMEOUT_S = 10
 MAX_ROWS = 10_000
+ID = "file_row_number"  # DuckDB's own name for the column; see the module docstring
 MEMORY_LIMIT = "1GB"
 THREADS = 4
 
@@ -51,6 +61,14 @@ class SqlResult(NamedTuple):
     rows: list[tuple[Any, ...]]
 
 
+class Picked(NamedTuple):
+    """The real rows a list of ids names. `count` is all of them, `rows` only the first few."""
+
+    count: int
+    columns: list[str]
+    rows: list[tuple[Any, ...]]
+
+
 def run_sql(parquet_path: Path, sql: str, *, timeout: float = TIMEOUT_S) -> SqlResult:
     """The result of one SELECT over the table `data`, or SqlError."""
     with _locked(parquet_path, empty=True) as con:
@@ -63,10 +81,16 @@ def _locked(parquet_path: Path, *, empty: bool = False) -> duckdb.DuckDBPyConnec
     con = duckdb.connect()
     con.execute("SET TimeZone = 'UTC'")
     # A table, not a view: once files are off, a view could no longer read the Parquet file.
-    con.execute(
-        "CREATE TABLE data AS SELECT * FROM read_parquet(?)" + (" LIMIT 0" if empty else ""),
-        [str(parquet_path)],
-    )
+    try:
+        con.execute(
+            f"CREATE TABLE data AS SELECT * FROM read_parquet(?, {ID}=true)"
+            + (" LIMIT 0" if empty else ""),
+            [str(parquet_path)],
+        )
+    except duckdb.BinderException:  # the file has a column of that name: DuckDB refuses
+        raise SqlError(
+            f"the table has its own column called {ID}, so SQL is not available"
+        ) from None
     for setting in LOCKS:
         con.execute(setting)
     # https://duckdb.org/docs/2.0/sql/query_syntax/with (data-modifying CTEs)
@@ -93,12 +117,15 @@ def _check(con: duckdb.DuckDBPyConnection, sql: str) -> None:
 
 
 def _run(con: duckdb.DuckDBPyConnection, sql: str, timeout: float) -> SqlResult:
+    table_rows = con.execute("SELECT count(*) FROM data").fetchone()[0]
     timer = threading.Timer(timeout, con.interrupt)
     timer.start()
     try:
         con.execute(sql)
-        rows = con.fetchmany(MAX_ROWS + 1)
         columns = [column[0] for column in con.description]
+        # Ids may be as many as the table has rows. More means a row came back twice.
+        limit = table_rows if columns == [ID] else MAX_ROWS
+        rows = con.fetchmany(limit + 1)
     except duckdb.InterruptException:
         unit = "second" if timeout == 1 else "seconds"
         raise SqlError(f"the query took longer than {timeout:g} {unit}") from None
@@ -112,9 +139,46 @@ def _run(con: duckdb.DuckDBPyConnection, sql: str, timeout: float) -> SqlResult:
         ) from None
     finally:
         timer.cancel()
-    if len(rows) > MAX_ROWS:
+    if len(rows) > limit:
+        if columns == [ID]:
+            raise SqlError(f"the query returns more than {limit:,} row ids; return each id once")
         raise SqlError(f"the query returns more than {MAX_ROWS:,} rows; total or filter first")
     return SqlResult(columns, rows)
+
+
+def row_ids(result: SqlResult) -> list[int] | None:
+    """The distinct ids of a result that only picks rows, else None (not a list of rows)."""
+    if result.columns != [ID]:
+        return None
+    ids = [row[0] for row in result.rows if row[0] is not None]
+    if not all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
+        return None
+    return sorted(set(ids))
+
+
+def picked_rows(parquet_path: Path, ids: list[int], limit: int = MAX_ROWS) -> Picked:
+    """Fetch the real rows with these ids. Plain code, not Qwen's query: ids are only numbers."""
+    found = f"read_parquet(?, {ID}=true) WHERE {ID} IN (SELECT unnest(?::BIGINT[]))"
+    with duckdb.connect() as con:
+        con.execute("SET TimeZone = 'UTC'")
+        args = [str(parquet_path), ids]
+        count = con.execute(f"SELECT count(*) FROM {found}", args).fetchone()[0]
+        con.execute(f"SELECT * EXCLUDE ({ID}) FROM {found} ORDER BY {ID} LIMIT {int(limit)}", args)
+        rows = con.fetchall()
+        columns = [column[0] for column in con.description]
+    return Picked(count, columns, rows)
+
+
+def sql_table(count: int, *, counted: bool) -> TotalsTable:
+    """The table of one SQL answer: a single Total row. With `counted` it is the rows code found
+    behind the ids, so a claim about it can be checked; else code cannot count what is behind it,
+    its `n` is unknown, and the masking rule hides it (when in doubt, hide)."""
+    spec = ChartSpec(
+        type="table", by=ID, time_step="", measure="", times="", total="count", top=MAX_TOP,
+        filter_column="", operator="", value="", log_scale=False, title="Rows the query picked",
+    )  # fmt: skip
+    row = TotalsRow(label="Total", value=count, kind="total", n=count if counted else None)
+    return TotalsTable(spec=spec, measure_name="count of rows", rows=[row])
 
 
 def _one_line(error: Exception) -> str:

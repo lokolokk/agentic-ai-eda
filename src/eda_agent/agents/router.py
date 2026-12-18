@@ -30,9 +30,11 @@ def route(
     config: Config,
     log_path: Path,
     send: Sender | None = None,
+    failed: tuple[str, str] | None = None,
 ) -> RouterReply:
     """`notes` come from `cleaning_notes`; `history` is the earlier turns, oldest first. A chart
-    pick comes back with the file's own column names."""
+    pick comes back with the file's own column names. `failed` is a query that did not run and the
+    line `run_sql` gave for it: the retry shows both (the line is safe: no cell value)."""
     raw = {shown: name for name, shown in shown_names(cleaned_profile).items()}
     named = shown_profile(cleaned_profile)
     earlier = [
@@ -41,6 +43,12 @@ def route(
     ]
     data = describe(mask_profile(cleaned_profile), [], question, notes=notes + earlier)
     data += f"\n<message>{clean(message, MESSAGE_MAX)}</message>"
+    if failed:
+        query, problem = failed
+        data += (
+            f"\n<sql_failed>your query <v>{clean(query, DETAIL_MAX)}</v> did not run: "
+            f"{clean(problem, DETAIL_MAX)}</sql_failed>"
+        )
     picked = ask(
         load_prompt("router_v1"),
         data,

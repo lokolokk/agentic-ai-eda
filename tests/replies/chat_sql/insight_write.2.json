@@ -1,0 +1,13 @@
+{
+  "cannot_answer": "",
+  "claims": [
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "Total",
+      "value": "33",
+      "text": "33 customers bought on two or more invoices.",
+      "answer": true
+    }
+  ]
+}

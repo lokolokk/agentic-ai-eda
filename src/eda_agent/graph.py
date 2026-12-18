@@ -93,6 +93,7 @@ def build_chat_graph(config: Config, send: Sender | None = None) -> CompiledStat
     builder = StateGraph(ChatState)
     builder.add_node("router", router)
     builder.add_node("chart_tool", lambda s: steps.chart_tool_step(s, config=config, send=counted))
+    builder.add_node("sql_tool", lambda s: steps.sql_tool_step(s, config=config, send=counted))
     builder.add_node("cant_do_tool", steps.cant_do_step)
     builder.add_node("not_built_tool", steps.not_built_step)
     builder.add_edge(START, "router")
@@ -102,11 +103,11 @@ def build_chat_graph(config: Config, send: Sender | None = None) -> CompiledStat
         {
             "chart": "chart_tool",
             "cant_do": "cant_do_tool",
-            "sql": "not_built_tool",
+            "sql": "sql_tool",
             "reclean": "not_built_tool",
         },
     )
-    for tool in ("chart_tool", "cant_do_tool", "not_built_tool"):
+    for tool in ("chart_tool", "sql_tool", "cant_do_tool", "not_built_tool"):
         builder.add_edge(tool, END)
     serde = JsonPlusSerializer(allowed_msgpack_modules=_saved_types())
     return builder.compile(checkpointer=InMemorySaver(serde=serde))

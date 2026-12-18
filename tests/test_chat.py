@@ -198,7 +198,7 @@ def test_every_cant_do_adds_a_line(tmp_path: Path) -> None:
     assert len((tmp_path / "cant_do.jsonl").read_text("utf-8").splitlines()) == 2
 
 
-@pytest.mark.parametrize("answer", [SQL, RECLEAN])
+@pytest.mark.parametrize("answer", [RECLEAN])  # SQL was built in T7: see test_chat_sql.py
 def test_a_tool_that_is_not_built_yet_says_so_and_is_not_logged_as_a_cant_do(
     tmp_path: Path, answer: str
 ) -> None:

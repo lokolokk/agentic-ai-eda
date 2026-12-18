@@ -1,0 +1,45 @@
+{
+  "cannot_answer": "",
+  "claims": [
+    {
+      "kind": "top",
+      "table": "T1",
+      "group": "United Kingdom",
+      "value": "42845",
+      "text": "United Kingdom bought the most: 42845 units.",
+      "answer": true
+    },
+    {
+      "kind": "share",
+      "table": "T1",
+      "group": "United Kingdom",
+      "value": "93.73",
+      "text": "United Kingdom is 93.73% of all 45712 units sold.",
+      "answer": false
+    },
+    {
+      "kind": "top",
+      "table": "T2",
+      "group": "REGENCY CAKESTAND 3 TIER",
+      "value": "3480.09",
+      "text": "REGENCY CAKESTAND 3 TIER brought in the most money spent (Quantity × UnitPrice): 3480.09.",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T3",
+      "group": "2010-12-01",
+      "value": "3054",
+      "text": "On 2010-12-01 there were 3054 order lines.",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T4",
+      "group": "Norway",
+      "value": "75",
+      "text": "Norway has 75 order lines.",
+      "answer": false
+    }
+  ]
+}

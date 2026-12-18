@@ -68,10 +68,12 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 - The router's `sql` instructions (`router_v1.txt`) only say "one SELECT over data" and must change to the id-query design of ADR-0017 (the query returns row ids; code counts), with what the router is shown about the id column. The prompt is free to edit until Checkpoint B records router replies.
 
-- [ ] Router may pick `sql`; the query runs through `run_sql`; the result becomes a checkable table per the T2 design, masked, "when in doubt, hide"
-- [ ] A blocked or failed query goes back with the error for one retry, then Can't do
-- [ ] Tests: "37 customers" ✓ checked against the row count; a list of single rows reaches Qwen as "N rows, all hidden"
-- Files: `src/eda_agent/stages/sql.py`, `src/eda_agent/steps.py`, `src/eda_agent/agents/router.py`, `tests/test_chat.py`
+- [x] Router may pick `sql`; the query runs through `run_sql`; the result becomes a checkable table per the T2 design, masked, "when in doubt, hide"
+- [x] A blocked or failed query goes back with the error for one retry, then Can't do
+- [x] Tests: "33 customers" ✓ checked against the row count (the sample's real number; the old 37 was a guess); a list of single rows reaches Qwen as hidden; the copied-row trick is n = 1
+- [x] A result that is not a list of rows is shown to the user only; Qwen sees nothing and writes nothing (the ADR's rule; the handoff's "N rows, all hidden" would have let `range(5)` fake a ✓ count)
+- [x] One old test edited with the user's OK: the SQL case of "tool not built yet" in `test_chat.py` (Re-clean stays)
+- Files: `src/eda_agent/stages/sql.py`, `src/eda_agent/steps.py`, `src/eda_agent/agents/router.py`, `src/eda_agent/cli.py`, `tests/test_sql_ids.py`, `tests/test_chat_sql.py`, `tests/test_chat_cli_sql.py`, `tests/replies/chat_sql/` (new files; `test_chat.py` lost one case)
 
 ### T8: Plan diff (S)
 

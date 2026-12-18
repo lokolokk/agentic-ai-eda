@@ -37,7 +37,14 @@ A question that needs its own math (average basket size per order: total each or
 
 Rejected: Qwen writes the totals and code adds a count, or code reads Qwen's query and allows only some totals. The first can be cheated (see known limits), the second needs a large allowlist over DuckDB's parse tree.
 
-For T7: the id query can pick more than the 10,000 rows `run_sql` returns today, so the cap needs to fit it.
+How it is built (M6 T7, `stages/sql.py`, `steps.sql_tool_step`):
+
+- **The id column** is DuckDB's own `file_row_number` (0-based row number in the Parquet file, [read_parquet](https://duckdb.org/docs/2.0/data/parquet/overview)). `data` has it as an extra column, and code fetches rows by it from the same file, so the numbers match. A file that already has a column of that name cannot use SQL (DuckDB refuses; the user gets one line).
+- **Which result is a list of rows:** exactly one column, named `file_row_number`, holding whole numbers. Code takes the distinct ids, fetches the real rows and counts them (NULL, negative and unknown ids count for nothing). Anything else is a full result: the user sees it (first 10 rows in the terminal, up to 10,000 in `result.csv`), Qwen sees nothing, and there is no insight write (one call fewer). A ✓ count only comes from the id path.
+- **Qwen reads one table:** a single Total row, `n` = rows found. Fewer than 5: hidden by the usual mask. A note on T1 says what it is, so Qwen writes at most one claim, about the Total.
+- **Row cap:** an id result may be as long as the table has rows (more means a row came back twice: error "return each id once"); any other result keeps the 10,000 limit.
+- **Retry:** the failed query and the `SqlError` line go to the router once more (`<sql_failed>`); a second failure, or a retry that is not `sql`, is a Can't do with code's line, never Qwen's words.
+- Known limits: the count can still carry one cell's value (`WHERE file_row_number < (SELECT Quantity FROM data WHERE ...)` picks as many rows as that number); same family as the subtraction leak. "One row for each customer" is Qwen's query, not checked: code checks the count of rows, not what a row stands for. Column names the AI is shown differently from the file's (over 60 characters, `<` or `>`) do not work in SQL.
 
 ## Considered options
 
