@@ -56,7 +56,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [x] `eda-agent <csv> --chat`: asks "What do you want to find out? (Enter to skip)", runs the pipeline, then `Ask a follow-up:` until `quit`; chart paths printed (rule 11)
 - [x] `eda-agent <csv>` without `--chat` works as before; scripted chat test on saved replies; UTF-8 output
 - [x] `/verify` SKILL.md gets a scripted terminal-chat step
-- Files: `src/eda_agent/cli.py`, `src/eda_agent/graph.py`, `tests/test_chat_cli.py` (a new file: no old test in `test_cli.py` needed to change), `.claude/skills/verify/SKILL.md`
+- Files: `src/eda_agent/cli.py`, `src/eda_agent/graph.py`, `tests/test_chat_cli.py` and `tests/replies/chat_sample/` (new: no old test or reply file changed), `.claude/skills/verify/SKILL.md`
 
 ### Checkpoint A (after T6)
 

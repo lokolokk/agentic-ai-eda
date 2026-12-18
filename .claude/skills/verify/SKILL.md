@@ -47,13 +47,13 @@ It passes only if all of these hold:
 
 ### 3b. The terminal chat (scripted)
 
-The same saved replies, with the typed lines piped in: an empty first line skips the opening question, then one follow-up, then `quit`. Piped, the prompts print without a line break, so the first line of output starts after the prompt text.
+The saved replies in `tests/replies/chat_sample` (the sample's replies plus a router reply and a second insight reply), with the typed lines piped in: an empty first line skips the opening question, then one follow-up, then `quit`. Piped, the prompts print without a line break, so the first line of output starts after the prompt text.
 
 ```
-printf '\nunits per day in the UK\nquit\n' | EDA_AGENT_REPLIES=tests/replies/sample uv run eda-agent samples/online_retail_5k.csv --yes --chat
+printf '\nunits per day in the UK\nquit\n' | EDA_AGENT_REPLIES=tests/replies/chat_sample uv run eda-agent samples/online_retail_5k.csv --yes --chat
 ```
 
-(PowerShell: `$env:EDA_AGENT_REPLIES="tests/replies/sample"; "`nunits per day in the UK`nquit" | uv run eda-agent samples/online_retail_5k.csv --yes --chat; Remove-Item Env:EDA_AGENT_REPLIES`.)
+(PowerShell: `$env:EDA_AGENT_REPLIES="tests/replies/chat_sample"; "`nunits per day in the UK`nquit" | uv run eda-agent samples/online_retail_5k.csv --yes --chat; Remove-Item Env:EDA_AGENT_REPLIES`.)
 
 It passes only if all of these hold:
 

@@ -1,0 +1,21 @@
+{
+  "tool": "chart",
+  "chart": [
+    {
+      "type": "line",
+      "by": "InvoiceDate",
+      "time_step": "day",
+      "measure": "",
+      "times": "",
+      "total": "count",
+      "top": 0,
+      "filter_column": "Country",
+      "operator": "==",
+      "value": "United Kingdom",
+      "log_scale": false,
+      "title": "Order lines per day, United Kingdom"
+    }
+  ],
+  "sql": "",
+  "reason": ""
+}

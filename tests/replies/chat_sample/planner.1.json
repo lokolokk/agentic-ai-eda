@@ -1,0 +1,12 @@
+{
+  "operations": [
+    {"issue_id": "I1", "op": "drop_duplicates", "column": "", "operator": "", "value": "", "method": "", "target_type": "", "mapping": [], "reason": "Remove the repeated rows."},
+    {"issue_id": "I3", "op": "drop_rows_where", "column": "UnitPrice", "operator": "==", "value": "0", "method": "", "target_type": "", "mapping": [], "reason": "A zero price is not a real sale."},
+    {"issue_id": "I4", "op": "trim_whitespace", "column": "Description", "operator": "", "value": "", "method": "", "target_type": "", "mapping": [], "reason": "Remove the extra spaces."},
+    {"issue_id": "F4", "op": "drop_rows_where", "column": "Quantity", "operator": "<", "value": "0", "method": "", "target_type": "", "mapping": [], "reason": "Only if returns should not count."}
+  ],
+  "skipped": [
+    {"issue_id": "I2", "reason": "An id: leave it missing, never invent one."},
+    {"issue_id": "I5", "reason": "There is no name to fill in."}
+  ]
+}

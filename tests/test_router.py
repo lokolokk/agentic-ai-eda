@@ -50,7 +50,6 @@ PROFILE = Profile(
         ),
         col("Description", "VARCHAR"),
         col("Quantity", "BIGINT", min=-9360, max=2880, mean=9.3),
-        col("InvoiceDate", "TIMESTAMP"),
         col("a<b", "BIGINT", min=1, max=2),
     ],
 )

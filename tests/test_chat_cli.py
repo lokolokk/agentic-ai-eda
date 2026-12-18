@@ -1,7 +1,8 @@
 """The terminal chat: `eda-agent <csv> --chat` (plan rule 11). Qwen is replaced by saved replies.
 
-tiny.csv: after cleaning, HOLDER sold 12 units of 24. The sample's follow-up is the United
-Kingdom's order lines per day, 2895 and 1851 (plain DuckDB on the cleaned rows).
+tiny.csv: after cleaning, HOLDER sold 12 units of 24. The sample's follow-up (replies in
+chat_sample: the sample's replies plus two) is the United Kingdom's order lines per day, 2895
+and 1851 (plain DuckDB on the cleaned rows).
 """
 
 import io
@@ -124,7 +125,7 @@ def test_the_sample_follow_up_shows_kept_claims_and_counts_the_dropped(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # Real hiding rule: both days have far more than 5 rows. The third claim says 1900, not 1851.
-    replies(monkeypatch, "sample")
+    replies(monkeypatch, "chat_sample")
     typing(monkeypatch, "", "order lines per day in the UK", "quit")
 
     run(SAMPLE)
