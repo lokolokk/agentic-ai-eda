@@ -109,6 +109,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
   - no values on the points: you hover to read 2,895 and 1,851;
   - raw axis names ("InvoiceDate", "count of rows"), very wide and short, a lot of empty space;
   - the page holds only the chart: the checked claims are only in the terminal, not next to it.
+- Idea from the same talk: a **"worth showing" check**. Today a chart or claim is made whenever the form fits, even when it says little: "per day" over 2 days gives a 2-point line. A code rule (no extra Qwen call) could say so instead, for example a line with under about 5 points becomes "only 2 days of data, so this is a comparison, not a trend". Code: the rule and its limits. Design talk: how it reads to the user. Data: try it on a file with more days. Not a T7 job.
 - [ ] UI design talk: the user brings UI skills and guidelines (or Claude finds them from the user's requests); decide the screen, layout and report look
 - [ ] Tasks for the Streamlit app and the report restyle are written after that talk
 
