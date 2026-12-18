@@ -19,6 +19,7 @@ from eda_agent.llm import LLMError, Sender, TooManySteps
 from eda_agent.replay import replay_sender
 from eda_agent.schemas import CleaningLog, Decision, Pending, SavedInsights
 from eda_agent.stages.ingest import IngestError, check_input
+from eda_agent.stages.mask import HIDDEN
 
 
 class NoTerminalError(Exception):
@@ -99,9 +100,7 @@ def main(argv: list[str] | None = None) -> int:
             print(_answer_line(saved))
         counts = _counts(saved)
     print(f"Report: {report_path.as_posix()}{counts}")
-    if args.chat:
-        _chat(state, config, send, run_dir)
-    return 0
+    return _chat(state, config, send, run_dir) if args.chat else 0
 
 
 def _ask_question() -> str | None:
@@ -113,7 +112,7 @@ def _ask_question() -> str | None:
     return typed or None
 
 
-def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> None:
+def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> int:
     """Take follow-up questions until `quit` or the end of the input (ADR-0016, plan rule 11)."""
     graph = build_chat_graph(config, send)
     start: dict | None = chat_start(state)  # with the first message only: it holds the memory
@@ -122,9 +121,9 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> No
             message = input("Ask a follow-up: ").strip()
         except (EOFError, KeyboardInterrupt):
             print()
-            return
+            return 0
         if message.lower() == "quit":
-            return
+            return 0
         if not message:
             continue
         if message.lower() == "add":  # T10
@@ -132,6 +131,12 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> No
             continue
         try:
             result = chat_message(graph, run_dir.name, message, start=start)
+        except KeyboardInterrupt:  # Ctrl+C while a message is running
+            print(file=sys.stderr)
+            print(
+                f"Stopped. Files written so far are kept in {run_dir.as_posix()}", file=sys.stderr
+            )
+            return 130
         except TooManySteps as error:
             print(error)
             start = None  # the stopped message already saved the start
@@ -161,9 +166,15 @@ def _show_follow_up(folder: Path) -> None:
         print(f"✓ {' '.join(checked.claim.text.split())}")
         for note in checked.notes:
             print(f"  {note}")
-    if dropped := len(saved.claims) - len(kept):
-        noun = "claim" if dropped == 1 else "claims"
-        print(f"{dropped} {noun} dropped: the numbers could not be confirmed")
+    lost = [c for c in saved.claims if not c.kept]
+    hidden = sum(c.found == HIDDEN for c in lost)
+    reasons = (
+        (len(lost) - hidden, "the numbers could not be confirmed"),
+        (hidden, "hidden from the AI (fewer than 5 rows behind it)"),
+    )
+    for count, why in reasons:
+        if count:
+            print(f"{count} {'claim' if count == 1 else 'claims'} dropped: {why}")
     print(f"Chart: {(folder / 'chart.html').as_posix()}")
 
 

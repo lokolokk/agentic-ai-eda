@@ -212,3 +212,37 @@ def test_the_chat_output_is_utf_8_even_when_the_console_is_cp1252(
 
     console.flush()
     assert "✓ HOLDER sold 12 units." in raw.getvalue().decode("utf-8")
+
+
+def test_a_claim_about_a_group_with_few_rows_is_dropped_for_the_right_reason(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # The real rule: HOLDER has 1 row, so Qwen was not shown it. That is not a wrong number.
+    replies(monkeypatch, "tiny")
+    typing(monkeypatch, "", "units by product", "quit")
+
+    run(TINY)
+
+    assert capsys.readouterr().out.endswith(
+        "No checked answer\n"
+        "1 claim dropped: hidden from the AI (fewer than 5 rows behind it)\n"
+        "Chart: runs/2026-12-07_143005/followups/1/chart.html\n"
+    )
+
+
+def test_ctrl_c_while_a_message_runs_is_one_line_and_keeps_the_files(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def stopped(*args: object, **kwargs: object) -> dict:
+        raise KeyboardInterrupt
+
+    replies(monkeypatch, "tiny")
+    typing(monkeypatch, "", "units by product", "quit")
+    monkeypatch.setattr(cli, "chat_message", stopped)
+
+    assert run(TINY) == 130
+
+    assert "Stopped. Files written so far are kept in runs/2026-12-07_143005\n" in (
+        capsys.readouterr().err
+    )
+    assert (Path(RUN) / "report.html").is_file()

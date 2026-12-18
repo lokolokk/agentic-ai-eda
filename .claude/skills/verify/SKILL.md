@@ -63,7 +63,7 @@ It passes only if all of these hold:
   - `✓ 2010-12-01 was the busiest day for the United Kingdom: 2895 order lines.`
   - `1 claim dropped: the numbers could not be confirmed` (the saved reply says 1900 for 2010-12-02; the cleaned rows have 1851)
   - `Chart: runs/<date_time>/followups/1/chart.html`
-- `followups/1/` holds `chart.html`, `insights.json` and `llm_log.jsonl`. The run's own `report.html` and `insights.json` are the same as in step 3.
+- `followups/1/` holds `chart.html`, `insights.json` and `llm_log.jsonl`. The run's own `insights.json` is byte for byte the one from step 3, and its `report.html` differs only in plotly's random chart ids.
 - By hand in DuckDB on the cleaned rows: the United Kingdom has 2,895 order lines on 2010-12-01 and 1,851 on 2010-12-02.
 
 A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
