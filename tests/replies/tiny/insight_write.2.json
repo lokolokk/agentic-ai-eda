@@ -1,0 +1,13 @@
+{
+  "cannot_answer": "",
+  "claims": [
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "HOLDER",
+      "value": "12",
+      "text": "HOLDER sold 12 units.",
+      "answer": true
+    }
+  ]
+}

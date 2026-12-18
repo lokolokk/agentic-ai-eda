@@ -22,6 +22,7 @@ drop 79 duplicate rows   -> 79 rows (1.58%)   y/n/note:
 - `--question` is optional. It changes which issues and fixes come first, and it gets an answer at the top of the report.
 - `--yes` approves every proposed fix and restores nothing, so it works without a terminal. Without a terminal and without `--yes` it stops before any Qwen call.
 - Ctrl+C stops with one line and keeps the files already written.
+- `--chat` asks what you want to find out first, and after the report keeps asking `Ask a follow-up:`. Type `quit` to end it. Each answer prints its checked claims and a `Chart:` path under `followups/`.
 - No key? Play saved replies instead (free): set `EDA_AGENT_REPLIES=tests/replies/sample` and add `--yes`.
 
 After your answers it cleans a copy of the data and prints where it went:

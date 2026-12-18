@@ -8,8 +8,14 @@ from pathlib import Path
 
 from eda_agent.approval import approve_all, describe, describe_impact, parse_answer
 from eda_agent.config import Config, ConfigError, load_config
-from eda_agent.graph import run_pipeline
-from eda_agent.llm import LLMError, Sender
+from eda_agent.graph import (
+    build_chat_graph,
+    chat_message,
+    chat_start,
+    run_pipeline,
+    run_pipeline_state,
+)
+from eda_agent.llm import LLMError, Sender, TooManySteps
 from eda_agent.replay import replay_sender
 from eda_agent.schemas import CleaningLog, Decision, Pending, SavedInsights
 from eda_agent.stages.ingest import IngestError, check_input
@@ -29,6 +35,11 @@ def main(argv: list[str] | None = None) -> int:
         "--question", help="what you want to learn; steers the fixes and gets a checked answer"
     )
     parser.add_argument("--yes", action="store_true", help="approve every proposed operation")
+    parser.add_argument(
+        "--chat",
+        action="store_true",
+        help="ask what you want to find out first, then take follow-up questions after the report",
+    )
     args = parser.parse_args(argv)
     # Piped output on Windows is cp1252, which cannot write ✓, → or non-Latin group names.
     if reconfigure := getattr(sys.stdout, "reconfigure", None):
@@ -46,14 +57,20 @@ def main(argv: list[str] | None = None) -> int:
         config, send = _backend()
         if not args.yes and not _has_terminal():
             raise NoTerminalError("no one to approve operations; add --yes")
-        report_path = run_pipeline(
-            args.csv,
-            run_dir,
-            config=config,
-            decide=approve_all if args.yes else ask_each,
-            question=args.question,
-            send=send,
-        )
+        question = args.question
+        if args.chat and question is None:
+            question = _ask_question()
+        run = {
+            "config": config,
+            "decide": approve_all if args.yes else ask_each,
+            "question": question,
+            "send": send,
+        }
+        if args.chat:
+            state = run_pipeline_state(args.csv, run_dir, **run)
+            report_path = state["report_path"]
+        else:
+            report_path = run_pipeline(args.csv, run_dir, **run)
     except (IngestError, NoTerminalError, ConfigError, LLMError) as error:
         _drop_if_empty(run_dir)
         return _fail(str(error))
@@ -78,11 +95,76 @@ def main(argv: list[str] | None = None) -> int:
     insights_path = run_dir / "insights.json"
     if insights_path.is_file():  # no file, no counts: a stand-in pipeline may not leave one
         saved = SavedInsights.model_validate_json(insights_path.read_text(encoding="utf-8"))
-        if args.question:
+        if question:
             print(_answer_line(saved))
         counts = _counts(saved)
     print(f"Report: {report_path.as_posix()}{counts}")
+    if args.chat:
+        _chat(state, config, send, run_dir)
     return 0
+
+
+def _ask_question() -> str | None:
+    """The opening question. Enter, or the end of the input, skips it."""
+    try:
+        typed = input("What do you want to find out? (Enter to skip) ").strip()
+    except EOFError:
+        return None
+    return typed or None
+
+
+def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> None:
+    """Take follow-up questions until `quit` or the end of the input (ADR-0016, plan rule 11)."""
+    graph = build_chat_graph(config, send)
+    start: dict | None = chat_start(state)  # with the first message only: it holds the memory
+    while True:
+        try:
+            message = input("Ask a follow-up: ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return
+        if message.lower() == "quit":
+            return
+        if not message:
+            continue
+        if message.lower() == "add":  # T10
+            print("Adding to the report is not built yet.")
+            continue
+        try:
+            result = chat_message(graph, run_dir.name, message, start=start)
+        except TooManySteps as error:
+            print(error)
+            start = None  # the stopped message already saved the start
+            continue
+        except LLMError as error:  # Qwen could not answer this one: the chat goes on
+            print(f"Error: {error}", file=sys.stderr)
+            start = None
+            continue
+        start = None
+        if result["followup"]:
+            _show_follow_up(result["followup"])
+        else:
+            print(result["reply"])
+
+
+def _show_follow_up(folder: Path) -> None:
+    """The checked claims of a chart follow-up and where its chart is."""
+    saved = SavedInsights.model_validate_json((folder / "insights.json").read_text("utf-8"))
+    kept = [c for c in saved.claims if c.kept]
+    answer = next((c for c in kept if c.claim.answer), None)
+    if answer is None:
+        if saved.cannot_answer:
+            print(f"Can't answer: {' '.join(saved.cannot_answer.split())}")
+        else:
+            print("No checked answer")
+    for checked in sorted(kept, key=lambda c: not c.claim.answer):
+        print(f"✓ {' '.join(checked.claim.text.split())}")
+        for note in checked.notes:
+            print(f"  {note}")
+    if dropped := len(saved.claims) - len(kept):
+        noun = "claim" if dropped == 1 else "claims"
+        print(f"{dropped} {noun} dropped: the numbers could not be confirmed")
+    print(f"Chart: {(folder / 'chart.html').as_posix()}")
 
 
 def _answer_line(saved: SavedInsights) -> str:

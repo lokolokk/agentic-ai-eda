@@ -45,6 +45,27 @@ It passes only if all of these hold:
 - `insights.json` holds 3 charts (`charts` is 3) and 4 tables; its 5 claims are 4 kept and 1 dropped (Norway: it wrote 75, the table says 73). By hand in DuckDB on the cleaned rows: United Kingdom 42,845 of 45,712 units, 93.73%.
 - `report.html` has one table row for each of the 8 columns in the first table. Its Cleaning section shows `5,000 rows → 4,909 rows`. With no question, `report.html` opens with `Key findings`: 4 lines starting `✓` (the UK 42845 units, the UK 93.73%, REGENCY CAKESTAND 3 TIER 3480.09, 2010-12-01 with 3054 rows). Then `Charts` has 3 charts, and plotly.js is loaded once (`cdn.plot.ly` appears once). The Columns, Issues, Cleaning plan and Cleaning sections follow, and `Dropped claims` is last with the Norway claim and "Code found: value 75 does not match: found 73". With `--question`, the first `✓` line before Key findings is the answer. The sections must not say "Not built yet".
 
+### 3b. The terminal chat (scripted)
+
+The same saved replies, with the typed lines piped in: an empty first line skips the opening question, then one follow-up, then `quit`. Piped, the prompts print without a line break, so the first line of output starts after the prompt text.
+
+```
+printf '\nunits per day in the UK\nquit\n' | EDA_AGENT_REPLIES=tests/replies/sample uv run eda-agent samples/online_retail_5k.csv --yes --chat
+```
+
+(PowerShell: `$env:EDA_AGENT_REPLIES="tests/replies/sample"; "`nunits per day in the UK`nquit" | uv run eda-agent samples/online_retail_5k.csv --yes --chat; Remove-Item Env:EDA_AGENT_REPLIES`.)
+
+It passes only if all of these hold:
+
+- Exit code 0, and the usual `Cleaned:` and `Report:` lines come first (`4 findings, 3 charts, 1 dropped`).
+- After the `Ask a follow-up:` prompt it prints exactly these lines, then asks again and ends on `quit`:
+  - `✓ On 2010-12-01 the United Kingdom had 2895 order lines.`
+  - `✓ 2010-12-01 was the busiest day for the United Kingdom: 2895 order lines.`
+  - `1 claim dropped: the numbers could not be confirmed` (the saved reply says 1900 for 2010-12-02; the cleaned rows have 1851)
+  - `Chart: runs/<date_time>/followups/1/chart.html`
+- `followups/1/` holds `chart.html`, `insights.json` and `llm_log.jsonl`. The run's own `report.html` and `insights.json` are the same as in step 3.
+- By hand in DuckDB on the cleaned rows: the United Kingdom has 2,895 order lines on 2010-12-01 and 1,851 on 2010-12-02.
+
 A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
 
 ## Rules

@@ -53,10 +53,10 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - Pass `start` (`chat_start`) with the first message only: sending it again wipes the chat's memory.
 - The folder to print comes from the state's `followup`, never from the newest folder on disk: a stopped message leaves a folder with only its `llm_log.jsonl`.
 
-- [ ] `eda-agent <csv> --chat`: asks "What do you want to find out? (Enter to skip)", runs the pipeline, then `Ask a follow-up:` until `quit`; chart paths printed (rule 11)
-- [ ] `eda-agent <csv>` without `--chat` works as before; scripted chat test on saved replies; UTF-8 output
-- [ ] `/verify` SKILL.md gets a scripted terminal-chat step
-- Files: `src/eda_agent/cli.py`, `tests/test_cli.py`, `.claude/skills/verify/SKILL.md`
+- [x] `eda-agent <csv> --chat`: asks "What do you want to find out? (Enter to skip)", runs the pipeline, then `Ask a follow-up:` until `quit`; chart paths printed (rule 11)
+- [x] `eda-agent <csv>` without `--chat` works as before; scripted chat test on saved replies; UTF-8 output
+- [x] `/verify` SKILL.md gets a scripted terminal-chat step
+- Files: `src/eda_agent/cli.py`, `src/eda_agent/graph.py`, `tests/test_chat_cli.py` (a new file: no old test in `test_cli.py` needed to change), `.claude/skills/verify/SKILL.md`
 
 ### Checkpoint A (after T6)
 

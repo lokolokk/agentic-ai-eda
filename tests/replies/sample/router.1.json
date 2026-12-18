@@ -2,18 +2,18 @@
   "tool": "chart",
   "chart": [
     {
-      "type": "bar",
-      "by": "Description",
-      "time_step": "",
-      "measure": "Quantity",
+      "type": "line",
+      "by": "InvoiceDate",
+      "time_step": "day",
+      "measure": "",
       "times": "",
-      "total": "sum",
-      "top": 5,
+      "total": "count",
+      "top": 0,
       "filter_column": "Country",
       "operator": "==",
-      "value": "France",
+      "value": "United Kingdom",
       "log_scale": false,
-      "title": "Units sold (Quantity) by Description, France"
+      "title": "Order lines per day, United Kingdom"
     }
   ],
   "sql": "",

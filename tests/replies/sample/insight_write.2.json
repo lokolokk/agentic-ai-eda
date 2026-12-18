@@ -1,0 +1,29 @@
+{
+  "cannot_answer": "",
+  "claims": [
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "2010-12-01",
+      "value": "2895",
+      "text": "On 2010-12-01 the United Kingdom had 2895 order lines.",
+      "answer": true
+    },
+    {
+      "kind": "top",
+      "table": "T1",
+      "group": "2010-12-01",
+      "value": "2895",
+      "text": "2010-12-01 was the busiest day for the United Kingdom: 2895 order lines.",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "2010-12-02",
+      "value": "1900",
+      "text": "On 2010-12-02 the United Kingdom had 1900 order lines.",
+      "answer": false
+    }
+  ]
+}

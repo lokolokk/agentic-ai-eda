@@ -141,6 +141,22 @@ def run_pipeline(
     send: Sender | None = None,
 ) -> Path:
     """Run every step on one CSV. `decide` answers the operations that wait for the user."""
+    state = run_pipeline_state(
+        csv_path, run_dir, config=config, decide=decide, question=question, send=send
+    )
+    return state["report_path"]
+
+
+def run_pipeline_state(
+    csv_path: Path,
+    run_dir: Path,
+    *,
+    config: Config,
+    decide: Callable[[list[Pending]], list[Decision]],
+    question: str | None = None,
+    send: Sender | None = None,
+) -> dict:
+    """`run_pipeline`, but returns the finished state: a chat starts from it (`chat_start`)."""
     graph = build_graph(config, send)
     run = {"configurable": {"thread_id": run_dir.name}}  # the run folder name is unique
     state = graph.invoke({"csv_path": csv_path, "run_dir": run_dir, "question": question}, run)
@@ -148,4 +164,4 @@ def run_pipeline(
         pending = [Pending.model_validate(p) for p in state["__interrupt__"][0].value]
         answers = [d.model_dump() for d in decide(pending)]
         state = graph.invoke(Command(resume=answers), run)
-    return state["report_path"]
+    return state
