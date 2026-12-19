@@ -88,9 +88,7 @@ def test_the_pause_lists_what_changes_and_nothing_has_run_yet(tmp_path: Path) ->
         ("I2", "drop_rows_where", 2)
     ]
     assert ask.also_runs == []
-    assert [(o.op, o.column, o.operator) for o in ask.dropped] == [
-        ("drop_rows_where", "Quantity", "<")
-    ]  # the first run's F3, which was asked about and no longer planned
+    assert ask.dropped == []  # the first run's F3 never ran (a dismissed step, not restored)
     assert not (tmp_path / "attempt_1").exists()
     assert len(chat.send.calls) == 3  # the router, the inspector, the planner
 
@@ -233,14 +231,30 @@ def test_a_plan_that_changes_nothing_does_not_pause(tmp_path: Path) -> None:
     assert not (tmp_path / "attempt_1").exists()
 
 
-def test_a_step_that_is_only_dropped_still_asks(tmp_path: Path) -> None:
-    only_dupes = planner(DUPES)  # F3 no longer planned; nothing new
+def test_a_step_that_never_ran_and_is_gone_is_no_change(tmp_path: Path) -> None:
+    only_dupes = planner(DUPES)  # F3 is no longer planned, but it never ran; nothing is new
     chat = Chat(tmp_path, FakeSend(RECLEAN, INSPECTOR, only_dupes))
 
     state = chat.say("which countries buy the most?")
 
-    ask = asked(state)
-    assert ask.pending == [] and ask.also_runs == [] and len(ask.dropped) == 1
+    assert "__interrupt__" not in state and "already fits" in state["reply"]
+    assert not (tmp_path / "attempt_1").exists() and len(chat.send.calls) == 3
+
+
+def test_a_step_that_ran_and_is_gone_still_asks_and_y_leaves_those_rows_in(
+    tmp_path: Path,
+) -> None:
+    nothing = planner()  # the duplicate drop ran in the first run; now it is not planned
+    chat = Chat(tmp_path, FakeSend(RECLEAN, INSPECTOR, nothing, CHART_REPLY, write()))
+    paused = chat.say("which countries buy the most?")
+
+    ask = asked(paused)
+    state = chat_resume(chat.graph, chat.thread, True)
+
+    assert ask.pending == [] and ask.also_runs == []
+    assert [o.op for o in ask.dropped] == ["drop_duplicates"]
+    assert len(rows_of(tmp_path / "attempt_1" / "cleaned.parquet")) == 6  # the input, as it was
+    assert state["cleaning"].rows_after == 6
 
 
 def test_a_second_redo_compares_with_the_first_redo(tmp_path: Path) -> None:

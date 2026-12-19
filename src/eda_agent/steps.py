@@ -430,10 +430,13 @@ def reclean_plan_step(state: ChatState, *, config: Config, send: Sender) -> dict
         CleaningPlan(operations=changes.changed), step["impacts"], step["inspected"]
     )
     runs_alone = {d.issue_id for d in auto}
+    # A step that never ran (not approved, or undone) is no change to list. `cleaning` belongs to
+    # the same folder as the plan.json read above, so the old ids match.
+    ran = {o.issue_id for o in state["cleaning"].operations if o.status == "applied"}
     ask = RedoAsk(
         pending=[p for p in pending if not p.restore],  # y never restores a dismissed issue
         also_runs=[o for o in changes.changed if o.issue_id in runs_alone],
-        dropped=changes.dropped,
+        dropped=[o for o in changes.dropped if o.issue_id in ran],
     )
     redo = Redo(
         inspected=step["inspected"],

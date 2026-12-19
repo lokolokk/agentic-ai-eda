@@ -17,7 +17,6 @@ REDO = "Redo? [y/n] "
 CHANGES = [
     "This needs different cleaning:",
     "  new: drop rows where CustomerID is missing -> 2 rows (33.33%)",
-    "  no longer planned: drop rows where Quantity < 0",
 ]
 
 
@@ -43,7 +42,7 @@ def test_the_changes_are_listed_and_y_redoes_the_cleaning(
 
     out = capsys.readouterr().out.splitlines()
     start = out.index(CHANGES[0])
-    assert out[start : start + 3] == CHANGES
+    assert out[start : start + 2] == CHANGES
     assert prompts[-2:] == [REDO, FOLLOW_UP]
     attempt = f"{RUN}/attempt_1"
     assert out[-3:] == [
