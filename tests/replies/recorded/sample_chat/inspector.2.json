@@ -1,0 +1,62 @@
+{
+  "column_meanings": [
+    {"column": "InvoiceNo", "meaning": "invoice identifier, some prefixed for cancellations"},
+    {"column": "StockCode", "meaning": "product stock code"},
+    {"column": "Description", "meaning": "product description text"},
+    {"column": "Quantity", "meaning": "units per invoice line, negative for returns"},
+    {"column": "InvoiceDate", "meaning": "invoice timestamp"},
+    {"column": "UnitPrice", "meaning": "price per unit"},
+    {"column": "CustomerID", "meaning": "customer identifier"},
+    {"column": "Country", "meaning": "customer country"}
+  ],
+  "issues": [
+    {
+      "flag_id": "F6",
+      "kind": "missing",
+      "column": "CustomerID",
+      "severity": "HIGH",
+      "explanation": "24% of rows lack customer identity; churn cannot be attributed to those transactions."
+    },
+    {
+      "flag_id": "",
+      "kind": "outlier",
+      "column": "InvoiceDate",
+      "severity": "HIGH",
+      "explanation": "Only two days of data; no recency or repeat-purchase history exists to model churn."
+    },
+    {
+      "flag_id": "F3",
+      "kind": "whitespace",
+      "column": "Description",
+      "severity": "MEDIUM",
+      "explanation": "962 padded descriptions split identical products when grouping purchase behaviour per customer."
+    },
+    {
+      "flag_id": "F1",
+      "kind": "duplicate",
+      "column": "",
+      "severity": "MEDIUM",
+      "explanation": "79 repeated rows inflate purchase frequency and spend features used for churn scoring."
+    },
+    {
+      "flag_id": "F5",
+      "kind": "impossible_value",
+      "column": "UnitPrice",
+      "severity": "MEDIUM",
+      "explanation": "12 zero prices understate customer spend, distorting value-based churn signals."
+    },
+    {
+      "flag_id": "F2",
+      "kind": "missing",
+      "column": "Description",
+      "severity": "LOW",
+      "explanation": "12 missing descriptions barely affect product-level features; StockCode still identifies items."
+    }
+  ],
+  "dismissed": [
+    {
+      "flag_id": "F4",
+      "reason": "Negative quantities are returns/cancellations, matching A-prefixed invoices; legitimate signal, not impossible."
+    }
+  ]
+}

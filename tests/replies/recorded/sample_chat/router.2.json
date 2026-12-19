@@ -1,0 +1,6 @@
+{
+  "tool": "sql",
+  "chart": [],
+  "sql": "SELECT min(file_row_number) AS file_row_number FROM data WHERE CustomerID IS NOT NULL GROUP BY CustomerID HAVING count(DISTINCT InvoiceNo) > 1",
+  "reason": ""
+}

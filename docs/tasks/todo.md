@@ -108,7 +108,9 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### Checkpoint B (after T10)
 
-- [ ] Paid (with OK): one scripted chat on the sample (chart, SQL, re-clean follow-ups); router replies recorded; every shown number ✓
+- [x] Paid (user said use as many runs as needed, 2026-12-19): one scripted chat on the sample, recorded in `tests/replies/recorded/sample_chat/` by `tests/test_live_chat.py`; replayed free by `tests/test_recorded_chat.py`. 9 paid calls, no retries, 23,310 tokens in and 2,863 out (the pipeline's 5 calls were replayed from `recorded/sample`)
+- [x] Every shown number ✓ by code and again by hand in plain DuckDB (UK 42,904 units, 93.74%; 33 customers with 2+ invoices; customer 15061 9,407.34; 17850 297 lines; 1,205 lines, 24.49%, with no CustomerID). Netherlands (2 rows) was never claimed
+- Findings from real Qwen: the router picked chart, sql, reclean for the three questions. The SQL id query was right on the first try. For "which customers will leave?" the router said to drop rows with no CustomerID, but the planner did not plan it: the re-clean only stopped converting CustomerID to text (so the "Redo?" list was one line, and the new answers still counted the 1,205 rows with no id). The planner does not act on the question for a missing id: a prompt question for M7. For "which customers" SQL questions Qwen says it cannot name them (it never sees rows) and the user reads the list
 - [ ] Review with the user
 
 ## Phase 4: the app (gated on the UI design talk)

@@ -1,0 +1,45 @@
+{
+  "cannot_answer": "The tables only show revenue and row counts per customer for a single month (2010-12), with no repeat-purchase, recency or churn labels, so they cannot identify which customers will leave.",
+  "claims": [
+    {
+      "kind": "top",
+      "table": "T1",
+      "group": "15061",
+      "value": "9407.34",
+      "text": "Customer 15061 generated the most money spent (Quantity × UnitPrice) at 9407.34.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T5",
+      "group": "United Kingdom",
+      "value": "96.06",
+      "text": "The United Kingdom accounts for 96.06% of money spent (Quantity × UnitPrice).",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T3",
+      "group": "(missing)",
+      "value": "24.49",
+      "text": "Rows with no CustomerID make up 24.49% of all invoice lines, so a large part of activity cannot be tied to any customer.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T1",
+      "group": "Others",
+      "value": "50.50",
+      "text": "All other customers together account for 50.50% of money spent (Quantity × UnitPrice).",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T3",
+      "group": "17850",
+      "value": "297",
+      "text": "Customer 17850 has the highest number of invoice line rows at 297.",
+      "answer": false
+    }
+  ]
+}

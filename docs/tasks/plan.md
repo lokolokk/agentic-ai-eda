@@ -61,7 +61,7 @@ T2 comes second because it is the biggest unknown: if DuckDB cannot be locked do
 ## Paid Qwen calls (needs your OK when we get there)
 
 - After T3: re-record the recorded replies that went stale (only if a row is hidden in them).
-- Checkpoint B: one scripted chat on the sample (a chart follow-up, a SQL follow-up, a re-clean) to record router replies and check the shape.
+- Checkpoint B (done 2026-12-19, 9 calls): one scripted chat on the sample (a chart follow-up, a SQL follow-up, a re-clean) to record router replies and check the shape.
 
 ## Risks
 

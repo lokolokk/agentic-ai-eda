@@ -1,0 +1,46 @@
+{
+  "tables": [
+    {
+      "type": "table",
+      "by": "InvoiceNo",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Revenue by invoice"
+    },
+    {
+      "type": "table",
+      "by": "Country",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 7,
+      "filter_column": "CustomerID",
+      "operator": "==",
+      "value": "(missing)",
+      "log_scale": false,
+      "title": "Revenue with missing customer by country"
+    },
+    {
+      "type": "table",
+      "by": "Description",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "Quantity",
+      "operator": "<",
+      "value": "0",
+      "log_scale": false,
+      "title": "Returned units by product"
+    }
+  ]
+}

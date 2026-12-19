@@ -1,0 +1,21 @@
+{
+  "tool": "chart",
+  "chart": [
+    {
+      "type": "bar",
+      "by": "Country",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "",
+      "total": "sum",
+      "top": 7,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Units sold by country"
+    }
+  ],
+  "sql": "",
+  "reason": ""
+}
