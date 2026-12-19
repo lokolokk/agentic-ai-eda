@@ -26,18 +26,6 @@ _Avoid_: Tool, function
 A step where the LLM decides (inspector, planner, chart, insight, router).
 _Avoid_: Bot, assistant
 
-**Router**:
-The agent that reads each chat message and picks one Tool. It never answers a question or computes a number.
-_Avoid_: Dispatcher, planner
-
-**Tool**:
-One thing chat can do for a message: Chart, SQL, Re-clean or Can't do. The router picks from this fixed set; only developers add tools.
-_Avoid_: Function, skill, stage
-
-**Turn**:
-One chat message, the tool it got and what that tool was set to. The last 5 are shown to the router.
-_Avoid_: Message log, history entry
-
 **Stub agent**:
 An agent placeholder that returns an empty answer and makes no LLM call.
 _Avoid_: Mock agent, fake agent
@@ -128,9 +116,33 @@ _Avoid_: Summary, highlights
 
 ### Chat
 
+**Router**:
+The agent that reads each chat message and picks one Tool. It never answers a question or computes a number.
+_Avoid_: Dispatcher, planner
+
 **Tool**:
-One action from the fixed set the chat agent may pick for a message (Chart, SQL, Re-clean, Can't do). Only developers add to the set.
-_Avoid_: Command, skill, plugin
+One thing chat can do for a message: Chart, SQL, Re-clean or Can't do. The router picks from this fixed set; only developers add tools.
+_Avoid_: Function, command, skill, plugin, stage
+
+**Turn**:
+One chat message, the tool it got and what that tool was set to. The last 5 are shown to the router.
+_Avoid_: Message log, history entry
+
+**Follow-up**:
+The answer to one chat message, kept in its own folder `followups/<n>/` of the run. The first report is never changed by it, except when the user types `add`.
+_Avoid_: Reply, answer folder
+
+**Picked rows**:
+The rows a SQL query selects by returning only their row numbers. Code fetches them and counts them, and only that count reaches the AI, as a one-row table.
+_Avoid_: Query result, matches
+
+**Re-clean attempt**:
+A second cleaning of the input started from chat, written to `attempt_<n>/` with its own chart, insight and report. The first run stays as it was, and the chat reads the newest finished attempt.
+_Avoid_: Second run, redo run, retry
+
+**Redo**:
+The one y/n question before a Re-clean attempt (`Redo? [y/n]`). It lists only what differs from the cleaning before. Only `y` or `yes` is a yes, and `y` approves what was listed and restores nothing.
+_Avoid_: Confirm, re-run prompt
 
 ### Tests
 

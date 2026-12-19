@@ -133,5 +133,6 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ## Phase 5: wrap up
 
-- [ ] `architecture.md` "Built so far", README (with the local-model note), `handoff.md` (M6 → M7)
+- [x] `architecture.md` "Built so far" (milestone 6), README (the chat tools, a saved-reply example, the local-model note), glossary (one Tool entry; Router, Turn, Follow-up, Picked rows, Re-clean attempt, Redo)
+- [ ] `handoff.md` (M6 → M7)
 - [ ] Review the branch; PR without Claude attribution; CI green; the user merges
