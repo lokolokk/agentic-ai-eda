@@ -100,8 +100,11 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - The follow-up to add is the state's `followup`, never the newest folder on disk (a stopped message leaves one with only a log).
 - A SQL follow-up saves `charts` = 1 but has no chart (`chart.html` is missing): `add` must not try to draw T1. Its table is one Total row.
 
-- [ ] `add` puts the last follow-up (its claims, chart and table) into `followups.json`; the report gets a plain Follow-ups section (restyle comes later)
-- Files: `src/eda_agent/stages/report.py`, `src/eda_agent/templates/`, `src/eda_agent/cli.py`, `tests/test_report.py`
+- [x] `add` puts the answer on screen (its claims, chart and a link to its rows) into `followups.json`; the report gets a plain Follow-ups section (restyle comes later)
+- [x] User decision (2026-12-19): `add` re-renders the same `report.html` (the plan's "first report is never overwritten" is for the chat's own work); the report is the one the chat reads: the run folder's, or `attempt_<n>/` after a re-clean
+- [x] `add` adds the answer on screen only: nothing after a Can't do, a re-clean, a "no", a failed or stopped message, or before any question. The same answer twice: "Already in the report."
+- [x] Old test changed with the user's OK: `test_chat_cli.py`'s blank-lines test now expects "Nothing to add yet: ask a question first." (renamed)
+- Files: `src/eda_agent/stages/report.py` (`followups=` parameter, default empty: `test_report.py` untouched), `src/eda_agent/templates/report.html.j2`, `src/eda_agent/steps.py` (`add_followup_step`), `src/eda_agent/graph.py` (`chat_state`), `src/eda_agent/schemas.py` (`SavedFollowups`), `src/eda_agent/cli.py`, `tests/test_report_followups.py`, `tests/test_chat_cli_add.py` (new)
 
 ### Checkpoint B (after T10)
 

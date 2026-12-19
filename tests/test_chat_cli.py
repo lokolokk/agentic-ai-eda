@@ -150,7 +150,7 @@ def test_a_cant_do_prints_its_one_line(
     assert (Path(RUN) / "cant_do.jsonl").is_file()
 
 
-def test_blank_lines_are_skipped_and_add_is_not_built_yet(
+def test_blank_lines_are_skipped_and_add_has_nothing_to_add_yet(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     replies(monkeypatch, "tiny")  # no router reply is left for these: they never reach Qwen
@@ -158,7 +158,7 @@ def test_blank_lines_are_skipped_and_add_is_not_built_yet(
 
     assert run(TINY) == 0
 
-    assert capsys.readouterr().out.endswith("Adding to the report is not built yet.\n")
+    assert capsys.readouterr().out.endswith("Nothing to add yet: ask a question first.\n")
 
 
 def test_the_end_of_the_input_ends_the_chat_cleanly(monkeypatch: pytest.MonkeyPatch) -> None:

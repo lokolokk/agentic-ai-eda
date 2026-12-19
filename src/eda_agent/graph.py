@@ -167,6 +167,11 @@ def chat_resume(graph: CompiledStateGraph, thread_id: str, answer: bool) -> dict
     return graph.invoke(Command(resume=answer), {"configurable": {"thread_id": thread_id}})
 
 
+def chat_state(graph: CompiledStateGraph, thread_id: str) -> dict:
+    """The chat's latest state (what `add` reads). Empty before the first message."""
+    return graph.get_state({"configurable": {"thread_id": thread_id}}).values
+
+
 def run_pipeline(
     csv_path: Path,
     run_dir: Path,

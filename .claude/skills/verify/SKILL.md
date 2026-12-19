@@ -88,6 +88,16 @@ printf '\nwhich customers will leave?\ny\nquit\n' | EDA_AGENT_REPLIES=tests/repl
 
 It passes only if, after the first run's lines, it prints `This needs different cleaning:`, `  new: drop rows where CustomerID is missing -> 2 rows (33.33%)` (and no "no longer planned" line: the first run's Quantity < 0 step never ran), then after `Redo? [y/n]` the lines `Cleaned: runs/<date_time>/attempt_1/cleaned.csv (3 rows, 2 applied, 0 undone)`, `Answer: no checked answer` (HOLDER has 1 row, so the AI never saw it) and `Report: runs/<date_time>/attempt_1/report.html (0 findings, 3 charts, 1 dropped)`. With `n` it prints `Nothing was redone. Your cleaning and report stay as they were.` and no `attempt_1` folder exists. The first run's `report.html` is unchanged either way. By hand in DuckDB: 3 rows are left (MUG 6, no name 4, HOLDER 12) and the units add up to 22.
 
+### 3e. The terminal chat, add to report (scripted)
+
+Same replies as 3b, then `add`.
+
+```
+printf '\nunits per day in the UK\nadd\nquit\n' | EDA_AGENT_REPLIES=tests/replies/chat_sample uv run eda-agent samples/online_retail_5k.csv --yes --chat
+```
+
+It passes only if, after the chart lines of 3b, it prints `Added to the report: runs/<date_time>/report.html (1 follow-up)`. That folder then holds `followups.json` (`{"folders": ["followups/1"]}`), and `report.html` has a `Follow-ups` section with `units per day in the UK`, the two `✓` lines and a fourth chart (4 `plotly-graph-div`). Typing `add` twice prints `Already in the report.` the second time; typing it first prints `Nothing to add yet: ask a question first.`
+
 A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
 
 ## Rules

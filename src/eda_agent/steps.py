@@ -34,6 +34,7 @@ from eda_agent.schemas import (
     Redo,
     RedoAsk,
     RouterReply,
+    SavedFollowups,
     SavedInsights,
     SavedPlan,
     TotalsTable,
@@ -518,3 +519,43 @@ def redo_skip_step(state: ChatState) -> dict:
     else:
         reply = "Nothing was redone. Your cleaning and report stay as they were."
     return {"followup": None, "attempt": None, "reply": reply, "history": _kept(state)}
+
+
+def add_followup_step(state: ChatState, folder: Path) -> str:
+    """`add`: put one chat answer into the report the chat reads, and say so in one line.
+
+    That report is the run folder's, or the last re-clean's `attempt_<n>/`. The report is
+    rendered again with a Follow-ups section; `followups.json` next to it lists the answers added.
+    Plain code, no Qwen. Everything else comes from the files and the state of that cleaning.
+    """
+    report_dir = state["cleaned"].parent
+    name = folder.relative_to(state["run_dir"]).as_posix()
+    listed = report_dir / "followups.json"
+    folders = (
+        SavedFollowups.model_validate_json(listed.read_text(encoding="utf-8")).folders
+        if listed.is_file()
+        else []
+    )
+    if name in folders:
+        return "Already in the report."
+    folders = [*folders, name]
+    plan = SavedPlan.model_validate_json((report_dir / "plan.json").read_text(encoding="utf-8"))
+    insights = SavedInsights.model_validate_json(
+        (report_dir / "insights.json").read_text(encoding="utf-8")
+    )
+    path = report(
+        state["profile"],
+        report_dir,
+        question=state["question"],
+        inspected=state["inspected"],
+        plan=state["plan"],
+        impacts=[line.impact for line in plan.operations],
+        decisions=state["decisions"],
+        insights=insights,
+        cleaning=state["cleaning"],
+        cleaned_profile=state["cleaned_profile"],
+        followups=[state["run_dir"] / f for f in folders],
+    )
+    listed.write_text(SavedFollowups(folders=folders).model_dump_json(indent=2), encoding="utf-8")
+    plural = "" if len(folders) == 1 else "s"
+    return f"Added to the report: {path.as_posix()} ({len(folders)} follow-up{plural})"

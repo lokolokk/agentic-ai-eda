@@ -555,6 +555,13 @@ class InsightResult(BaseModel):
     cannot_answer: str = ""
 
 
+class SavedFollowups(BaseModel):
+    """followups.json: the chat answers the user added to a report, in the order added. Each is a
+    follow-up folder, written as a posix path relative to the run folder ("followups/1")."""
+
+    folders: list[str]
+
+
 class SavedInsights(BaseModel):
     """insights.json: what the chart and insight agents left, for the report and the CLI."""
 

@@ -13,6 +13,7 @@ from eda_agent.graph import (
     chat_message,
     chat_resume,
     chat_start,
+    chat_state,
     run_pipeline,
     run_pipeline_state,
 )
@@ -22,6 +23,7 @@ from eda_agent.schemas import CleaningLog, Decision, Pending, RedoAsk, SavedInsi
 from eda_agent.stages.ingest import IngestError, check_input
 from eda_agent.stages.mask import HIDDEN
 from eda_agent.stages.sql import CANNOT_COUNT
+from eda_agent.steps import add_followup_step
 
 
 class NoTerminalError(Exception):
@@ -123,6 +125,7 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
     """Take follow-up questions until `quit` or the end of the input (ADR-0016, plan rule 11)."""
     graph = build_chat_graph(config, send)
     start: dict | None = chat_start(state)  # with the first message only: it holds the memory
+    shown: Path | None = None  # the follow-up folder on screen: the one `add` adds
     while True:
         try:
             message = input("Ask a follow-up: ").strip()
@@ -133,9 +136,13 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             return 0
         if not message:
             continue
-        if message.lower() == "add":  # T10
-            print("Adding to the report is not built yet.")
+        if message.lower() == "add":  # the answer on screen goes into the report (T10)
+            if shown is None:
+                print("Nothing to add yet: ask a question first.")
+            else:
+                print(add_followup_step(chat_state(graph, run_dir.name), shown))
             continue
+        shown = None  # until this message gives an answer; a failed one leaves nothing to add
         try:
             result = chat_message(graph, run_dir.name, message, start=start)
             while "__interrupt__" in result:  # a re-clean asks "Redo?" before it spends more calls
@@ -156,6 +163,7 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             start = None
             continue
         start = None
+        shown = result["followup"]  # None for a Can't do, a re-clean or a "no"
         if result["attempt"]:  # a finished re-clean: the new cleaned file, answer and report
             attempt = result["attempt"]
             _print_run(attempt, attempt / "report.html", result["question"])
