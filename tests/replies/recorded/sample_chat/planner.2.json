@@ -1,6 +1,17 @@
 {
   "operations": [
     {
+      "issue_id": "I1",
+      "op": "drop_rows_where",
+      "column": "CustomerID",
+      "operator": "is_missing",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Churn is per customer; rows without CustomerID cannot be attributed, so drop them."
+    },
+    {
       "issue_id": "I3",
       "op": "trim_whitespace",
       "column": "Description",
@@ -9,10 +20,10 @@
       "method": "",
       "target_type": "",
       "mapping": [],
-      "reason": "Trimming padding unifies identical product descriptions without altering text content."
+      "reason": "Trimming padding reunites identical product descriptions without altering content."
     },
     {
-      "issue_id": "I4",
+      "issue_id": "I5",
       "op": "drop_duplicates",
       "column": "",
       "operator": "",
@@ -20,29 +31,25 @@
       "method": "",
       "target_type": "",
       "mapping": [],
-      "reason": "Exact repeated rows inflate purchase frequency and spend; removing them is safe."
+      "reason": "Exact repeated rows inflate purchase counts and spend; removing them is safe."
     }
   ],
   "skipped": [
     {
-      "issue_id": "I1",
-      "reason": "CustomerID is an identifier; filling invents customers. Anonymous rows cannot be attributed anyway."
-    },
-    {
       "issue_id": "I2",
-      "reason": "Two-day window is a data-collection limit, not bad values; no operation can add history."
+      "reason": "Short date span is a data-collection limit; no listed operation can add time coverage."
     },
     {
-      "issue_id": "I5",
-      "reason": "Zero prices may be free or promotional items; imputing or dropping would distort real transactions."
+      "issue_id": "I4",
+      "reason": "Zero prices may be genuine free or promotional items; changing them would damage real data."
     },
     {
       "issue_id": "I6",
-      "reason": "Only 12 missing descriptions; StockCode still identifies products, so filling adds noise."
+      "reason": "Only 12 missing descriptions; filling with most_common would mislabel products for negligible gain."
     },
     {
       "issue_id": "F4",
-      "reason": "Negative quantities are genuine returns/cancellations on A-prefixed invoices; keep as churn signal."
+      "reason": "Negative quantities are legitimate returns matching cancellation invoices; keep them as signal."
     }
   ]
 }

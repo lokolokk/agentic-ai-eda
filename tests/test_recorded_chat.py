@@ -1,11 +1,13 @@
 """Checkpoint B, replayed free: the chat recorded from real Qwen on the sample (test_live_chat.py).
 
 The numbers below are plain DuckDB on the cleaned rows (4,921 of the 5,000), checked by hand:
-- units by country: United Kingdom 42,904 (93.74%), Norway 1,852 (4.05%), France 449, Germany 115;
-  Netherlands has 2 rows, so Qwen was never shown it;
+- money spent (Quantity x UnitPrice) by country: United Kingdom 97,878.97 (96.06%), Norway
+  1,919.14, France 855.86, EIRE 570.38, Germany 122.18; Netherlands has 2 rows, so Qwen was never
+  shown it;
 - 33 customers with a CustomerID have more than one invoice;
-- after the re-clean (the new plan no longer converts CustomerID to text): customer 15061 spent
-  9,407.34, customer 17850 has 297 lines, 1,205 lines (24.49%) have no CustomerID.
+- the re-clean drops the 1,205 rows with no CustomerID (24.1% of 5,000): 3,716 rows are left, all
+  in December 2010, 88,881.23 spent. Customer 15061 spent 9,407.34 and customer 17850 has 297 lines;
+  the United Kingdom is 95.48% of the money and the customers outside the top 10 are 57.89%.
 If a prompt or the data changes, replay says "stale": re-record with pytest -m live.
 """
 
@@ -80,8 +82,8 @@ def test_the_chart_answer_is_checked_and_the_hidden_group_is_never_claimed(chat:
 
     assert all(kept for *_, kept in found)
     assert {(g, v) for g, v, _ in found} >= {
-        ("United Kingdom", "42904"), ("United Kingdom", "93.74"), ("Norway", "1852"),
-        ("France", "449"), ("Germany", "115"),
+        ("United Kingdom", "97878.97"), ("United Kingdom", "96.06"), ("Norway", "1919.14"),
+        ("France", "855.86"), ("EIRE", "570.38"), ("Germany", "122.18"),
     }  # fmt: skip
     assert "Netherlands" not in {g for g, _, _ in found}  # 2 rows: hidden from Qwen
 
@@ -95,16 +97,23 @@ def test_the_sql_answer_is_the_count_code_made(chat: dict) -> None:
     assert len((folder / "result.csv").read_text("utf-8").splitlines()) == 34  # header + 33
 
 
-def test_the_re_clean_asks_only_about_what_changed_and_keeps_the_old_answers(chat: dict) -> None:
+def test_the_re_clean_asks_to_drop_the_rows_with_no_customer_and_keeps_the_old_answers(
+    chat: dict,
+) -> None:
     played = chat["played"][2]
     attempt = played["result"]["attempt"]
 
     ask = played["asked"]
-    assert ask.pending == [] and [(o.op, o.column) for o in ask.dropped] == [
-        ("parse_type", "CustomerID")
-    ]
+    assert [
+        (p.operation.op, p.operation.column, p.impact.count, p.impact.pct) for p in ask.pending
+    ] == [("drop_rows_where", "CustomerID", 1205, 24.1)]
+    assert [(o.op, o.column) for o in ask.dropped] == [("parse_type", "CustomerID")]
     plan = [(o.issue_id, o.op, d.source) for o, d in _plan(attempt)]
-    assert plan == [("I3", "trim_whitespace", "auto"), ("I4", "drop_duplicates", "--yes")]
+    assert plan == [
+        ("I1", "drop_rows_where", "you"), ("I3", "trim_whitespace", "auto"),
+        ("I5", "drop_duplicates", "--yes"),
+    ]  # fmt: skip
+    assert played["result"]["cleaning"].rows_after == 3716
     assert not (chat["run_dir"] / "attempt_2").exists()
 
 
@@ -115,7 +124,8 @@ def test_the_re_clean_answers_are_checked_against_the_new_data(chat: dict) -> No
 
     assert all(kept for *_, kept in found)
     assert {(g, v) for g, v, _ in found} >= {
-        ("15061", "9407.34"), ("17850", "297"), ("(missing)", "24.49"),
+        ("15061", "9407.34"), ("17850", "297"), ("United Kingdom", "95.48"),
+        ("Others", "57.89"), ("2010-12", "88881.23"),
     }  # fmt: skip
 
 

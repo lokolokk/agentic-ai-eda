@@ -6,14 +6,14 @@
       "by": "Country",
       "time_step": "",
       "measure": "Quantity",
-      "times": "",
+      "times": "UnitPrice",
       "total": "sum",
       "top": 7,
       "filter_column": "",
       "operator": "",
       "value": "",
-      "log_scale": false,
-      "title": "Units sold by country"
+      "log_scale": true,
+      "title": "Total sales value (Quantity × UnitPrice) by country"
     }
   ],
   "sql": "",

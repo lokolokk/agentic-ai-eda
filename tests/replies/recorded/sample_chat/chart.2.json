@@ -40,7 +40,7 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Number of invoice lines by CustomerID, top 10 customers"
+      "title": "Number of purchase lines by CustomerID, top 10 customers"
     },
     {
       "type": "histogram",
@@ -53,8 +53,8 @@
       "filter_column": "",
       "operator": "",
       "value": "",
-      "log_scale": true,
-      "title": "Spread of Quantity per invoice line (negative values are returns)"
+      "log_scale": false,
+      "title": "Spread of Quantity per line (negative values are returns)"
     },
     {
       "type": "bar",

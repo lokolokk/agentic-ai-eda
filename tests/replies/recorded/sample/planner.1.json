@@ -20,7 +20,7 @@
       "method": "",
       "target_type": "",
       "mapping": [],
-      "reason": "Fully identical rows are likely re-entries; removing them prevents inflated totals."
+      "reason": "Fully repeated rows are likely export artifacts inflating totals; removing them is standard."
     },
     {
       "issue_id": "I5",
@@ -31,25 +31,25 @@
       "method": "",
       "target_type": "text",
       "mapping": [],
-      "reason": "Identifier should be a string key, not a numeric measure."
+      "reason": "Identifier should be a text key, not a number with meaningless mean and std."
     }
   ],
   "skipped": [
     {
       "issue_id": "I1",
-      "reason": "Cannot invent customer ids; filling would fabricate identities and corrupt grouping."
+      "reason": "No question needs customer grouping; dropping 24% of rows or filling ids would damage data."
     },
     {
       "issue_id": "I4",
-      "reason": "Zero prices may be free items or adjustments; no safe replacement value known."
+      "reason": "Zero prices can be genuine free items; no evidence they are wrong, so leave them."
     },
     {
       "issue_id": "I6",
-      "reason": "Only 12 missing labels; guessing descriptions risks mislabelling products."
+      "reason": "Only 12 missing descriptions; guessing labels via most_common would mislabel products."
     },
     {
       "issue_id": "F4",
-      "reason": "Negative quantities are genuine returns/cancellations, valid invoice data."
+      "reason": "Negative quantities are valid cancellations/returns in invoice data; removing them loses real transactions."
     }
   ]
 }
