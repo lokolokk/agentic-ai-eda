@@ -5,6 +5,7 @@ no name 4, Total 24). A follow-up's report is the run folder's, or `attempt_<n>/
 """
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,7 @@ from test_chat_reclean import CHART_REPLY, INSPECTOR, NEW_PLAN, RECLEAN
 from test_chat_sql import ALL_FIVE, SUMS, sql, total_claim
 
 from eda_agent.graph import chat_resume
-from eda_agent.schemas import SavedFollowups
+from eda_agent.schemas import SavedFollowups, SavedInsights
 from eda_agent.steps import add_followup_step
 
 
@@ -207,3 +208,101 @@ def test_cant_do_is_not_something_to_add(tmp_path: Path) -> None:
     state = chat.say("will it rain?")
 
     assert state["followup"] is None  # the CLI has nothing to hand to add
+
+
+# --- what the section keeps from the terminal and the main report ---
+
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+SECTION = re.compile(r"<h2>Follow-ups</h2>.*?(?=<h2>Columns</h2>)", re.DOTALL)
+
+
+def without_the_section(page: str) -> str:
+    """The page as it was before `add`: no section, and plotly's random ids made equal."""
+    return UUID.sub("ID", SECTION.sub("", page))
+
+
+def test_a_claim_hidden_by_the_five_row_rule_is_not_called_unconfirmed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("eda_agent.stages.mask.MIN_ROWS", 5)  # the real rule: HOLDER has 1 row
+    chat = Chat(tmp_path, FakeSend(CHART, write()))
+    folder = chat.say("units by product")["followup"]
+
+    added(chat, folder)
+
+    section = SECTION.search(report_of(tmp_path)).group()
+    assert "1 claim hidden from the AI (fewer than 5 rows behind it)" in section
+    assert "could not confirm" not in section and "dropped" not in section
+
+
+def test_a_wrong_number_and_a_hidden_claim_are_counted_apart(tmp_path: Path) -> None:
+    chat = Chat(tmp_path, FakeSend(CHART, write(value="13")))  # HOLDER sold 12, not 13
+    folder = chat.say("units by product")["followup"]
+
+    added(chat, folder)
+
+    section = SECTION.search(report_of(tmp_path)).group()
+    assert "1 claim dropped: code could not confirm it." in section and "hidden" not in section
+
+
+def test_a_warning_on_a_kept_claim_is_shown_under_it(tmp_path: Path) -> None:
+    chat = Chat(tmp_path, FakeSend(CHART, write()))
+    folder = chat.say("units by product")["followup"]
+    saved_insights = SavedInsights.model_validate_json(
+        (folder / "insights.json").read_text("utf-8")
+    )
+    saved_insights.claims[0].notes.append("⚠ the fix for Quantity was undone")
+    (folder / "insights.json").write_text(saved_insights.model_dump_json(), encoding="utf-8")
+
+    added(chat, folder)
+
+    section = SECTION.search(report_of(tmp_path)).group()
+    assert section.index("✓ HOLDER sold 12 units.") < section.index(
+        "⚠ the fix for Quantity was undone"
+    )
+
+
+def test_the_answer_comes_first(tmp_path: Path) -> None:
+    def claim(group: str, value: str, answer: bool) -> dict:
+        return {
+            "kind": "total", "table": "T1", "group": group, "value": value,
+            "text": f"{group} sold {value} units.", "answer": answer,
+        }  # fmt: skip
+
+    both = json.dumps(
+        {"cannot_answer": "", "claims": [claim("MUG", "10", False), claim("HOLDER", "12", True)]}
+    )
+    chat = Chat(tmp_path, FakeSend(CHART, both))
+    folder = chat.say("units by product")["followup"]
+
+    added(chat, folder)
+
+    section = SECTION.search(report_of(tmp_path)).group()
+    assert section.index("HOLDER sold 12 units.") < section.index("MUG sold 10 units.")
+
+
+# --- "the report gets a Follow-ups section and nothing else in it changes" ---
+
+
+def test_nothing_else_in_the_report_changes(tmp_path: Path) -> None:
+    chat = Chat(tmp_path, FakeSend(CHART, write()))
+    folder = chat.say("units by product")["followup"]
+    before = report_of(tmp_path)
+
+    added(chat, folder)
+
+    assert without_the_section(report_of(tmp_path)) == without_the_section(before)
+
+
+def test_nothing_else_in_the_attempts_report_changes(tmp_path: Path) -> None:
+    chat = Chat(
+        tmp_path, FakeSend(RECLEAN, INSPECTOR, NEW_PLAN, CHART_REPLY, write(), CHART, write())
+    )
+    chat.say("which customers will leave?")
+    chat_resume(chat.graph, chat.thread, True)
+    folder = chat.say("units by product", first=False)["followup"]
+    before = report_of(tmp_path / "attempt_1")
+
+    added(chat, folder)
+
+    assert without_the_section(report_of(tmp_path / "attempt_1")) == without_the_section(before)

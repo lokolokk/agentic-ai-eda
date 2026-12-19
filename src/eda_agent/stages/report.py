@@ -24,6 +24,7 @@ from eda_agent.schemas import (
 )
 from eda_agent.stages.check import show
 from eda_agent.stages.draw import PLOTLY_JS, draw
+from eda_agent.stages.mask import HIDDEN
 
 # autoescape=True, not select_autoescape: that one ignores files ending in .j2.
 TEMPLATES = Environment(loader=PackageLoader("eda_agent"), autoescape=True)
@@ -138,11 +139,14 @@ def _followup_view(folder: Path, report_dir: Path) -> dict:
     table = saved.tables[0]
     drawn = table.spec.type != "table" and bool(table.rows)
     rows = folder / "result.csv"
-    kept = [c.claim.text for c in saved.claims if c.kept]
+    kept = sorted((c for c in saved.claims if c.kept), key=lambda c: not c.claim.answer)
+    lost = [c for c in saved.claims if not c.kept]
+    hidden = sum(c.found == HIDDEN for c in lost)
     return {
         "question": saved.question or "",
-        "claims": kept,
-        "dropped": sum(not c.kept for c in saved.claims),
+        "claims": [{"text": c.claim.text, "notes": c.notes} for c in kept],
+        "unconfirmed": len(lost) - hidden,
+        "hidden": hidden,
         "note": "" if kept else saved.cannot_answer or "No checked answer.",
         "div": draw(table.spec, table) if drawn else "",
         "csv": Path(os.path.relpath(rows, report_dir)).as_posix() if rows.is_file() else "",
