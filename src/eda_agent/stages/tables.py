@@ -130,6 +130,11 @@ def _value_sql(spec: ChartSpec, types: dict[str, str]) -> str:
     return expr
 
 
+def _rows_behind(spec: ChartSpec, types: dict[str, str]) -> str:
+    """How many rows the aggregate is made of: a sum or mean skips rows with no number."""
+    return "count(*)" if spec.total == "count" else f"count({_value_sql(spec, types)})"
+
+
 def _aggregate(spec: ChartSpec, types: dict[str, str]) -> str:
     return {
         "sum": f"sum({_value_sql(spec, types)})",
@@ -148,11 +153,12 @@ def _label_sql(spec: ChartSpec, types: dict[str, str]) -> str:
 def _line(con, spec: ChartSpec, types: dict[str, str], where: str, params: list) -> list[TotalsRow]:
     label = _label_sql(spec, types)
     found = con.execute(
-        f"SELECT {label} AS label, {_aggregate(spec, types)} FROM data "
-        f"WHERE ({where}) AND {quote(spec.by)} IS NOT NULL GROUP BY label ORDER BY label",
+        f"SELECT {label} AS label, {_aggregate(spec, types)}, {_rows_behind(spec, types)} "
+        f"FROM data WHERE ({where}) AND {quote(spec.by)} IS NOT NULL GROUP BY label "
+        "ORDER BY label",
         params,
     ).fetchall()
-    return [TotalsRow(label=name, value=value, kind="group") for name, value in found]
+    return [TotalsRow(label=name, value=value, kind="group", n=n) for name, value, n in found]
 
 
 def _groups(
@@ -160,27 +166,32 @@ def _groups(
 ) -> list[TotalsRow]:
     label = _label_sql(spec, types)
     found = con.execute(
-        f"SELECT {label} AS label, {_aggregate(spec, types)} FROM data "
-        f"WHERE ({where}) GROUP BY label",
+        f"SELECT {label} AS label, {_aggregate(spec, types)}, {_rows_behind(spec, types)} "
+        f"FROM data WHERE ({where}) GROUP BY label",
         params,
     ).fetchall()
     if not found:
         return []
-    named = [(name, value) for name, value in found if name is not None]
+    named = [group for group in found if group[0] is not None]
     named.sort(key=lambda g: (g[1] is None, -(g[1] or 0), g[0]))
     shown, left = named[: spec.top], named[spec.top :]
-    rows = [TotalsRow(label=name, value=value, kind="group") for name, value in shown]
+    rows = [TotalsRow(label=name, value=value, kind="group", n=n) for name, value, n in shown]
     adds_up = spec.total != "mean"
     if left and adds_up:
-        rows.append(TotalsRow(label="Others", value=_add(v for _, v in left), kind="others"))
-    for name, value in found:
+        others = TotalsRow(
+            label="Others", value=_add(g[1] for g in left), kind="others", n=sum(g[2] for g in left)
+        )
+        rows.append(others)
+    for name, value, n in found:
         if name is None:
-            rows.append(TotalsRow(label=MISSING, value=value, kind="missing"))
+            rows.append(TotalsRow(label=MISSING, value=value, kind="missing", n=n))
     if adds_up:
-        everything = con.execute(
-            f"SELECT {_aggregate(spec, types)} FROM data WHERE ({where})", params
-        ).fetchall()[0][0]
-        rows.append(TotalsRow(label="Total", value=everything, kind="total"))
+        everything, n = con.execute(
+            f"SELECT {_aggregate(spec, types)}, {_rows_behind(spec, types)} FROM data "
+            f"WHERE ({where})",
+            params,
+        ).fetchall()[0]
+        rows.append(TotalsRow(label="Total", value=everything, kind="total", n=n))
     return rows
 
 
@@ -202,7 +213,7 @@ def _histogram(
     if not n:
         return []
     if low == high:
-        return [TotalsRow(label=_num(low), value=n, kind="bin")]
+        return [TotalsRow(label=_num(low), value=n, kind="bin", n=n)]
     width = (high - low) / BINS
     counts = dict(
         con.execute(
@@ -216,6 +227,7 @@ def _histogram(
             label=f"{_num(low + i * width)} to {_num(low + (i + 1) * width)}",
             value=counts.get(i, 0),
             kind="bin",
+            n=counts.get(i, 0),
         )
         for i in range(BINS)
     ]

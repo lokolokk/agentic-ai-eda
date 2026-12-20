@@ -1,0 +1,88 @@
+{
+  "charts": [
+    {
+      "type": "bar",
+      "by": "Country",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 7,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": true,
+      "title": "Money spent (Quantity × UnitPrice) by Country"
+    },
+    {
+      "type": "line",
+      "by": "InvoiceDate",
+      "time_step": "day",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Money spent (Quantity × UnitPrice) per day"
+    },
+    {
+      "type": "bar",
+      "by": "Description",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Top 10 products by money spent (Quantity × UnitPrice)"
+    },
+    {
+      "type": "histogram",
+      "by": "",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "",
+      "total": "count",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Spread of Quantity per invoice line"
+    },
+    {
+      "type": "bar",
+      "by": "CustomerID",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Top 10 customers by money spent (Quantity × UnitPrice)"
+    },
+    {
+      "type": "histogram",
+      "by": "",
+      "time_step": "",
+      "measure": "UnitPrice",
+      "times": "",
+      "total": "count",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Spread of UnitPrice across invoice lines"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "column_meanings": [
+    {"column": "InvoiceNo", "meaning": "invoice number"},
+    {"column": "Description", "meaning": "product name"},
+    {"column": "Quantity", "meaning": "units per line"},
+    {"column": "InvoiceDate", "meaning": "when the invoice was made"},
+    {"column": "UnitPrice", "meaning": "price per unit"},
+    {"column": "CustomerID", "meaning": "customer id"}
+  ],
+  "issues": [
+    {"flag_id": "F1", "kind": "duplicate", "column": "", "severity": "HIGH", "explanation": "A repeated row counts one sale twice."},
+    {"flag_id": "F4", "kind": "missing", "column": "CustomerID", "severity": "MEDIUM", "explanation": "Two sales cannot be tied to a customer."},
+    {"flag_id": "F2", "kind": "missing", "column": "Description", "severity": "LOW", "explanation": "One product has no name."}
+  ],
+  "dismissed": [
+    {"flag_id": "F3", "reason": "A negative quantity is a return."}
+  ]
+}

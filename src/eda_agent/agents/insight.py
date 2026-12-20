@@ -22,12 +22,14 @@ from eda_agent.llm import Sender, ask, load_prompt
 from eda_agent.schemas import (
     AskReply,
     CheckedClaim,
+    Claim,
     InsightResult,
     Profile,
     TotalsTable,
     WriteReply,
 )
-from eda_agent.stages.check import check_claim, show
+from eda_agent.stages.check import check_claim, find_row, show
+from eda_agent.stages.mask import HIDDEN, mask_profile, mask_table
 from eda_agent.stages.tables import check_spec, totals
 
 MAX_EXTRA = 3  # extra tables in all, over every ask
@@ -54,7 +56,7 @@ def write_insights(
 
     def read(prompt: str, reply, check):
         data = describe(
-            cleaned_profile,
+            mask_profile(cleaned_profile),
             [],
             question,
             notes=notes + _table_lines(tables, cleaned_profile, len(chart_tables)),
@@ -137,13 +139,25 @@ def _check_claims(
     for claim in reply.claims:
         if not has_question and claim.answer:
             claim = claim.model_copy(update={"answer": False})  # nothing to answer
-        checked = check_claim(claim, tables[ids.index(claim.table)], unfixed)
+        checked = _check_visible(claim, tables[ids.index(claim.table)], unfixed)
         if checked.kept and not claim.answer:
             findings += 1
             if findings > KEEP_FINDINGS:
                 continue
         result.append(checked)
     return result
+
+
+def _check_visible(
+    claim: Claim, table: TotalsTable, unfixed: tuple[Unfixed, ...] | list[Unfixed]
+) -> CheckedClaim:
+    """A claim must be about a row Qwen was shown, and must also hold in the full table: a hidden
+    group may be bigger than the one it calls the top."""
+    masked = mask_table(table)
+    if find_row(table, claim.group) is not None and find_row(masked, claim.group) is None:
+        return CheckedClaim(claim=claim, kept=False, found=HIDDEN)
+    checked = check_claim(claim, masked, unfixed)
+    return check_claim(claim, table, unfixed) if checked.kept else checked
 
 
 def _table_lines(tables: list[TotalsTable], profile: Profile, charts: int) -> list[str]:
@@ -174,10 +188,14 @@ def _table_lines(tables: list[TotalsTable], profile: Profile, charts: int) -> li
             how += f", only where {col(spec.filter_column)} {spec.operator} {value}"
         source = "chart" if number <= charts else "extra table"
         lines.append(f"T{number} ({source}, {spec.type}): {how}")
-        total = next((r for r in table.rows if r.kind == "total"), None)
+        if spec.type == "histogram":
+            lines.append("  (hidden from you)")
+            continue
+        masked = mask_table(table)
+        total = next((r for r in masked.rows if r.kind == "total"), None)
         if not table.rows:
             lines.append("  (no rows)")
-        for row in table.rows:
+        for row in masked.rows:
             label = (
                 f"<v>{clean(row.label, VALUE_MAX)}</v>"
                 if row.kind in ("group", "bin")
@@ -187,4 +205,6 @@ def _table_lines(tables: list[TotalsTable], profile: Profile, charts: int) -> li
             if total is not None and total.value and row.kind != "total" and row.value is not None:
                 text += f" ({show(100 * row.value / total.value)}% of total)"
             lines.append(text)
+        if hidden := len(table.rows) - len(masked.rows):
+            lines.append(f"  ({hidden} row{'s' if hidden != 1 else ''} hidden: small groups)")
     return lines

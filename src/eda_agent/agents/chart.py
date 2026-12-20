@@ -10,6 +10,7 @@ from eda_agent.agents.summary import describe, shown_names, shown_profile, with_
 from eda_agent.config import Config
 from eda_agent.llm import Sender, ask, load_prompt
 from eda_agent.schemas import ChartReply, ChartSpec, Profile
+from eda_agent.stages.mask import mask_profile
 from eda_agent.stages.tables import check_spec
 
 MIN_CHARTS, MAX_CHARTS = 3, 6
@@ -28,7 +29,7 @@ def order_charts(
     raw = {shown: name for name, shown in shown_names(cleaned_profile).items()}
     reply = ask(
         load_prompt("chart_v1"),
-        describe(cleaned_profile, [], question, notes=notes),
+        describe(mask_profile(cleaned_profile), [], question, notes=notes),
         ChartReply,
         config=config,
         log_path=log_path,

@@ -1,0 +1,6 @@
+{
+  "tool": "sql",
+  "chart": [],
+  "sql": "SELECT Country, count(*) AS order_lines FROM data GROUP BY Country ORDER BY order_lines DESC",
+  "reason": ""
+}

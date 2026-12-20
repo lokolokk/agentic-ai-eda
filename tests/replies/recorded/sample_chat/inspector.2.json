@@ -1,0 +1,62 @@
+{
+  "column_meanings": [
+    {"column": "InvoiceNo", "meaning": "invoice identifier, some prefixed for cancellations"},
+    {"column": "StockCode", "meaning": "product stock code"},
+    {"column": "Description", "meaning": "product description text"},
+    {"column": "Quantity", "meaning": "units bought or returned per line"},
+    {"column": "InvoiceDate", "meaning": "invoice timestamp"},
+    {"column": "UnitPrice", "meaning": "price per unit"},
+    {"column": "CustomerID", "meaning": "customer identifier"},
+    {"column": "Country", "meaning": "customer country"}
+  ],
+  "issues": [
+    {
+      "flag_id": "F6",
+      "kind": "missing",
+      "column": "CustomerID",
+      "severity": "HIGH",
+      "explanation": "24% of rows lack customer identity; churn cannot be attributed to those purchases."
+    },
+    {
+      "flag_id": "",
+      "kind": "outlier",
+      "column": "InvoiceDate",
+      "severity": "HIGH",
+      "explanation": "Only two days of data (Dec 1-2); no time span exists to observe customers leaving."
+    },
+    {
+      "flag_id": "F3",
+      "kind": "whitespace",
+      "column": "Description",
+      "severity": "MEDIUM",
+      "explanation": "962 padded descriptions split identical products into separate groups, distorting purchase features."
+    },
+    {
+      "flag_id": "F5",
+      "kind": "impossible_value",
+      "column": "UnitPrice",
+      "severity": "MEDIUM",
+      "explanation": "Zero prices understate spend per customer, skewing value-based churn signals."
+    },
+    {
+      "flag_id": "F1",
+      "kind": "duplicate",
+      "column": "",
+      "severity": "LOW",
+      "explanation": "79 repeated rows inflate purchase counts and spend slightly."
+    },
+    {
+      "flag_id": "F2",
+      "kind": "missing",
+      "column": "Description",
+      "severity": "LOW",
+      "explanation": "Only 12 missing descriptions; negligible effect on customer-level features."
+    }
+  ],
+  "dismissed": [
+    {
+      "flag_id": "F4",
+      "reason": "Negative quantities are returns/cancellations, matching A-prefixed invoices; legitimate signal, not impossible."
+    }
+  ]
+}

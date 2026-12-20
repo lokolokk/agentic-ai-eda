@@ -1,0 +1,55 @@
+{
+  "operations": [
+    {
+      "issue_id": "I2",
+      "op": "trim_whitespace",
+      "column": "Description",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Trimming padding reunites identical product descriptions without altering text content."
+    },
+    {
+      "issue_id": "I3",
+      "op": "drop_duplicates",
+      "column": "",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Fully repeated rows are likely export artifacts inflating totals; removing them is standard."
+    },
+    {
+      "issue_id": "I5",
+      "op": "parse_type",
+      "column": "CustomerID",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "text",
+      "mapping": [],
+      "reason": "Identifier should be a text key, not a number with meaningless mean and std."
+    }
+  ],
+  "skipped": [
+    {
+      "issue_id": "I1",
+      "reason": "No question needs customer grouping; dropping 24% of rows or filling ids would damage data."
+    },
+    {
+      "issue_id": "I4",
+      "reason": "Zero prices can be genuine free items; no evidence they are wrong, so leave them."
+    },
+    {
+      "issue_id": "I6",
+      "reason": "Only 12 missing descriptions; guessing labels via most_common would mislabel products."
+    },
+    {
+      "issue_id": "F4",
+      "reason": "Negative quantities are valid cancellations/returns in invoice data; removing them loses real transactions."
+    }
+  ]
+}

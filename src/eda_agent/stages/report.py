@@ -1,5 +1,6 @@
 """Report: render the profile and the cleaning plan as one HTML file, and save plan.json."""
 
+import os
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -22,7 +23,8 @@ from eda_agent.schemas import (
     TotalsTable,
 )
 from eda_agent.stages.check import show
-from eda_agent.stages.draw import draw
+from eda_agent.stages.draw import PLOTLY_JS, draw
+from eda_agent.stages.mask import HIDDEN
 
 # autoescape=True, not select_autoescape: that one ignores files ending in .j2.
 TEMPLATES = Environment(loader=PackageLoader("eda_agent"), autoescape=True)
@@ -50,7 +52,9 @@ def report(
     insights: SavedInsights | None = None,
     cleaning: CleaningLog | None = None,
     cleaned_profile: Profile | None = None,
+    followups: Sequence[Path] = (),
 ) -> Path:
+    """`followups` are follow-up folders (chat answers the user added), shown in this order."""
     dismissed = {d.flag_id for d in inspected.dismissed} if inspected else set()
     size = {i.issue_id: describe_impact(i) for i in impacts}
     decided = {d.issue_id: d for d in decisions}
@@ -67,6 +71,12 @@ def report(
         if op.issue_id in decided
     ]
     path = run_dir / "report.html"
+    shown = [_followup_view(folder, run_dir) for folder in followups]
+    view = _insights_view(question, inspected, plan, decisions, cleaning, insights)
+    if any(f["div"] for f in shown):
+        view["plotly_js"] = (
+            PLOTLY_JS  # a follow-up chart needs plotly.js even if the report has none
+        )
     html = TEMPLATES.get_template("report.html.j2").render(
         profile=profile,
         question=question,
@@ -77,7 +87,8 @@ def report(
         cleaning=cleaning,
         compared=_compared(profile, cleaned_profile) if cleaned_profile else [],
         left=_left(cleaning, cleaned_profile) if cleaning and cleaned_profile else [],
-        **_insights_view(question, inspected, plan, decisions, cleaning, insights),
+        followups=shown,
+        **view,
     )
     path.write_text(html, encoding="utf-8")
     return path
@@ -116,6 +127,29 @@ def _insights_view(
         "plotly_js": f"https://cdn.plot.ly/plotly-{get_plotlyjs_version()}.min.js"
         if insights.charts
         else "",
+    }
+
+
+def _followup_view(folder: Path, report_dir: Path) -> dict:
+    """One added chat answer, plain: the question, the checked claims, its chart (a Chart answer
+    only: a SQL answer's table is one Total row, which is never drawn) and a link to its rows."""
+    saved = SavedInsights.model_validate_json(
+        (folder / "insights.json").read_text(encoding="utf-8")
+    )
+    table = saved.tables[0]
+    drawn = table.spec.type != "table" and bool(table.rows)
+    rows = folder / "result.csv"
+    kept = sorted((c for c in saved.claims if c.kept), key=lambda c: not c.claim.answer)
+    lost = [c for c in saved.claims if not c.kept]
+    hidden = sum(c.found == HIDDEN for c in lost)
+    return {
+        "question": saved.question or "",
+        "claims": [{"text": c.claim.text, "notes": c.notes} for c in kept],
+        "unconfirmed": len(lost) - hidden,
+        "hidden": hidden,
+        "note": "" if kept else saved.cannot_answer or "No checked answer.",
+        "div": draw(table.spec, table) if drawn else "",
+        "csv": Path(os.path.relpath(rows, report_dir)).as_posix() if rows.is_file() else "",
     }
 
 

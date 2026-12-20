@@ -1,0 +1,53 @@
+{
+  "cannot_answer": "",
+  "claims": [
+    {
+      "kind": "top",
+      "table": "T1",
+      "group": "United Kingdom",
+      "value": "97878.97",
+      "text": "The United Kingdom buys the most, with money spent (Quantity × UnitPrice) of 97878.97.",
+      "answer": true
+    },
+    {
+      "kind": "share",
+      "table": "T1",
+      "group": "United Kingdom",
+      "value": "96.06",
+      "text": "The United Kingdom accounts for 96.06% of all money spent (Quantity × UnitPrice).",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "Norway",
+      "value": "1919.14",
+      "text": "Norway is the next largest market by money spent (Quantity × UnitPrice), at 1919.14.",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "France",
+      "value": "855.86",
+      "text": "France contributes 855.86 in money spent (Quantity × UnitPrice).",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "EIRE",
+      "value": "570.38",
+      "text": "EIRE contributes 570.38 in money spent (Quantity × UnitPrice).",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "Germany",
+      "value": "122.18",
+      "text": "Germany is the smallest country shown, with money spent (Quantity × UnitPrice) of 122.18.",
+      "answer": false
+    }
+  ]
+}

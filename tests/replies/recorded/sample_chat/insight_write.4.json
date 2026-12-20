@@ -1,0 +1,45 @@
+{
+  "cannot_answer": "The tables show spend and line counts per customer for a single month (2010-12) with no repeat-purchase, recency or churn labels, so they cannot identify which customers will leave.",
+  "claims": [
+    {
+      "kind": "top",
+      "table": "T1",
+      "group": "15061",
+      "value": "9407.34",
+      "text": "Customer 15061 has the highest money spent (Quantity × UnitPrice) at 9407.34.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T5",
+      "group": "United Kingdom",
+      "value": "95.48",
+      "text": "The United Kingdom accounts for 95.48% of money spent (Quantity × UnitPrice).",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T1",
+      "group": "Others",
+      "value": "57.89",
+      "text": "All other customers outside the largest spenders make up 57.89% of money spent (Quantity × UnitPrice), so revenue is spread widely rather than held by a few accounts.",
+      "answer": false
+    },
+    {
+      "kind": "top",
+      "table": "T3",
+      "group": "17850",
+      "value": "297",
+      "text": "Customer 17850 has the most invoice lines at 297.",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T2",
+      "group": "2010-12",
+      "value": "88881.23",
+      "text": "Money spent (Quantity × UnitPrice) in 2010-12 totals 88881.23, the only month present, so there is no trend to judge customer retention from.",
+      "answer": false
+    }
+  ]
+}

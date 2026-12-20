@@ -1,0 +1,74 @@
+{
+  "charts": [
+    {
+      "type": "bar",
+      "by": "CustomerID",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Money spent (Quantity × UnitPrice) by CustomerID, top 10 customers"
+    },
+    {
+      "type": "line",
+      "by": "InvoiceDate",
+      "time_step": "month",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Money spent (Quantity × UnitPrice) per month"
+    },
+    {
+      "type": "bar",
+      "by": "CustomerID",
+      "time_step": "",
+      "measure": "",
+      "times": "",
+      "total": "count",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Number of purchase lines by CustomerID, top 10 customers"
+    },
+    {
+      "type": "histogram",
+      "by": "",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "",
+      "total": "count",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Spread of Quantity per line (negative values are returns)"
+    },
+    {
+      "type": "bar",
+      "by": "Country",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 7,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": true,
+      "title": "Money spent (Quantity × UnitPrice) by Country"
+    }
+  ]
+}

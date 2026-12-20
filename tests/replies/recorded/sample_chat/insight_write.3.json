@@ -1,0 +1,13 @@
+{
+  "cannot_answer": "T1 only reports a row count (Total = 33); the customer rows themselves are not shown, so no customer can be named as buying on more than one invoice.",
+  "claims": [
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "Total",
+      "value": "33",
+      "text": "The query returned 33 customers who bought on more than one invoice.",
+      "answer": false
+    }
+  ]
+}

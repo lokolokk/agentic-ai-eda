@@ -1,0 +1,53 @@
+{
+  "cannot_answer": "",
+  "claims": [
+    {
+      "kind": "top",
+      "table": "T1",
+      "group": "United Kingdom",
+      "value": "97878.97",
+      "text": "The United Kingdom generated the most money spent (Quantity × UnitPrice) at 97878.97.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T1",
+      "group": "United Kingdom",
+      "value": "96.06",
+      "text": "The United Kingdom accounts for 96.06% of total money spent (Quantity × UnitPrice).",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T2",
+      "group": "2010-12-01",
+      "value": "58451.56",
+      "text": "Money spent (Quantity × UnitPrice) on 2010-12-01 reached 58451.56, the highest single day shown.",
+      "answer": false
+    },
+    {
+      "kind": "top",
+      "table": "T3",
+      "group": "REGENCY CAKESTAND 3 TIER",
+      "value": "3480.09",
+      "text": "REGENCY CAKESTAND 3 TIER was the best-selling product by money spent (Quantity × UnitPrice) at 3480.09.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T5",
+      "group": "(missing)",
+      "value": "12.77",
+      "text": "Lines with no CustomerID account for 12.77% of total money spent (Quantity × UnitPrice).",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T9",
+      "group": "Total",
+      "value": "-10518",
+      "text": "Return lines, where Quantity is negative, sum to -10518 units.",
+      "answer": false
+    }
+  ]
+}

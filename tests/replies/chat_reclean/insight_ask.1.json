@@ -1,0 +1,18 @@
+{
+  "tables": [
+    {
+      "type": "table",
+      "by": "Description",
+      "time_step": "",
+      "measure": "",
+      "times": "",
+      "total": "count",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Order lines by Description"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "operations": [
+    {
+      "issue_id": "I1",
+      "op": "drop_rows_where",
+      "column": "CustomerID",
+      "operator": "is_missing",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Churn is per customer; rows without CustomerID cannot be attributed, so drop them."
+    },
+    {
+      "issue_id": "I3",
+      "op": "trim_whitespace",
+      "column": "Description",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Trimming padding reunites identical product descriptions without altering content."
+    },
+    {
+      "issue_id": "I5",
+      "op": "drop_duplicates",
+      "column": "",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Exact repeated rows inflate purchase counts and spend; removing them is safe."
+    }
+  ],
+  "skipped": [
+    {
+      "issue_id": "I2",
+      "reason": "Short date span is a data-collection limit; no listed operation can add time coverage."
+    },
+    {
+      "issue_id": "I4",
+      "reason": "Zero prices may be genuine free or promotional items; changing them would damage real data."
+    },
+    {
+      "issue_id": "I6",
+      "reason": "Only 12 missing descriptions; filling with most_common would mislabel products for negligible gain."
+    },
+    {
+      "issue_id": "F4",
+      "reason": "Negative quantities are legitimate returns matching cancellation invoices; keep them as signal."
+    }
+  ]
+}

@@ -407,6 +407,9 @@ class TotalsRow(BaseModel):
     label: str
     value: int | float | None  # full precision: later checks round to the digits they show
     kind: RowKind
+    n: int | None = (
+        None  # rows behind the value, counted by code; None = unknown, so hidden (ADR-0009)
+    )
 
 
 class TotalsTable(BaseModel):
@@ -450,6 +453,78 @@ class CheckedClaim(BaseModel):
     notes: list[str] = Field(default_factory=list)  # ⚠ notes: a fix on a column it uses did not run
 
 
+ToolName = Literal["chart", "sql", "reclean", "cant_do"]
+
+
+class RouterReply(Reply):
+    """The router's pick for one chat message (ADR-0016). Flat: every field is required, and
+    [] / '' when the tool does not use it. Fields a tool does not use are cleared (noise); a
+    missing needed field fails validation, so Qwen is asked again."""
+
+    tool: ToolName = Field(description="chart, sql, reclean or cant_do")
+    chart: list[ChartSpec] = Field(description="tool chart: exactly one chart form; else []")
+    sql: str = Field(description="tool sql: one SELECT query over the table data; else ''")
+    reason: str = Field(
+        description="tool reclean: what must change; tool cant_do: why. One short line; else ''"
+    )
+
+    @model_validator(mode="after")
+    def _check_fields(self) -> "RouterReply":
+        if self.tool == "chart":
+            if len(self.chart) != 1:
+                raise ValueError("tool chart needs exactly one chart")
+            self._clear(sql="", reason="")
+        elif self.tool == "sql":
+            if not self.sql.strip():
+                raise ValueError("tool sql needs sql")
+            self._clear(chart=[], reason="")
+        else:
+            if not self.reason.strip():
+                raise ValueError(f"tool {self.tool} needs reason")
+            self._clear(chart=[], sql="")
+        return self
+
+    def _clear(self, **fields: object) -> None:
+        for name, value in fields.items():
+            object.__setattr__(self, name, value)
+
+
+class Turn(BaseModel):
+    """One chat message and what was done with it, kept for the next messages (ADR-0016). Both
+    texts are cleaned and marked, so they are safe to put in the next prompt."""
+
+    typed: str
+    tool: ToolName
+    detail: str  # code's words for a chart, Qwen's line for the others
+
+
+class RedoAsk(BaseModel):
+    """What a re-clean would change, for the one question "Redo?". Only what `y` will do: the
+    destructive steps it approves, the lossless ones that run alone, and the steps no longer
+    planned (rows they dropped before are kept)."""
+
+    pending: list[Pending] = Field(default_factory=list)
+    also_runs: list[Operation] = Field(default_factory=list)
+    dropped: list[Operation] = Field(default_factory=list)
+
+    @property
+    def empty(self) -> bool:
+        return not (self.pending or self.also_runs or self.dropped)
+
+
+class Redo(BaseModel):
+    """A re-clean waiting for its answer (plan rule 9). Summaries and a plan, never rows."""
+
+    inspected: InspectorResult
+    plan: CleaningPlan
+    impacts: list[Impact]
+    kept: list[Decision]  # answers carried over from the old plan, under the new ids
+    auto: list[Decision]  # lossless changes code takes on its own
+    pending: list[Pending]  # destructive changes, and dismissed issues a step would restore
+    ask: RedoAsk
+    yes: bool | None = None  # the user's answer; None until asked
+
+
 class AskReply(Reply):
     """The insight agent's first call: the extra tables it wants, or none."""
 
@@ -478,6 +553,13 @@ class InsightResult(BaseModel):
     tables: list[TotalsTable]  # T1, T2, ... in this order
     checked: list[CheckedClaim]
     cannot_answer: str = ""
+
+
+class SavedFollowups(BaseModel):
+    """followups.json: the chat answers the user added to a report, in the order added. Each is a
+    follow-up folder, written as a posix path relative to the run folder ("followups/1")."""
+
+    folders: list[str]
 
 
 class SavedInsights(BaseModel):

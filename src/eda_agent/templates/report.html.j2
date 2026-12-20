@@ -53,7 +53,17 @@
 {% if c.div %}{{ c.div|safe }}{% else %}<p>No rows to draw.</p>{% endif %}
 {% if c.rest %}<p>{{ c.rest }}</p>
 {% endif %}{% endfor %}
-
+{% if followups %}
+<h2>Follow-ups</h2>
+{% for f in followups %}<h3>{{ f.question }}</h3>
+{% for c in f.claims %}<p>✓ {{ c.text }}{% for note in c.notes %}<br><small>{{ note }}</small>{% endfor %}</p>
+{% endfor %}{% if f.note %}<p>{{ f.note }}</p>
+{% endif %}{% if f.unconfirmed %}<p><small>{{ f.unconfirmed }} claim{{ "" if f.unconfirmed == 1 else "s" }} dropped: code could not confirm {{ "it" if f.unconfirmed == 1 else "them" }}.</small></p>
+{% endif %}{% if f.hidden %}<p><small>{{ f.hidden }} claim{{ "" if f.hidden == 1 else "s" }} hidden from the AI (fewer than 5 rows behind it).</small></p>
+{% endif %}{% if f.div %}{{ f.div|safe }}
+{% endif %}{% if f.csv %}<p><a href="{{ f.csv }}">All rows: {{ f.csv }}</a></p>
+{% endif %}{% endfor %}
+{% endif %}
 <h2>Columns</h2>
 <div class="scroll">
 <table>

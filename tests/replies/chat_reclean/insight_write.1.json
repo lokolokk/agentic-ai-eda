@@ -1,0 +1,37 @@
+{
+  "cannot_answer": "",
+  "claims": [
+    {
+      "kind": "top",
+      "table": "T1",
+      "group": "HOLDER",
+      "value": "12",
+      "text": "HOLDER sold the most units: 12 of 24 in total.",
+      "answer": true
+    },
+    {
+      "kind": "share",
+      "table": "T1",
+      "group": "HOLDER",
+      "value": "50",
+      "text": "HOLDER is 50% of all units sold.",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T4",
+      "group": "MUG",
+      "value": "2",
+      "text": "MUG is on 2 order lines.",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "LANTERN",
+      "value": "3",
+      "text": "LANTERN sold 3 units.",
+      "answer": false
+    }
+  ]
+}

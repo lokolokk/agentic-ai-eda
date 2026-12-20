@@ -79,12 +79,38 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - data and tests: verified cleaning, the test suite, CI
 - **Constraint:** the owner presents it live. The LLM never computes a number. API cost stays low.
 - **Out of scope now:** training models, agents that write code, self-serve users. The README will show where modeling and ML plug in later.
-- **Hybrid plan for M6:** one app, two modes on the same tools.
-  - Auto mode: the fixed pipeline, one click. Also what the eval runs.
-  - Chat mode: after upload only profiling runs. A router agent picks the next tool from a fixed menu, based on what the user types, in a loop. Destructive fixes still wait for approval and every claim is still checked. The question can come at any time.
+- **Hybrid plan for M6:** one app, one flow on the same tools (changed from "two modes" on 2026-12-17, see "Milestone 6 intent" below).
+  - Skip (no request): the fixed pipeline, one click. Also what the eval runs.
+  - Chat: after the report, a router agent picks the next tool from a fixed menu, based on what the user types, in a loop. Destructive fixes still wait for approval and every claim is still checked.
   - First M6 check: call the stage functions with no graph, to prove they work as tools.
   - M6 also restyles the HTML report, which looks plain today (user asked, 2026-12-17).
 - **SQL direction for M6 (user chose, 2026-12-17):** Qwen may write its own read-only SQL over the cleaned data, to ask questions the fixed chart and table form cannot. It gets summaries back, never rows, and claims are still checked against the result table. Not PowerShell or Python. This reverses "no LLM-written code in the app" for SQL only, so M6 writes an ADR for it (supersedes that part of ADR-0006) and settles how DuckDB is locked down (no other files, no writes) and how "summaries only" is enforced.
+
+### Milestone 6 intent (confirmed 2026-12-17)
+
+- **Outcome:** upload a table, get clean data and a business report (findings, charts, checked numbers), then keep asking questions.
+- **Why the request comes before cleaning:** the request decides the cleaning. Same file: "which country sells the most?" keeps rows with no customer id (they are still sales); "which customers will leave?" drops them. Looking at the data changes nothing, so profiling runs first.
+- **Flow (one flow, not two mode buttons):** upload → profile (no changes) → the user types a request or clicks Skip → cleaning planned for that request, risky fixes wait for approval → report → a chat box under it. Skip is today's no-question run.
+- **Follow-ups:** a new request gets new charts and claims when the current cleaning still fits. When it needs different cleaning, the app says what would change and asks before re-cleaning from the original file. Earlier results stay.
+- **User:** the owner or a data person who then writes a business report or moves on to ML. In the demo: a recruiter watching the owner.
+- **Report reader:** a business reader. Answer and finding cards and charts up top, technical sections folded away.
+- **Success:** in 5 minutes on the sample, the owner uploads, asks, approves, sees a ✓ answer, asks a follow-up that needs a new chart, and downloads `cleaned.csv` and the report.
+- **Constraints:** Qwen never computes a number and never sees single rows (known gaps, listed in ADR-0009: a near-unique `by` column, the Inspector's column meanings, and counts under 5 in the cleaning notes). Qwen may write read-only SQL and gets summaries back.
+- **Out of scope:** "before you model" notes for ML (later), the replay script (M8), the eval and ranking words (M7), deploying (M8).
+- **Grill decisions (2026-12-17):**
+  - Re-cleaning on a follow-up: the chat agent flags that the new question needs different cleaning; only then the planner runs, and the user sees just the changes and approves. Not a re-plan on every follow-up (plans vary between runs and it costs 2 calls), and not only when the user asks.
+  - Follow-ups and the report: each chat answer has an "Add to report" button; only the ones the user picks go into the downloaded report. A re-clean starts a fresh report, since its numbers come from different data.
+  - Chat tools: the chat agent picks one of 4 per message: Chart (the existing chart form), SQL (its own read-only query, only when the chart form cannot answer), Re-clean (flags that cleaning should change; the planner proposes), Can't do (a one-line reason). Locked for the agent, open for developers. Every Can't do request is saved, so real use shows which tool to build next.
+  - Small groups (closes the ADR-0009 gap): a number with fewer than 5 rows behind it is hidden from Qwen, in chart tables, extra tables and SQL results alike. The user still sees it. When hiding leaves a single group that the Total minus the shown groups would reveal, code hides more (the subtraction leak). Trade-off accepted: Qwen cannot answer one-row questions ("the biggest single order"). Research 2026-12-17: products like Snowflake Cortex Analyst and Databricks Genie send schema and sample values under zero-retention terms; none documented a minimum group size, so this is stricter than usual.
+  - Chat memory: the chat agent sees the last 5 messages (what the user typed, the tool it picked and its settings), so "now just France" works. Never rows, only the summaries it already saw.
+  - The chat loop is a second LangGraph graph (agent → tool → agent), reusing the approval pause and the checkpointer ([ADR-0016](adr/0016-chat-is-a-router-loop-over-a-fixed-tool-set.md)).
+  - Terminal chat too: `eda-agent <csv> --chat` (a flag, so `eda-agent <csv>` keeps working) runs the same chat graph with the same tools, approval as y/n, `add` to put the last answer in the report, and charts saved as files (their path is printed). Plain text, no terminal polish. It lets chat be built and checked before the app's UI is designed. The one-shot `eda-agent <csv>` stays as it is for the eval.
+  - SQL locks: no file access (only the cleaned table is visible), read-only, one statement, a 10-second time limit that stops most queries (a few, such as `repeat` with a huge count, ignore it: the M8 sandbox closes that gap). A blocked or failed query goes back to Qwen with the error for one retry, then Can't do. The 5-row rule applies to what comes back.
+  - When in doubt, hide: a query that returns only row numbers (`file_row_number`) picks rows; code fetches them, counts them and gives Qwen one Total row, so "33 customers" is checked like any total. Any other SQL result is never shown to Qwen and gets no insight write; the user sees it all. ([ADR-0017](adr/0017-qwen-writes-read-only-sql-and-sees-summaries.md)).
+  - Closing the app starts fresh: the chat is gone, the run folders stay in `runs/`. No list of past runs and no resume in M6.
+  - Cost cap: at most 8 Qwen calls per chat message; past that the message stops with "This took too many steps". Real M5 runs (2026-12-15/16): a full run is about 16k tokens in and 2.4k out; a chart or SQL follow-up is estimated at about half that, a re-clean about one full run.
+  - Later option, not M6: run with a local model (Ollama speaks the same OpenAI-style API as `llm.py`), noted in the README. The small-group rule stays either way.
+  - Parked (user, 2026-12-17): the app's screen and UI design (does the page show the report, then chat, or only chat; layout; report look). To be discussed later with UI skills and guidelines the user finds, or that Claude finds from the user's requests.
 
 ### Milestone 2 intent (confirmed 2026-12-07)
 

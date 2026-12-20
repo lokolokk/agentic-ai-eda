@@ -15,6 +15,7 @@ Pick operations only from this list. Fill the parameters each one needs and leav
 Rules:
 - Every issue (I1, I2, ...) and every dismissed flag (F1, ...) gets exactly one answer: one operation with issue_id set to its id, or an entry in skipped with a reason. Never two operations for one id.
 - A dismissed flag is a possible false alarm. Propose the operation that would fix it if the user restored it, or skip it.
-- Prefer the gentlest operation that fixes the problem. Skip an issue when no listed operation fits, or when fixing it would damage good data. Dropping rows loses information, so use it only for rows that are clearly wrong.
+- Prefer the gentlest operation that fixes the problem. Skip an issue when no listed operation fits, or when fixing it would damage good data. Dropping rows loses information, so use it only for rows that are clearly wrong, or for rows the question cannot use (next rule).
+- A missing id (a customer, order, invoice or product number) is never filled. If <question> is about the things that id names (for example per customer), rows without it cannot be counted: drop them with drop_rows_where and is_missing. With no question, or a question that does not need that id, skip the issue.
 - Use only column names and values you are shown. Do not invent any.
 - Write each reason in 20 words or fewer.

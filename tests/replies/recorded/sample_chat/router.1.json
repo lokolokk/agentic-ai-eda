@@ -1,0 +1,21 @@
+{
+  "tool": "chart",
+  "chart": [
+    {
+      "type": "bar",
+      "by": "Country",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 7,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": true,
+      "title": "Total sales value (Quantity × UnitPrice) by country"
+    }
+  ],
+  "sql": "",
+  "reason": ""
+}

@@ -4,8 +4,17 @@ Plain code, no LLM. Code decides which operations are lossless; Qwen never does 
 """
 
 import re
+from typing import NamedTuple
 
-from eda_agent.schemas import CleaningPlan, Decision, Impact, InspectorResult, Operation, Pending
+from eda_agent.schemas import (
+    CleaningPlan,
+    Decision,
+    Impact,
+    InspectorResult,
+    Operation,
+    Pending,
+    PlannedOperation,
+)
 
 
 def describe(operation: Operation) -> str:
@@ -87,24 +96,83 @@ def sort_operations(
     return pending, auto
 
 
+class PlanChanges(NamedTuple):
+    """What a re-clean changed against the plan the user already answered (plan rule 9)."""
+
+    kept: list[Decision]  # old answers, re-keyed to the new plan's ids, in the new plan's order
+    changed: list[Operation]  # new operations and changed ones, in the new plan's order
+    dropped: list[Operation]  # old operations the new plan no longer has, in the old order
+
+
+def plan_changes(
+    old: list[PlannedOperation], new_plan: CleaningPlan, new_impacts: list[Impact]
+) -> PlanChanges:
+    """Compare a new plan with the old `plan.json` lines. Plain code, no LLM.
+
+    An operation keeps its answer when it does the same thing: same kind, column and settings, and
+    code would write the same numbers (a fill value or cap limits that code computes from the data
+    can change when the data changes; the user approved the number, so a new number is asked
+    again). Ids and reasons are ignored: a new Inspector run ranks issues and words reasons anew.
+    Counts of rows do not matter either. Anything else is `changed`, and the old one is `dropped`.
+    The pairs of a merge compare in order; asking again is the safe side. Matching is one to one.
+
+    This does not say which changed operations wait for the user: `sort_operations` does that
+    (lossless ones run alone; it needs the new impacts and the new Inspector result).
+    """
+    left = [(_key(line.operation, line.impact), line) for line in old]
+    by_id = {i.issue_id: i for i in new_impacts}
+    kept: list[Decision] = []
+    changed: list[Operation] = []
+    for operation in new_plan.operations:
+        key = _key(operation, by_id.get(operation.issue_id))
+        found = next((n for n, (k, _) in enumerate(left) if k == key), None)
+        if found is None:
+            changed.append(operation)
+            continue
+        _, line = left.pop(found)
+        kept.append(line.decision.model_copy(update={"issue_id": operation.issue_id}))
+    return PlanChanges(kept, changed, [line.operation for _, line in left])
+
+
+def _key(operation: Operation, impact: Impact | None) -> tuple:
+    """What an operation does: its settings, and the numbers code computed for it."""
+    computed = (impact.fill_value, impact.cap_low, impact.cap_high) if impact else None
+    return (
+        operation.op,
+        operation.column,
+        operation.operator,
+        operation.value,
+        operation.method,
+        operation.target_type,
+        tuple((pair.old, pair.new) for pair in operation.mapping),
+        computed,
+    )
+
+
 def approve_all(pending: list[Pending]) -> list[Decision]:
     """What `--yes` does: approve what was proposed, restore nothing."""
     return [Decision(issue_id=p.issue_id, approved=not p.restore, source="--yes") for p in pending]
 
 
-_ANSWER = re.compile(r"(yes|no|y|n)(?![a-z])[\s:,;.\-]*(.*)", re.IGNORECASE | re.DOTALL)
+# The answer word ends the text or is followed by a separator: `y/n` is not an answer.
+_ANSWER = re.compile(r"(yes|no|y|n)(?:\Z|[\s:,;.\-]+(.*))", re.IGNORECASE | re.DOTALL)
+_BARE = {"y", "n", "yes", "no"}
 
 
 def parse_answer(text: str) -> tuple[bool, str] | None:
     """Read what the user typed: y/yes or n/no, then an optional note. None means ask again.
 
     `y`, `yes returns look fine` and `n: not sure` work. An empty line or `maybe` never counts:
-    a destructive operation is never approved by default.
+    a destructive operation is never approved by default. Neither does an answer that says both
+    (`y/n`, `y n`, `yes or no`): it is the prompt's hint typed back, not a choice.
     """
     found = _ANSWER.fullmatch(text.strip())
     if found is None:
         return None
-    return found.group(1).lower().startswith("y"), found.group(2).strip()
+    note = (found.group(2) or "").strip()
+    if note.lstrip("/ ").lower() in _BARE | {"or no", "or n"}:
+        return None
+    return found.group(1).lower().startswith("y"), note
 
 
 def check_answers(pending: list[Pending], answers: list[Decision]) -> None:

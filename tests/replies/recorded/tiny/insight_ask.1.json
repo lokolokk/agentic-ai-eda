@@ -2,6 +2,34 @@
   "tables": [
     {
       "type": "table",
+      "by": "Description",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Revenue by product description"
+    },
+    {
+      "type": "table",
+      "by": "CustomerID",
+      "time_step": "",
+      "measure": "Quantity",
+      "times": "UnitPrice",
+      "total": "sum",
+      "top": 10,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Revenue by customer including missing IDs"
+    },
+    {
+      "type": "table",
       "by": "InvoiceNo",
       "time_step": "",
       "measure": "Quantity",
@@ -12,21 +40,7 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Net value of Quantity times UnitPrice by invoice"
-    },
-    {
-      "type": "table",
-      "by": "Description",
-      "time_step": "",
-      "measure": "Quantity",
-      "times": "",
-      "total": "sum",
-      "top": 10,
-      "filter_column": "",
-      "operator": "",
-      "value": "",
-      "log_scale": false,
-      "title": "Units of Quantity by product description"
+      "title": "Revenue by invoice to spot cancellations"
     }
   ]
 }

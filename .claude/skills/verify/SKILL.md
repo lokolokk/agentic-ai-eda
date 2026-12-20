@@ -45,6 +45,59 @@ It passes only if all of these hold:
 - `insights.json` holds 3 charts (`charts` is 3) and 4 tables; its 5 claims are 4 kept and 1 dropped (Norway: it wrote 75, the table says 73). By hand in DuckDB on the cleaned rows: United Kingdom 42,845 of 45,712 units, 93.73%.
 - `report.html` has one table row for each of the 8 columns in the first table. Its Cleaning section shows `5,000 rows → 4,909 rows`. With no question, `report.html` opens with `Key findings`: 4 lines starting `✓` (the UK 42845 units, the UK 93.73%, REGENCY CAKESTAND 3 TIER 3480.09, 2010-12-01 with 3054 rows). Then `Charts` has 3 charts, and plotly.js is loaded once (`cdn.plot.ly` appears once). The Columns, Issues, Cleaning plan and Cleaning sections follow, and `Dropped claims` is last with the Norway claim and "Code found: value 75 does not match: found 73". With `--question`, the first `✓` line before Key findings is the answer. The sections must not say "Not built yet".
 
+### 3b. The terminal chat (scripted)
+
+The saved replies in `tests/replies/chat_sample` (the sample's replies plus a router reply and a second insight reply), with the typed lines piped in: an empty first line skips the opening question, then one follow-up, then `quit`. Piped, the prompts print without a line break, so the first line of output starts after the prompt text.
+
+```
+printf '\nunits per day in the UK\nquit\n' | EDA_AGENT_REPLIES=tests/replies/chat_sample uv run eda-agent samples/online_retail_5k.csv --yes --chat
+```
+
+(PowerShell: `$env:EDA_AGENT_REPLIES="tests/replies/chat_sample"; "`nunits per day in the UK`nquit" | uv run eda-agent samples/online_retail_5k.csv --yes --chat; Remove-Item Env:EDA_AGENT_REPLIES`.)
+
+It passes only if all of these hold:
+
+- Exit code 0, and the usual `Cleaned:` and `Report:` lines come first (`4 findings, 3 charts, 1 dropped`).
+- After the `Ask a follow-up:` prompt it prints exactly these lines, then asks again and ends on `quit`:
+  - `✓ On 2010-12-01 the United Kingdom had 2895 order lines.`
+  - `✓ 2010-12-01 was the busiest day for the United Kingdom: 2895 order lines.`
+  - `1 claim dropped: the numbers could not be confirmed` (the saved reply says 1900 for 2010-12-02; the cleaned rows have 1851)
+  - `Chart: runs/<date_time>/followups/1/chart.html`
+- `followups/1/` holds `chart.html`, `insights.json` and `llm_log.jsonl`. The run's own `insights.json` is byte for byte the one from step 3, and its `report.html` differs only in plotly's random chart ids.
+- By hand in DuckDB on the cleaned rows: the United Kingdom has 2,895 order lines on 2010-12-01 and 1,851 on 2010-12-02.
+
+### 3c. The terminal chat, a SQL follow-up (scripted)
+
+Same as 3b with `tests/replies/chat_sql` (its router reply picks `sql`).
+
+```
+printf '\nwhich customers bought on more than one invoice?\nquit\n' | EDA_AGENT_REPLIES=tests/replies/chat_sql uv run eda-agent samples/online_retail_5k.csv --yes --chat
+```
+
+It passes only if, after the `Ask a follow-up:` prompt, it prints `✓ 33 customers bought on two or more invoices.`, then `33 rows (first 10), all in runs/<date_time>/followups/1/result.csv`, a header line and 10 rows, and no `Chart:` line. `followups/1/` holds `insights.json`, `llm_log.jsonl` and `result.csv` (34 lines). By hand in DuckDB on the cleaned rows: 33 customers with a CustomerID have 2 or more distinct invoices.
+
+The other SQL path (a result that is not a list of rows): `printf '\norder lines per country\nquit\n' | EDA_AGENT_REPLIES=tests/replies/chat_sql_full uv run eda-agent samples/online_retail_5k.csv --yes --chat` prints `The AI did not see this result: code cannot count the rows behind it.`, `7 rows, all in .../followups/1/result.csv`, then `Country | order_lines`, `United Kingdom | 4746`, `Norway | 73` and so on; no `Can't answer`, no `Chart:`.
+
+### 3d. The terminal chat, a re-clean (scripted)
+
+The saved replies in `tests/replies/chat_reclean` on the tiny file (6 rows, so the real hiding rule hides most of it). The typed lines: no opening question, the follow-up, `y` to `Redo?`, `quit`.
+
+```
+printf '\nwhich customers will leave?\ny\nquit\n' | EDA_AGENT_REPLIES=tests/replies/chat_reclean uv run eda-agent tests/fixtures/tiny.csv --yes --chat
+```
+
+It passes only if, after the first run's lines, it prints `This needs different cleaning:`, `  new: drop rows where CustomerID is missing -> 2 rows (33.33%)` (and no "no longer planned" line: the first run's Quantity < 0 step never ran), then after `Redo? [y/n]` the lines `Cleaned: runs/<date_time>/attempt_1/cleaned.csv (3 rows, 2 applied, 0 undone)`, `Answer: no checked answer` (HOLDER has 1 row, so the AI never saw it) and `Report: runs/<date_time>/attempt_1/report.html (0 findings, 3 charts, 1 dropped)`. With `n` it prints `Nothing was redone. Your cleaning and report stay as they were.` and no `attempt_1` folder exists. The first run's `report.html` is unchanged either way. By hand in DuckDB: 3 rows are left (MUG 6, no name 4, HOLDER 12) and the units add up to 22.
+
+### 3e. The terminal chat, add to report (scripted)
+
+Same replies as 3b, then `add`.
+
+```
+printf '\nunits per day in the UK\nadd\nquit\n' | EDA_AGENT_REPLIES=tests/replies/chat_sample uv run eda-agent samples/online_retail_5k.csv --yes --chat
+```
+
+It passes only if, after the chart lines of 3b, it prints `Added to the report: runs/<date_time>/report.html (1 follow-up)`. That folder then holds `followups.json` (`{"folders": ["followups/1"]}`), and `report.html` has a `Follow-ups` section with `units per day in the UK`, the two `✓` lines and a fourth chart (4 `plotly-graph-div`). Typing `add` twice prints `Already in the report.` the second time; typing it first prints `Nothing to add yet: ask a question first.`
+
 A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
 
 ## Rules
