@@ -154,19 +154,25 @@ def approve_all(pending: list[Pending]) -> list[Decision]:
     return [Decision(issue_id=p.issue_id, approved=not p.restore, source="--yes") for p in pending]
 
 
-_ANSWER = re.compile(r"(yes|no|y|n)(?![a-z])[\s:,;.\-]*(.*)", re.IGNORECASE | re.DOTALL)
+# The answer word ends the text or is followed by a separator: `y/n` is not an answer.
+_ANSWER = re.compile(r"(yes|no|y|n)(?:\Z|[\s:,;.\-]+(.*))", re.IGNORECASE | re.DOTALL)
+_BARE = {"y", "n", "yes", "no"}
 
 
 def parse_answer(text: str) -> tuple[bool, str] | None:
     """Read what the user typed: y/yes or n/no, then an optional note. None means ask again.
 
     `y`, `yes returns look fine` and `n: not sure` work. An empty line or `maybe` never counts:
-    a destructive operation is never approved by default.
+    a destructive operation is never approved by default. Neither does an answer that says both
+    (`y/n`, `y n`, `yes or no`): it is the prompt's hint typed back, not a choice.
     """
     found = _ANSWER.fullmatch(text.strip())
     if found is None:
         return None
-    return found.group(1).lower().startswith("y"), found.group(2).strip()
+    note = (found.group(2) or "").strip()
+    if note.lstrip("/ ").lower() in _BARE | {"or no", "or n"}:
+        return None
+    return found.group(1).lower().startswith("y"), note
 
 
 def check_answers(pending: list[Pending], answers: list[Decision]) -> None:
