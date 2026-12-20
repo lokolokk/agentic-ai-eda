@@ -387,11 +387,21 @@ def _sql_gave_up(state: ChatState, problem: str) -> dict:
     return {"picked": gave_up, "followup": None, "reply": reason, "history": _kept(state, gave_up)}
 
 
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _defused(cell: object) -> object:
+    """A text cell that a spreadsheet would run as a formula gets a leading quote. Numbers stay."""
+    if isinstance(cell, str) and cell.startswith(_FORMULA_START):
+        return "'" + cell
+    return cell
+
+
 def _write_csv(path: Path, columns: list[str], rows: list[tuple]) -> None:
     with path.open("w", encoding="utf-8", newline="") as file:
         writer = csv.writer(file)
-        writer.writerow(columns)
-        writer.writerows(rows)
+        writer.writerow([_defused(column) for column in columns])
+        writer.writerows([_defused(cell) for cell in row] for row in rows)
 
 
 def _show_rows(columns: list[str], rows: list[tuple], in_all: int, saved: Path) -> str:

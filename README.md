@@ -24,7 +24,7 @@ drop 79 duplicate rows   -> 79 rows (1.58%)   y/n/note:
 - Ctrl+C stops with one line and keeps the files already written.
 - `--chat` asks what you want to find out first, and after the report keeps asking `Ask a follow-up:`. Type `quit` to end it. A router picks one tool per message:
   - **Chart**: prints the checked claims (`✓ ...`) and a `Chart:` path under `followups/<n>/`.
-  - **SQL** ("how many customers bought twice?"): Qwen writes one read-only query that returns row numbers. Code runs it, counts the rows and checks the claim. Any other result is shown to you only, with the first rows on screen and all of them in `followups/<n>/result.csv`.
+  - **SQL** ("how many customers bought twice?"): Qwen writes one read-only query that returns row numbers. Code runs it, counts the rows and checks the claim. Any other result is shown to you only, with the first rows on screen and all of them in `followups/<n>/result.csv` (a text cell that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet does not run it).
   - **Re-clean** ("drop the rows with no customer"): Qwen plans the cleaning again, you see only what changes and answer one `Redo? [y/n]` (only `y` or `yes` is a yes, even with `--yes`). A `y` cleans the input again into `attempt_<n>/` with its own report, and the chat reads that from then on.
   - **Can't do**: one line saying why; the message is saved in `cant_do.jsonl`.
   - `add` puts the answer on screen into the report the chat reads, as a plain Follow-ups section (`followups.json` lists them). One message costs at most 8 Qwen calls.
