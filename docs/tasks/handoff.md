@@ -5,7 +5,7 @@ Written 2026-12-20. Claims below may be stale: check the repo before relying on 
 ## Where things stand
 
 - Branch `claude/m6-build-938a60` (a worktree). M5 is merged (PR #6). Compare against `origin/main`, never local `main` (stale). Check `git log origin/main..HEAD` and `gh pr list` for the M6 PR: the user merges it, without squash, after CI is green.
-- **M6 is built and reviewed:** the terminal chat (`eda-agent <csv> --chat`) with Chart, SQL, Re-clean and Can't do, `Redo?`, `add`, the 8-call cap. 800 tests pass (3 `live` deselected), ruff clean, `/verify` steps 1 to 3e pass.
+- **M6 is built and reviewed:** the terminal chat (`eda-agent <csv> --chat`) with Chart, SQL, Re-clean and Can't do, `Redo?`, `add`, the 8-call cap. 807 tests pass (3 `live` deselected), ruff clean, `/verify` steps 1 to 3e pass.
 - **Not built, on purpose:** the Streamlit app and the report restyle (Phase 4). They wait for a UI design talk with the user: build nothing for them until then.
 - **Next: M7**, only with the user's go.
 
