@@ -93,8 +93,13 @@ def _locked(parquet_path: Path, *, empty: bool = False) -> duckdb.DuckDBPyConnec
         raise SqlError(
             f"the table has its own column called {ID}, so SQL is not available"
         ) from None
-    for setting in LOCKS:
-        con.execute(setting)
+    try:
+        for setting in LOCKS:
+            con.execute(setting)
+    except duckdb.OutOfMemoryException:
+        # The table is loaded before the cap is set. A table bigger than the cap cannot be locked.
+        con.close()
+        raise SqlError(f"the table does not fit in memory ({MEMORY_LIMIT} at most)") from None
     # https://duckdb.org/docs/2.0/sql/query_syntax/with (data-modifying CTEs)
     con.execute("BEGIN TRANSACTION READ ONLY")
     return con

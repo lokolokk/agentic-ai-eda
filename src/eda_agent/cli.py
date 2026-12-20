@@ -140,7 +140,10 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             if shown is None:
                 print("Nothing to add yet: ask a question first.")
             else:
-                print(add_followup_step(chat_state(graph, run_dir.name), shown))
+                try:
+                    print(add_followup_step(chat_state(graph, run_dir.name), shown))
+                except Exception as error:  # a full disk, a locked file: the chat goes on
+                    _print_crash(error)
             continue
         shown = None  # until this message gives an answer; a failed one leaves nothing to add
         try:
@@ -162,6 +165,10 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             print(f"Error: {error}", file=sys.stderr)
             start = None
             continue
+        except Exception as error:  # a tool crashed (a DuckDB or file error): the chat goes on
+            _print_crash(error)
+            start = None
+            continue
         start = None
         shown = result["followup"]  # None for a Can't do, a re-clean or a "no"
         if result["attempt"]:  # a finished re-clean: the new cleaned file, answer and report
@@ -171,6 +178,13 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             _show_follow_up(result["followup"])
         if result["reply"]:  # a Can't do line, or the rows of a SQL answer
             print(result["reply"])
+
+
+def _print_crash(error: Exception) -> None:
+    """One line for a crash: the kind of error only. Its text can quote a cell of the data."""
+    print(
+        f"Error: that message failed ({type(error).__name__}). The chat goes on.", file=sys.stderr
+    )
 
 
 def redo_lines(ask: RedoAsk) -> list[str]:
