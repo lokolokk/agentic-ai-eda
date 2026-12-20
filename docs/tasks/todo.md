@@ -60,7 +60,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 
 ### Checkpoint A (after T6)
 
-- [ ] ruff, pytest, `/verify` pass; a chart follow-up works end to end in the terminal on saved replies; review with the user
+- [x] ruff, pytest, `/verify` pass; a chart follow-up works end to end in the terminal on saved replies; review with the user (user OK 2026-12-20)
 
 ## Phase 3: the other tools
 
@@ -114,7 +114,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [x] Fix (user, 2026-12-19): one rule in `planner_v1.txt`: a missing id is never filled; if the question is about what the id names (per customer), drop those rows (`drop_rows_where`, `is_missing`); with no question, or one that does not need it, skip. Checked on real Qwen, 2 runs each: churn question drops (2 of 2), "which countries buy the most?" skips (2 of 2), no question skips (2 of 2). Re-recorded `tiny` and `sample` planner replies (same operations as before, so `test_recorded.py` is unchanged) and the chat
 - [x] Second recording (9 paid calls, 23,383 tokens in and 2,972 out, no retries): the Redo? list is `new: drop rows where CustomerID is missing -> 1,205 rows (24.10%)`; the re-clean goes 5,000 to 3,716 rows with no missing id. Every shown number is ✓ by code and by hand in plain DuckDB (UK 97,878.97 money, 96.06%; 33 customers; customer 15061 9,407.34; 17850 297 lines; UK 95.48% after the drop). Qwen's chart pick differed from the first recording (money instead of units): that is normal run to run, so `test_recorded_chat.py` holds the new numbers (user OK)
 - Known: "Germany is the smallest country shown" passes the check (ranking words are M7); one prompt line checked on 2 runs per case is not a measurement: the M7 eval on injected errors measures it
-- [ ] Review with the user
+- [x] Review with the user (user OK 2026-12-20)
 
 ## Phase 4: the app (gated on the UI design talk)
 
