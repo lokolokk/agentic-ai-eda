@@ -134,5 +134,6 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 ## Phase 5: wrap up
 
 - [x] `architecture.md` "Built so far" (milestone 6), README (the chat tools, a saved-reply example, the local-model note), glossary (one Tool entry; Router, Turn, Follow-up, Picked rows, Re-clean attempt, Redo)
-- [ ] `handoff.md` (M6 → M7)
-- [ ] Review the branch; PR without Claude attribution; CI green; the user merges
+- [x] `handoff.md` (M6 → M7)
+- [x] Review the branch: `no-mistakes` not installed (see the handoff); a fresh read-only session ran `/code-review` and `review-2axis` (17 findings). Fixed with new tests: a crash in one chat message, terminal escape codes, formula cells in `result.csv`, typing `y/n` at the approval prompt, the "10 seconds" wording. The rest is listed in the handoff
+- [ ] PR without Claude attribution; CI green; the user merges
