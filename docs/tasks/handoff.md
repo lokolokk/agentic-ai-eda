@@ -5,7 +5,7 @@ Written 2026-12-20. Claims below may be stale: check the repo before relying on 
 ## Where things stand
 
 - Branch `claude/m6-build-938a60` (a worktree). M5 is merged (PR #6). Compare against `origin/main`, never local `main` (stale). Check `git log origin/main..HEAD` and `gh pr list` for the M6 PR: the user merges it, without squash, after CI is green.
-- **M6 is built and reviewed:** the terminal chat (`eda-agent <csv> --chat`) with Chart, SQL, Re-clean and Can't do, `Redo?`, `add`, the 8-call cap. 807 tests pass (3 `live` deselected), ruff clean, `/verify` steps 1 to 3e pass.
+- **M6 is built and reviewed:** the terminal chat (`eda-agent <csv> --chat`) with Chart, SQL, Re-clean and Can't do, `Redo?`, `add`, the 8-call cap. 809 tests pass (3 `live` deselected), ruff clean, `/verify` steps 1 to 3e pass.
 - **Not built, on purpose:** the Streamlit app and the report restyle (Phase 4). They wait for a UI design talk with the user: build nothing for them until then.
 - **Next: M7**, only with the user's go.
 
@@ -15,7 +15,7 @@ Written 2026-12-20. Claims below may be stale: check the repo before relying on 
 - **Review.** `no-mistakes` (a Go tool) was not installed: an unreviewed `curl | sh` style install, no tagged release, same model family as the author. Instead a fresh read-only session (no context, Sonnet 5.5 although Opus was asked) ran `/code-review` at high effort and `review-2axis` against `origin/main`: 17 findings (2 bug, 4 risk, 11 nit). No path was found where a row or a hidden small group reaches Qwen beyond the limits ADR-0009 and ADR-0017 already list; the SQL lock held against file reads and writes, ATTACH and extensions. The full report is outside the repo; the open items are below.
 - **Fixed in the PR (each with new tests, no existing test touched):**
   - a crash inside one chat message (a DuckDB or file error) prints `Error: that message failed (<ErrorName>). The chat goes on.` and the chat continues; a table over the memory cap is a clean SQL error line (`5ed2ac3`);
-  - Qwen and data text is printed without terminal escape codes (`_plain` in `cli.py`);
+  - Qwen and data text is printed without terminal escape codes (`_plain` in `cli.py`: claims, the Can't do line, the `Redo?` list, the approval prompt, error lines);
   - `result.csv` defuses cells that start like a spreadsheet formula (`=`, `+`, `-`, `@`: a leading `'`);
   - typing the hint `y/n` (or `yes/no`, `y n`) at the approval prompt is no longer a yes (it asks again; `n/a` also asks again);
   - the PRD, ADR-0017 and plan rule 10 now say the 10-second SQL limit stops most queries.

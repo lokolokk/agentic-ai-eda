@@ -162,7 +162,7 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             start = None  # the stopped message already saved the start
             continue
         except LLMError as error:  # Qwen could not answer this one: the chat goes on
-            print(f"Error: {error}", file=sys.stderr)
+            print(f"Error: {_one_line(str(error))}", file=sys.stderr)
             start = None
             continue
         except Exception as error:  # a tool crashed (a DuckDB or file error): the chat goes on
@@ -294,7 +294,7 @@ def prompt_line(p: Pending) -> str:
         action = f"drop {p.impact.count} duplicate rows"
     size = describe_impact(p.impact)
     question = "restore and apply? y/n/note: " if p.restore else "y/n/note: "
-    return f"{action}   -> {size}   {question}"
+    return _plain(f"{action}   -> {size}   ") + question
 
 
 def ask_each(pending: list[Pending]) -> list[Decision]:
@@ -322,5 +322,5 @@ def _backend() -> tuple[Config, Sender | None]:
 
 
 def _fail(message: str) -> int:
-    print(f"Error: {message}", file=sys.stderr)
+    print(f"Error: {_one_line(message)}", file=sys.stderr)
     return 1

@@ -12,10 +12,11 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
-from test_chat_cli import ROOT, TINY, run, typing
+from test_chat_cli import ROOT, TINY, replies, run, typing
 
 from eda_agent import cli
-from eda_agent.schemas import Operation, RedoAsk
+from eda_agent.llm import LLMError
+from eda_agent.schemas import Impact, Operation, Pending, RedoAsk
 
 ESC = "\x1b"
 
@@ -107,3 +108,44 @@ def test_the_redo_list_has_no_escape_codes(
     assert capsys.readouterr().out == (
         "This needs different cleaning:\n  no longer planned: trim spaces in Name [2J\n"
     )
+
+
+def test_the_approval_prompt_has_no_escape_codes(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The prompt holds a column name from the file and Qwen's explanation."""
+    operation = Operation(
+        issue_id="I1", op="drop_rows_where", column=f"Qty{ESC}[2J", operator="<", value="0",
+        method="", target_type="", mapping=[], reason="",
+    )  # fmt: skip
+    pending = Pending(
+        issue_id="I1",
+        operation=operation,
+        impact=Impact(issue_id="I1", count=3, unit="rows", pct=1.0),
+        severity="high",
+        explanation=f"Negative quantities.{ESC}[8m",
+        restore=False,
+    )
+    prompts = typing(monkeypatch, "y")
+
+    cli.ask_each([pending])
+
+    assert ESC not in prompts[0] + capsys.readouterr().out
+    assert "drop rows where Qty [2J < 0" in prompts[0]
+
+
+def test_an_llm_error_line_has_no_escape_codes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def failed(*args, **kwargs):
+        raise LLMError(f"Qwen call failed: {ESC}[2JBadRequestError")
+
+    replies(monkeypatch, "tiny")
+    monkeypatch.setattr(cli, "chat_message", failed)
+    typing(monkeypatch, "", "units by product", "quit")
+
+    run(TINY)
+
+    err = capsys.readouterr().err
+    assert ESC not in err
+    assert "Error: Qwen call failed: [2JBadRequestError" in err
