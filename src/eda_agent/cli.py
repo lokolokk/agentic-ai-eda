@@ -177,7 +177,19 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
         if result["followup"]:
             _show_follow_up(result["followup"])
         if result["reply"]:  # a Can't do line, or the rows of a SQL answer
-            print(result["reply"])
+            print(_plain(result["reply"]))
+
+
+def _plain(text: str) -> str:
+    """Text from Qwen or the data, safe to print: a control character (an escape code that clears
+    the screen, a bell) becomes a space. Lines stay lines."""
+    return "\n".join(
+        "".join(c if c.isprintable() else " " for c in line) for line in text.splitlines()
+    )
+
+
+def _one_line(text: str) -> str:
+    return " ".join(_plain(text).split())
 
 
 def _print_crash(error: Exception) -> None:
@@ -200,7 +212,7 @@ def redo_lines(ask: RedoAsk) -> list[str]:
 def ask_redo(ask: RedoAsk) -> bool:
     """Show the changes and ask once. Only y or yes is a yes: an empty line, the end of the input or
     anything else leaves the cleaning as it was."""
-    print("\n".join(redo_lines(ask)))
+    print(_plain("\n".join(redo_lines(ask))))
     try:
         answer = input("Redo? [y/n] ")
     except EOFError:
@@ -217,13 +229,13 @@ def _show_follow_up(folder: Path) -> None:
         if saved.cannot_answer == CANNOT_COUNT:
             print(CANNOT_COUNT)  # code's line: nothing was written, so there is no answer to miss
         elif saved.cannot_answer:
-            print(f"Can't answer: {' '.join(saved.cannot_answer.split())}")
+            print(f"Can't answer: {_one_line(saved.cannot_answer)}")
         else:
             print("No checked answer")
     for checked in sorted(kept, key=lambda c: not c.claim.answer):
-        print(f"✓ {' '.join(checked.claim.text.split())}")
+        print(f"✓ {_one_line(checked.claim.text)}")
         for note in checked.notes:
-            print(f"  {note}")
+            print(f"  {_plain(note)}")
     lost = [c for c in saved.claims if not c.kept]
     hidden = sum(c.found == HIDDEN for c in lost)
     reasons = (
@@ -241,9 +253,9 @@ def _answer_line(saved: SavedInsights) -> str:
     """The answer code checked, or why there is none."""
     answer = next((c for c in saved.claims if c.claim.answer), None)
     if answer and answer.kept:
-        return f"Answer: {' '.join(answer.claim.text.split())}"
+        return f"Answer: {_one_line(answer.claim.text)}"
     if saved.cannot_answer:
-        return f"Answer: can't answer: {' '.join(saved.cannot_answer.split())}"
+        return f"Answer: can't answer: {_one_line(saved.cannot_answer)}"
     return "Answer: no checked answer"
 
 
@@ -290,7 +302,7 @@ def ask_each(pending: list[Pending]) -> list[Decision]:
     decisions = []
     for p in pending:
         label = f"{p.issue_id} dismissed" if p.restore else f"{p.issue_id} {p.severity}"
-        print(f"{label}: {p.explanation}")
+        print(f"{label}: {_plain(p.explanation)}")
         while (answer := parse_answer(input(prompt_line(p)))) is None:
             print("Please answer y or n, then an optional note.")
         approved, note = answer
