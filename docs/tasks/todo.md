@@ -135,9 +135,9 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 
 ### T11: UI skills in the project (S)
 
-- [ ] Copy `frontend-design` (anthropics/skills) and `unslop` (heydamir/unslop, `skills/unslop/`) into `.claude/skills/` at a pinned commit; no installer, no hooks, nothing global; `impeccable` is not added
-- [ ] Keep `frontend-design`'s `LICENSE.txt` (Apache 2.0) beside it; credit and link `unslop` (CC BY 4.0) in a short `.claude/skills/THIRD_PARTY.md` with both commit SHAs
-- [ ] Read each copied file before committing (nothing runs code)
+- [x] Copy `frontend-design` (anthropics/skills) and `unslop` (heydamir/unslop, `skills/unslop/`) into `.claude/skills/` at a pinned commit; no installer, no hooks, nothing global; `impeccable` is not added
+- [x] Keep `frontend-design`'s `LICENSE.txt` (Apache 2.0) beside it; credit and link `unslop` (CC BY 4.0) in a short `.claude/skills/THIRD_PARTY.md` with both commit SHAs
+- [x] Read each copied file before committing (nothing runs code)
 - Check: both `SKILL.md` files load (frontmatter `name` matches the folder); `THIRD_PARTY.md` lists both SHAs; `git diff --stat` shows only `.claude/skills/`
 - Files: `.claude/skills/frontend-design/`, `.claude/skills/unslop/`, `.claude/skills/THIRD_PARTY.md`
 
