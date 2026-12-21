@@ -150,9 +150,9 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 
 ### T13: Spike: shared pieces in Streamlit (S)
 
-- [ ] Add `streamlit` (pinned) to the project; check against the current Streamlit docs how to show our own HTML without a box and whether it keeps or strips scripts, and `st.plotly_chart` for a `go.Figure`
-- [ ] A throwaway page (in the scratchpad, not committed) shows one template piece and one figure; screenshot it
-- [ ] Record the pick in `architecture.md` (C: shared pieces, or A: the framed report) with the doc URLs; an ADR only if C holds
+- [x] Add `streamlit` (pinned) to the project; check against the current Streamlit docs how to show our own HTML without a box and whether it keeps or strips scripts, and `st.plotly_chart` for a `go.Figure`
+- [x] A throwaway page (in the scratchpad, not committed) shows one template piece and one figure; screenshot it
+- [x] Record the pick in `architecture.md` (C: shared pieces, or A: the framed report) with the doc URLs; an ADR only if C holds
 - Check: the screenshot shows the piece with no box and a drawn chart, or the reason C fails; `uv run pytest -q` still passes
 - Files: `pyproject.toml`, `uv.lock`, `docs/architecture.md`
 
