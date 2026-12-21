@@ -58,7 +58,7 @@ def test_bar_shows_groups_and_missing_but_not_others_or_total() -> None:
     assert trace["x"] == ["France", "(missing)"]
     assert trace["y"] == [110, 5]
     assert fig["layout"]["title"]["text"] == "Quantity by Country"
-    assert fig["layout"]["yaxis"]["title"]["text"] == "sum of Quantity"
+    assert fig["layout"]["yaxis"]["title"]["text"] == "Quantity"
 
 
 def test_the_div_does_not_carry_plotly_js_and_has_no_currency_sign() -> None:

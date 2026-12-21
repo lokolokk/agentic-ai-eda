@@ -158,10 +158,10 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 
 ### T14: Chart figure and the chart fixes (M)
 
-- [ ] `stages/draw.py` gets `figure(spec, table) -> go.Figure`; `draw()` turns it into the report's HTML, so the app and the report draw the same figure
-- [ ] Every value axis starts at 0; values on the bars; on a long line only the first, last and highest point; plain display axis names (time step "Day", a name from the chart title for the measure), never changing `measure_name` or the spec; a fixed, taller height
-- [ ] New tests in `tests/test_draw_look.py`: zero baseline, bar labels, axis names, height
-- [ ] Ask first: `test_draw.py` pins the old y-axis title
+- [x] `stages/draw.py` gets `figure(spec, table) -> go.Figure`; `draw()` turns it into the report's HTML, so the app and the report draw the same figure
+- [x] Every value axis starts at 0; values on the bars; on a long line only the first, last and highest point; plain display axis names (time step "Day", a name from the chart title for the measure), never changing `measure_name` or the spec; a fixed, taller height
+- [x] New tests in `tests/test_draw_look.py`: zero baseline, bar labels, axis names, height
+- [x] Ask first: `test_draw.py` pins the old y-axis title
 - Check: new tests pass; `pytest tests/test_recorded.py tests/test_recorded_chat.py` passes (no stale reply); `dataviz` anti-patterns pass on the sample's charts (screenshot)
 - Files: `src/eda_agent/stages/draw.py`, `tests/test_draw_look.py`
 

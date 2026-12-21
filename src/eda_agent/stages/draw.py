@@ -7,6 +7,7 @@ Total and Others are not drawn: each is a sum of many groups and would tower ove
 (the report says Others in words under the chart). (missing) is drawn.
 """
 
+import re
 from html import escape as _escape
 
 import plotly.graph_objects as go
@@ -14,7 +15,11 @@ from plotly.offline import get_plotlyjs_version
 
 from eda_agent.schemas import ChartSpec, TotalsTable
 
-COLOR = "#2f6fdf"
+COLOR = "#1f5fbf"  # the design accent (docs/design.md)
+INK = "#1b1f24"
+MUTED = "#5b6470"
+HEIGHT = 420
+SHORT_LINE = 5  # a line with this many points or fewer labels every point
 PLOTLY_JS = f"https://cdn.plot.ly/plotly-{get_plotlyjs_version()}.min.js"
 
 
@@ -23,31 +28,85 @@ def escape(text: str) -> str:
     return _escape(text, quote=False)
 
 
-def draw(spec: ChartSpec, table: TotalsTable) -> str:
-    """A Plotly div for a bar, line or histogram spec. A `table` spec is never drawn."""
+def _measure_words(spec: ChartSpec, measure_name: str) -> str:
+    """The value axis name for display: the chart title up to ' by ' or ' per ', without a
+    trailing '(...)'. 'Units sold (Quantity) by Country' -> 'Units sold'. No such cut: the
+    measure name. Display only: the spec and measure_name stay as they are."""
+    cut = re.split(r"\s(?:by|per)\s", spec.title, maxsplit=1, flags=re.IGNORECASE)
+    words = re.sub(r"\s*\([^)]*\)\s*$", "", cut[0]).strip() if len(cut) == 2 else ""
+    return words or measure_name
+
+
+def _number(value: float | None) -> str:
+    if value is None:
+        return ""
+    return f"{value:,.0f}" if float(value).is_integer() else f"{value:,.2f}"
+
+
+def _line_labels(values: list[float | None]) -> list[str]:
+    """Every point on a short line; on a long one only the first, the last and the highest."""
+    if len(values) <= SHORT_LINE:
+        return [_number(v) for v in values]
+    present = [v for v in values if v is not None]
+    top = values.index(max(present)) if present else -1
+    keep = {0, len(values) - 1, top}
+    return [_number(v) if i in keep else "" for i, v in enumerate(values)]
+
+
+def figure(spec: ChartSpec, table: TotalsTable) -> go.Figure:
+    """The figure for a bar, line or histogram spec. The report turns it into HTML (`draw`) and
+    the app shows it as it is. A `table` spec is never drawn."""
     if spec.type == "table":
         raise ValueError("a table spec is not drawn")
     rows = [row for row in table.rows if row.kind not in ("total", "others")]
     labels = [escape(row.label) for row in rows]
     values = [row.value for row in rows]
     if spec.type == "line":
-        trace = go.Scatter(x=labels, y=values, mode="lines+markers", line={"color": COLOR})
-        x_title = spec.by
+        trace = go.Scatter(
+            x=labels,
+            y=values,
+            mode="lines+markers+text",
+            line={"color": COLOR},
+            text=_line_labels(values),
+            textposition="top center",
+        )
     else:
-        trace = go.Bar(x=labels, y=values, marker={"color": COLOR})
+        trace = go.Bar(
+            x=labels,
+            y=values,
+            marker={"color": COLOR},
+            text=[_number(v) for v in values],
+            textposition="outside",
+            cliponaxis=False,
+        )
+    if spec.time_step:
+        x_title = spec.time_step.capitalize()
+    else:
         x_title = spec.measure if spec.type == "histogram" else spec.by
-    figure = go.Figure(trace)
-    figure.update_layout(
+    log = spec.log_scale
+    fig = go.Figure(trace)
+    fig.update_layout(
         title={"text": escape(spec.title)},
         xaxis={"title": {"text": escape(x_title)}, "type": "category"},
         yaxis={
-            "title": {"text": escape(table.measure_name)},
-            "type": "log" if spec.log_scale else "linear",
+            "title": {"text": escape(_measure_words(spec, table.measure_name))},
+            "type": "log" if log else "linear",
+            # a log axis cannot start at 0
+            **({} if log else {"rangemode": "tozero"}),
         },
-        margin={"l": 60, "r": 20, "t": 60, "b": 80},
+        height=HEIGHT,
+        margin={"l": 70, "r": 20, "t": 60, "b": 80},
         template="simple_white",
+        font={"family": 'system-ui, -apple-system, "Segoe UI", sans-serif', "color": INK},
     )
-    return figure.to_html(full_html=False, include_plotlyjs=False)
+    fig.update_xaxes(tickfont={"color": MUTED}, title_font={"color": MUTED})
+    fig.update_yaxes(tickfont={"color": MUTED}, title_font={"color": MUTED})
+    return fig
+
+
+def draw(spec: ChartSpec, table: TotalsTable) -> str:
+    """A Plotly div for the figure."""
+    return figure(spec, table).to_html(full_html=False, include_plotlyjs=False)
 
 
 def chart_page(spec: ChartSpec, table: TotalsTable) -> str:
