@@ -170,14 +170,14 @@ Each task waits for the user's go. Test first, `/verify`, commit, stop.
 - [ ] `stages/worth.py`: `worth(spec, table) -> (form, note)` on the full table (rule 14): a line over time with under 5 points is drawn as bars with "Only N days of data, so this compares the days. It can't show a trend." (the time step's word); a bar chart with one real group becomes one line ("Only one Country in the data: United Kingdom, 42,845 units."); otherwise unchanged
 - [ ] Used before drawing in the report and the chat's chart; the note is shown under the chart with the Code checked tag; nothing goes to Qwen
 - [ ] A small generated CSV with 10 days in `tests/fixtures/` for the line case
-- Check: hand-made tables: 2 days → bars and the note; 5 and 10 days → line; 1 group → one line; 1 group plus (missing) → a chart; 1 group shown plus 1 group hidden from Qwen → a chart; recorded tests pass
+- Check: hand-made tables: 2 days → bars and the note; 5 and 10 days → line; 1 group → one line; 1 group plus (missing) → a chart; 1 group shown plus 1 group hidden from Qwen → a chart; a "from chart N" claim link still lands when chart N became one line; recorded tests pass
 - Files: `src/eda_agent/stages/worth.py`, `src/eda_agent/stages/report.py`, `src/eda_agent/steps.py`, `tests/test_worth.py`, `tests/fixtures/`
 
 ### T16: Report pieces, trail and restyle (M)
 
 - [ ] `stages/trail.py`: the 5 trail lines with their tags, built by code from `plan.json`, `cleaning_log.json` and `insights.json` (Issues and Plan as one line, Approve, Cell check, Charts, Claims check)
 - [ ] Split `report.html.j2` into parts (answer, trail, chart with its claims and worth-showing note, dropped claims, data details folded) and restyle per `docs/design.md`; each chart's ✓ claims sit under it; the Follow-ups section uses the same parts
-- [ ] Ask first: `test_report.py`, `test_report_followups.py` where they pin the old structure
+- [ ] Ask first: `test_report.py`, `test_report_followups.py`, `test_cli.py`, `test_chat_cli_add.py` where they pin the old structure; update `/verify` step 3's report checks in the same commit
 - Check: `tests/test_trail.py` with hand counts on `tests/replies/tiny`; report tests pass; `unslop` audit of the sample report lists no slop sign left; screenshot
 - Files: `src/eda_agent/stages/trail.py`, `src/eda_agent/stages/report.py`, `src/eda_agent/templates/`, `tests/test_trail.py`
 
@@ -197,8 +197,8 @@ Each task waits for the user's go. Test first, `/verify`, commit, stop.
 
 ### T19: App: upload, preview, station map, approval (M)
 
-- [ ] `app/main.py`: upload and the question box, the CSV preview (first rows), the station map lit from the graph's progress (stream mode checked in the LangGraph docs), one approval form with a y/n per operation and "Approve fixes", resumed once
-- Check: a Streamlit `AppTest` on saved replies (`tests/replies/sample`) reaches the form, submits, and reaches the results; `/verify` gets an app step
+- [ ] `app/main.py`: upload and the question box, the CSV preview (first rows), the station map lit from the graph's progress (stream mode checked in the LangGraph docs), one approval form with a y/n and an optional note per operation (a dismissed issue reads "restore and apply?", as in the terminal) and "Approve fixes", resumed once
+- Check: a Streamlit `AppTest` on saved replies (`tests/replies/sample`) reaches the form, answers one restore and one note, submits, and reaches the results; `plan.json` holds those answers with source `you`; `/verify` gets an app step
 - Files: `app/main.py`, `tests/test_app.py`, `.claude/skills/verify/SKILL.md`
 
 ### T20: App: results, before and after, downloads (M)

@@ -130,6 +130,8 @@ Shop-door sign: when the shop opens, its "not open yet" sign has to go. A test t
 | `test_report.py` | T16: the restyle and claims under their chart change the page's structure |
 | `test_report_followups.py` | T16: the Follow-ups section is restyled |
 | `test_chat_sql.py` | T18: SQL rows move from the chat state's `reply` to `result.csv` |
+| `test_cli.py`, `test_chat_cli_add.py` | T16: they read `report.html` and may pin old headings or order |
+| `.claude/skills/verify/SKILL.md` step 3 | T16: it checks report sections by name and order ("Dropped claims is last"); claims under their chart change that |
 
 ### Paid Qwen calls
 

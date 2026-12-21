@@ -6,8 +6,8 @@ Written 2026-12-20. Claims below may be stale: check the repo before relying on 
 
 - Branch `claude/m6-build-938a60` (a worktree). M5 is merged (PR #6). Compare against `origin/main`, never local `main` (stale). Check `git log origin/main..HEAD` and `gh pr list` for the M6 PR: the user merges it, without squash, after CI is green.
 - **M6 is built and reviewed:** the terminal chat (`eda-agent <csv> --chat`) with Chart, SQL, Re-clean and Can't do, `Redo?`, `add`, the 8-call cap. 809 tests pass (3 `live` deselected), ruff clean, `/verify` steps 1 to 3e pass.
-- **Not built, on purpose:** the Streamlit app and the report restyle (Phase 4). They wait for a UI design talk with the user: build nothing for them until then.
-- **Next: M7**, only with the user's go.
+- **Not built yet:** the Streamlit app and the report restyle (Phase 4). The UI design talk happened on 2026-12-21: decisions in `prd.md` (App UI intent), ADR-0018 and the glossary; tasks T11 to T21 in `todo.md`, rules 13 to 18 in `plan.md`.
+- **Next:** Phase 4 (T11) or M7, the user's choice, and only with the user's go.
 
 ## What M6 left (Phase 5, 2026-12-20)
 
@@ -35,7 +35,7 @@ The eval (ADR-0011): `eval/` injects known errors (seeded, each logged) into cle
 5. **The 8-call counter lives in the compiled chat graph, not per thread:** one graph per chat in the app (ADR-0004, ADR-0016). SQL rows (first 10) sit in the chat state's `reply`; before the app, read them from `result.csv` instead.
 6. Small ones: `exit` and `q` are not quit words and cost a Qwen call; `SQL_NOTE` (prompt text) lives in `steps.py`, not in `prompts/`; "fewer than 5 rows" is written in `cli.py` and the report template, not read from `mask.py`; `planner_v1.txt` was edited in place (should have been `planner_v2.txt`, so `llm_log.jsonl` lines named `planner_v1` come from two texts); SQL paths are not `glob.escape`d (a run path with `[` would break; `clean.py` does it); `cleaned.csv` has the same formula-cell gap as `result.csv` had; `graph.py` holds `redo_ask` and `chat_resume` besides wiring (ADR-0004 asks for the pause there); the time-limit tests use interruptible queries, so they could not catch item 1.
 7. From before: ranking words (M7), the count of rows a SQL query picks can carry one cell's value (`WHERE file_row_number < (SELECT ...)`), "one row for each customer" is Qwen's query and is not checked, column names the AI sees differently from the file's do not work in SQL (ADR-0017), for "which customers" questions Qwen says it cannot name them and the user reads the list, follow-ups made after a re-clean are still numbered in `<run>/followups/` and `add` after a re-clean writes into `attempt_<n>/` and never into the first report, notes are recorded only, DECIMAL is not a number type, convert runs last, `cap_outliers` always asks, one DuckDB table per operation. `tests/replies/sample/` stays hand-written (it plants a wrong claim: Norway 75, not 73).
-8. **Phase 4 (parked):** chart complaints and the "worth showing" idea are in `todo.md` Phase 4 for the UI design talk. Two boxes there are still unticked and are the user's to tick: Checkpoint A, and Checkpoint B "Review with the user".
+8. **Phase 4 (designed 2026-12-21, not built):** the chart complaints and the worth-showing check are now tasks T14 and T15; changed-cell highlighting needs T17 first (`cleaned.parquet` keeps no input row number).
 
 ## How to work (user preferences; they are strict)
 
