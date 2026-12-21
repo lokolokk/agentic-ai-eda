@@ -107,6 +107,7 @@ uv run streamlit run app/main.py
 | 16 | Streamlit and LangGraph features (showing HTML, `st.plotly_chart`, `AppTest`, the graph's stream mode) are checked against the current docs before use, with the URL in a code comment. | `source-driven-development` |
 | 17 | Look: calm lab report, light, one accent color, no gradients, glow, emoji icons or identical card grids. `frontend-design` writes the plan before code; `unslop` audits after; `dataviz` checks every chart and runs its palette validator. | User, 2026-12-21 |
 | 18 | One chat graph per chat; SQL rows come from `result.csv`, never from the chat state. | Handoff known limit 5 |
+| 19 | Reviews stay cheap. After each task: `/code-review low` on that task's commit, in the same session. Once before the PR: one fresh session runs one `/code-review medium` on `src/` and `app/` only, with a short brief and no doc tour. No `review-2axis`, no subagents, no manual pass before it, no `high` or `max` unless the user asks; the "matches the plan?" check is done against `todo.md` by the building session. | The M6 final review took the user's 5-hour limit from 2% to 73%: three passes over one diff, two review subagents (about 128k and 147k tokens) |
 
 ### Task order
 

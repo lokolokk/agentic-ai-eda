@@ -131,7 +131,7 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
 - [x] UI design talk (2026-12-21): the user brought `impeccable`, `unslop` and `frontend-design`; decisions in the [PRD, App UI intent](../prd.md#app-ui-intent-confirmed-2026-12-21), [ADR-0018](../adr/0018-worth-showing-is-a-code-rule-at-draw-time.md) and the glossary (Station map, Trail, Who-did-it tag, Worth-showing note)
 - [x] Tasks for the Streamlit app and the report restyle: T11 to T21 below; rules 13 to 18 and the tests that may change in [plan.md](plan.md#phase-4-the-app-and-the-report-restyle-planned-2026-12-21)
 
-Each task waits for the user's go. Test first, `/verify`, commit, stop.
+Each task waits for the user's go. Test first, `/verify`, commit, `/code-review low` on that commit, stop. Reviews follow plan rule 19.
 
 ### T11: UI skills in the project (S)
 
@@ -217,6 +217,7 @@ Each task waits for the user's go. Test first, `/verify`, commit, stop.
 ### Checkpoint C (after T21)
 
 - [ ] `unslop` audit and `dataviz` check on the app; ruff, pytest, `/verify` pass; screenshots; the 5-minute walkthrough on the sample on saved replies; review with the user (optional paid run with OK)
+- [ ] Final review (plan rule 19): one fresh session, one `/code-review medium` on `src/` and `app/` only; no `review-2axis`, no subagents; the plan check against this file is done here
 
 ## Phase 5: wrap up
 
