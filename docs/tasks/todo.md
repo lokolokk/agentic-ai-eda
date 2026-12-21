@@ -143,8 +143,8 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 
 ### T12: Design plan (S)
 
-- [ ] Run `frontend-design` for the calm lab report: `docs/design.md` with 4 to 6 named colors (page, text, muted text, one accent, the three tag colors, ✓ and dropped), type roles, spacing, and an ASCII layout of the page with the 7 musts in order
-- [ ] Run `dataviz`'s `validate_palette.js` on the tag and chart colors against the light page color; fix any FAIL
+- [x] Run `frontend-design` for the calm lab report: `docs/design.md` with 4 to 6 named colors (page, text, muted text, one accent, the three tag colors, ✓ and dropped), type roles, spacing, and an ASCII layout of the page with the 7 musts in order
+- [x] Run `dataviz`'s `validate_palette.js` on the tag and chart colors against the light page color; fix any FAIL
 - Check: validator output has no FAIL; the user OKs `docs/design.md`
 - Files: `docs/design.md`
 
