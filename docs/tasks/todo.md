@@ -167,9 +167,9 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 
 ### T15: Worth-showing check (M)
 
-- [ ] `stages/worth.py`: `worth(spec, table) -> (form, note)` on the full table (rule 14): a line over time with under 5 points is drawn as bars with "Only N days of data, so this compares the days. It can't show a trend." (the time step's word); a bar chart with one real group becomes one line ("Only one Country in the data: United Kingdom, 42,845 units."); otherwise unchanged
-- [ ] Used before drawing in the report and the chat's chart; the note is shown under the chart with the Code checked tag; nothing goes to Qwen
-- [ ] A small generated CSV with 10 days in `tests/fixtures/` for the line case
+- [x] `stages/worth.py`: `worth(spec, table) -> (form, note)` on the full table (rule 14): a line over time with under 5 points is drawn as bars with "Only N days of data, so this compares the days. It can't show a trend." (the time step's word); a bar chart with one real group becomes one line ("Only one Country in the data: United Kingdom, 42,845 units."); otherwise unchanged
+- [x] Used before drawing in the report and the chat's chart; the note is shown under the chart with the Code checked tag; nothing goes to Qwen
+- [x] A small generated CSV with 10 days in `tests/fixtures/` for the line case
 - Check: hand-made tables: 2 days → bars and the note; 5 and 10 days → line; 1 group → one line; 1 group plus (missing) → a chart; 1 group shown plus 1 group hidden from Qwen → a chart; a "from chart N" claim link still lands when chart N became one line; recorded tests pass
 - Files: `src/eda_agent/stages/worth.py`, `src/eda_agent/stages/report.py`, `src/eda_agent/steps.py`, `tests/test_worth.py`, `tests/fixtures/`
 

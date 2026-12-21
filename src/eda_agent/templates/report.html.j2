@@ -50,8 +50,9 @@
 <h2>Charts</h2>
 {% if not charts %}<p>No charts.</p>{% endif %}
 {% for c in charts %}<h3 id="chart-{{ c.n }}">Chart {{ c.n }}: {{ c.title }}</h3>
-{% if c.div %}{{ c.div|safe }}{% else %}<p>No rows to draw.</p>{% endif %}
-{% if c.rest %}<p>{{ c.rest }}</p>
+{% if c.div %}{{ c.div|safe }}{% elif not c.note %}<p>No rows to draw.</p>{% endif %}
+{% if c.note %}<p>Code checked: {{ c.note }}</p>
+{% endif %}{% if c.rest %}<p>{{ c.rest }}</p>
 {% endif %}{% endfor %}
 {% if followups %}
 <h2>Follow-ups</h2>
@@ -61,6 +62,7 @@
 {% endif %}{% if f.unconfirmed %}<p><small>{{ f.unconfirmed }} claim{{ "" if f.unconfirmed == 1 else "s" }} dropped: code could not confirm {{ "it" if f.unconfirmed == 1 else "them" }}.</small></p>
 {% endif %}{% if f.hidden %}<p><small>{{ f.hidden }} claim{{ "" if f.hidden == 1 else "s" }} hidden from the AI (fewer than 5 rows behind it).</small></p>
 {% endif %}{% if f.div %}{{ f.div|safe }}
+{% endif %}{% if f.worth %}<p>Code checked: {{ f.worth }}</p>
 {% endif %}{% if f.csv %}<p><a href="{{ f.csv }}">All rows: {{ f.csv }}</a></p>
 {% endif %}{% endfor %}
 {% endif %}

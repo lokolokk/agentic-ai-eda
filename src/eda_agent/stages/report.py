@@ -25,6 +25,7 @@ from eda_agent.schemas import (
 from eda_agent.stages.check import show
 from eda_agent.stages.draw import PLOTLY_JS, draw
 from eda_agent.stages.mask import HIDDEN
+from eda_agent.stages.worth import worth
 
 # autoescape=True, not select_autoescape: that one ignores files ending in .j2.
 TEMPLATES = Environment(loader=PackageLoader("eda_agent"), autoescape=True)
@@ -118,7 +119,7 @@ def _insights_view(
             {
                 "n": n,
                 "title": t.spec.title,
-                "div": draw(t.spec, t) if t.rows else "",
+                **_worth_view(t),
                 "rest": _rest_line(t),
             }
             for n, t in enumerate(insights.tables[: insights.charts], start=1)
@@ -148,9 +149,18 @@ def _followup_view(folder: Path, report_dir: Path) -> dict:
         "unconfirmed": len(lost) - hidden,
         "hidden": hidden,
         "note": "" if kept else saved.cannot_answer or "No checked answer.",
-        "div": draw(table.spec, table) if drawn else "",
+        **_worth_view(table, key="worth", draw_it=drawn),
         "csv": Path(os.path.relpath(rows, report_dir)).as_posix() if rows.is_file() else "",
     }
+
+
+def _worth_view(table: TotalsTable, key: str = "note", draw_it: bool | None = None) -> dict:
+    """The chart's div and its worth-showing note, drawn as `worth` says (ADR-0018)."""
+    if draw_it is None:
+        draw_it = bool(table.rows)
+    form, note = worth(table.spec, table) if draw_it else ("", "")
+    div = draw(table.spec, table, form) if draw_it and form != "text" else ""
+    return {"div": div, key: note}
 
 
 def _rest_line(table: TotalsTable) -> str:

@@ -7,13 +7,13 @@ Total and Others are not drawn: each is a sum of many groups and would tower ove
 (the report says Others in words under the chart). (missing) is drawn.
 """
 
-import re
 from html import escape as _escape
 
 import plotly.graph_objects as go
 from plotly.offline import get_plotlyjs_version
 
 from eda_agent.schemas import ChartSpec, TotalsTable
+from eda_agent.stages.worth import drawn, measure_words, number, worth
 
 COLOR = "#1f5fbf"  # the design accent (docs/design.md)
 INK = "#1b1f24"
@@ -28,40 +28,27 @@ def escape(text: str) -> str:
     return _escape(text, quote=False)
 
 
-def _measure_words(spec: ChartSpec, measure_name: str) -> str:
-    """The value axis name for display: the chart title up to ' by ' or ' per ', without a
-    trailing '(...)'. 'Units sold (Quantity) by Country' -> 'Units sold'. No such cut: the
-    measure name. Display only: the spec and measure_name stay as they are."""
-    cut = re.split(r"\s(?:by|per)\s", spec.title, maxsplit=1, flags=re.IGNORECASE)
-    words = re.sub(r"\s*\([^)]*\)\s*$", "", cut[0]).strip() if len(cut) == 2 else ""
-    return words or measure_name
-
-
-def _number(value: float | None) -> str:
-    if value is None:
-        return ""
-    return f"{value:,.0f}" if float(value).is_integer() else f"{value:,.2f}"
-
-
 def _line_labels(values: list[float | None]) -> list[str]:
     """Every point on a short line; on a long one only the first, the last and the highest."""
     if len(values) <= SHORT_LINE:
-        return [_number(v) for v in values]
+        return [number(v) for v in values]
     present = [v for v in values if v is not None]
     top = values.index(max(present)) if present else -1
     keep = {0, len(values) - 1, top}
-    return [_number(v) if i in keep else "" for i, v in enumerate(values)]
+    return [number(v) if i in keep else "" for i, v in enumerate(values)]
 
 
-def figure(spec: ChartSpec, table: TotalsTable) -> go.Figure:
+def figure(spec: ChartSpec, table: TotalsTable, form: str | None = None) -> go.Figure:
     """The figure for a bar, line or histogram spec. The report turns it into HTML (`draw`) and
-    the app shows it as it is. A `table` spec is never drawn."""
+    the app shows it as it is. A `table` spec is never drawn. `form` is what `worth` said: "bar"
+    draws a line spec as bars; the spec itself is never changed. None draws the spec as it is."""
     if spec.type == "table":
         raise ValueError("a table spec is not drawn")
-    rows = [row for row in table.rows if row.kind not in ("total", "others")]
+    form = form or spec.type
+    rows = drawn(table)
     labels = [escape(row.label) for row in rows]
     values = [row.value for row in rows]
-    if spec.type == "line":
+    if form == "line":
         trace = go.Scatter(
             x=labels,
             y=values,
@@ -75,7 +62,7 @@ def figure(spec: ChartSpec, table: TotalsTable) -> go.Figure:
             x=labels,
             y=values,
             marker={"color": COLOR},
-            text=[_number(v) for v in values],
+            text=[number(v) for v in values],
             textposition="outside",
             cliponaxis=False,
         )
@@ -89,7 +76,7 @@ def figure(spec: ChartSpec, table: TotalsTable) -> go.Figure:
         title={"text": escape(spec.title)},
         xaxis={"title": {"text": escape(x_title)}, "type": "category"},
         yaxis={
-            "title": {"text": escape(_measure_words(spec, table.measure_name))},
+            "title": {"text": escape(measure_words(spec, table.measure_name))},
             "type": "log" if log else "linear",
             # a log axis cannot start at 0
             **({} if log else {"rangemode": "tozero"}),
@@ -104,14 +91,18 @@ def figure(spec: ChartSpec, table: TotalsTable) -> go.Figure:
     return fig
 
 
-def draw(spec: ChartSpec, table: TotalsTable) -> str:
-    """A Plotly div for the figure."""
-    return figure(spec, table).to_html(full_html=False, include_plotlyjs=False)
+def draw(spec: ChartSpec, table: TotalsTable, form: str | None = None) -> str:
+    """A Plotly div for the figure (`form` as in `figure`)."""
+    return figure(spec, table, form).to_html(full_html=False, include_plotlyjs=False)
 
 
 def chart_page(spec: ChartSpec, table: TotalsTable) -> str:
-    """One chart as a page of its own (a chat follow-up). plotly.js comes from the web."""
+    """One chart as a page of its own (a chat follow-up). plotly.js comes from the web. The
+    worth-showing check decides how it is drawn and adds its note under the chart."""
+    form, note = worth(spec, table)
+    chart = "" if form == "text" else draw(spec, table, form)
+    under = f"<p>Code checked: {escape(note)}</p>\n" if note else ""
     return (
         '<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8">'
-        f'<script src="{PLOTLY_JS}"></script></head>\n<body>{draw(spec, table)}</body></html>\n'
+        f'<script src="{PLOTLY_JS}"></script></head>\n<body>{chart}\n{under}</body></html>\n'
     )
