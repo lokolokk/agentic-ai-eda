@@ -29,6 +29,11 @@ class TrailLine:
     text: str
     detail: list[str] = field(default_factory=list)
 
+    @property
+    def css(self) -> str:
+        """The dot's class in the report's style."""
+        return {AI: "ai", YOU: "you", CODE: "code"}[self.tag]
+
 
 def _n(count: int, word: str) -> str:
     return f"{count} {word}{'' if count == 1 else 's'}"

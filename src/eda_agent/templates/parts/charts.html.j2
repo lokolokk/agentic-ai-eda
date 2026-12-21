@@ -1,0 +1,14 @@
+{% import "parts/macros.html.j2" as m %}
+<h2>Charts</h2>
+{% if not charts %}<p>No charts.</p>{% endif %}
+{% for c in charts %}<h3 id="chart-{{ c.n }}">Chart {{ c.n }}: {{ c.title }}</h3>
+{% if c.div %}{{ c.div|safe }}{% elif not c.note %}<p>No rows to draw.</p>{% endif %}
+{% if c.note %}<p class="muted">Code checked: {{ c.note }}</p>
+{% endif %}{% for k in c.claims %}{{ m.claim(k) }}{% endfor %}{% for k in c.lost %}{{ m.lost(k) }}{% endfor %}{% if c.rest %}<p>{{ c.rest }}</p>
+{% endif %}{% endfor %}
+{% if insights and not any_kept %}<p>No finding passed the check.</p>{% endif %}
+{% if more %}<h2>More findings</h2>
+<ul>
+{% for f in more %}<li>✓ {{ f.text }}{{ m.source(f) }}</li>
+{% endfor %}</ul>
+{% endif %}

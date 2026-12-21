@@ -1,0 +1,14 @@
+{% import "parts/macros.html.j2" as m %}
+{% if insights %}
+{% for line in banners %}<p class="banner">{{ line }}</p>
+{% endfor %}
+{% if question %}<p><strong>Your question:</strong> {{ question }}</p>
+{% if answer %}<p class="answer">✓ {{ answer.text }}</p>
+<div class="muted">{{ m.source(answer) }}</div>
+{% elif cannot_answer %}<p>Can't answer from these tables: {{ cannot_answer }}</p>
+{% else %}<p>No checked answer.{% if lost_answer %} Qwen wrote: {{ lost_answer.text }} Code found: {{ lost_answer.found }}{% endif %}</p>
+{% endif %}
+{% endif %}
+{% else %}<p>No insights.</p>
+{% if question %}<p><strong>Your question:</strong> {{ question }} <em>(answered after cleaning, in a later milestone)</em></p>{% endif %}
+{% endif %}

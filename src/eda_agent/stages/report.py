@@ -25,6 +25,7 @@ from eda_agent.schemas import (
 from eda_agent.stages.check import show
 from eda_agent.stages.draw import PLOTLY_JS, draw
 from eda_agent.stages.mask import HIDDEN
+from eda_agent.stages.trail import trail
 from eda_agent.stages.worth import worth
 
 # autoescape=True, not select_autoescape: that one ignores files ending in .j2.
@@ -74,6 +75,14 @@ def report(
     path = run_dir / "report.html"
     shown = [_followup_view(folder, run_dir) for folder in followups]
     view = _insights_view(question, inspected, plan, decisions, cleaning, insights)
+    view["trail"] = trail(
+        question=question,
+        inspected=inspected,
+        plan=plan,
+        decisions=decisions,
+        cleaning=cleaning,
+        insights=insights,
+    )
     if any(f["div"] for f in shown):
         view["plotly_js"] = (
             PLOTLY_JS  # a follow-up chart needs plotly.js even if the report has none
@@ -108,23 +117,29 @@ def _insights_view(
         return {"insights": False}
     claims = insights.claims
     answer = next((c for c in claims if c.claim.answer), None)
+    views = [(c, _claim_view(c, insights)) for c in claims if not c.claim.answer]
+    charts = []
+    for n, t in enumerate(insights.tables[: insights.charts], start=1):
+        charts.append(
+            {
+                "n": n,
+                "title": t.spec.title,
+                **_worth_view(t),
+                "claims": [v for c, v in views if c.kept and v["chart"] == n],
+                "lost": [v for c, v in views if not c.kept and v["chart"] == n],
+                "rest": _rest_line(t),
+            }
+        )
     return {
         "insights": True,
         "banners": _banners(inspected, plan, decisions, cleaning),
         "answer": _claim_view(answer, insights) if answer and answer.kept else None,
         "cannot_answer": insights.cannot_answer if question else "",
         "lost_answer": _claim_view(answer, insights) if answer and not answer.kept else None,
-        "findings": [_claim_view(c, insights) for c in claims if c.kept and not c.claim.answer],
-        "charts": [
-            {
-                "n": n,
-                "title": t.spec.title,
-                **_worth_view(t),
-                "rest": _rest_line(t),
-            }
-            for n, t in enumerate(insights.tables[: insights.charts], start=1)
-        ],
-        "dropped": [_claim_view(c, insights) for c in claims if not c.kept and not c.claim.answer],
+        "any_kept": any(c.kept and not c.claim.answer for c in claims),
+        "more": [v for c, v in views if c.kept and not v["chart"]],
+        "charts": charts,
+        "dropped": [v for c, v in views if not c.kept and not v["chart"]],
         "plotly_js": f"https://cdn.plot.ly/plotly-{get_plotlyjs_version()}.min.js"
         if insights.charts
         else "",

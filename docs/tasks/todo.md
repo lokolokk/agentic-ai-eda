@@ -175,9 +175,9 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 
 ### T16: Report pieces, trail and restyle (M)
 
-- [ ] `stages/trail.py`: the 5 trail lines with their tags, built by code from `plan.json`, `cleaning_log.json` and `insights.json` (Issues and Plan as one line, Approve, Cell check, Charts, Claims check)
-- [ ] Split `report.html.j2` into parts (answer, trail, chart with its claims and worth-showing note, dropped claims, data details folded) and restyle per `docs/design.md`; each chart's ✓ claims sit under it; the Follow-ups section uses the same parts
-- [ ] Ask first: `test_report.py`, `test_report_followups.py`, `test_cli.py`, `test_chat_cli_add.py` where they pin the old structure; update `/verify` step 3's report checks in the same commit
+- [x] `stages/trail.py`: the 5 trail lines with their tags, built by code from `plan.json`, `cleaning_log.json` and `insights.json` (Issues and Plan as one line, Approve, Cell check, Charts, Claims check)
+- [x] Split `report.html.j2` into parts (answer, trail, chart with its claims and worth-showing note, dropped claims, data details folded) and restyle per `docs/design.md`; each chart's ✓ claims sit under it; the Follow-ups section uses the same parts
+- [x] Ask first: `test_report.py`, `test_report_followups.py`, `test_cli.py`, `test_chat_cli_add.py` where they pin the old structure; update `/verify` step 3's report checks in the same commit
 - Check: `tests/test_trail.py` with hand counts on `tests/replies/tiny`; report tests pass; `unslop` audit of the sample report lists no slop sign left; screenshot
 - Files: `src/eda_agent/stages/trail.py`, `src/eda_agent/stages/report.py`, `src/eda_agent/templates/`, `tests/test_trail.py`
 

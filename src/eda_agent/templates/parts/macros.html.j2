@@ -1,0 +1,10 @@
+{% macro source(c) %}{% for note in c.notes %}<br><small>{{ note }}</small>{% endfor %}
+{% if c.chart %}<br><small>from <a href="#chart-{{ c.chart }}">chart {{ c.chart }}</a></small>
+{% else %}<table class="extra"><caption>{{ c.extra.title }} ({{ c.extra.measure }})</caption>
+{% for label, value in c.extra.rows %}<tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+{% endfor %}</table>
+{% endif %}{% endmacro %}
+{% macro claim(c) %}<p class="claim">✓ {{ c.text }}{% for note in c.notes %}<br><small>{{ note }}</small>{% endfor %}</p>
+{% endmacro %}
+{% macro lost(c) %}<p class="claim dropped">✗ Dropped: {{ c.text }}<br><small>Code found: {{ c.found }}</small></p>
+{% endmacro %}
