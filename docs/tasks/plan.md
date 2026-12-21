@@ -78,3 +78,68 @@ T2 comes second because it is the biggest unknown: if DuckDB cannot be locked do
 1. **Answered 2026-12-17/18:** hide them, and hide whole histograms from Qwen for now ([ADR-0009](../adr/0009-llm-sees-summaries-only.md)). Was: are histogram bins and line time steps with fewer than 5 rows hidden too? A daily line on the sample could lose many points.
 2. **Answered 2026-12-18:** hide after cleaning only; the Inspector and Planner keep the full profile. Was: the profile already sends min, max and, for columns with 20 values or fewer, every value with its count. A max salary is one person's value. Same 5-row rule there?
 3. **Answered 2026-12-17** (Qwen picks the rows, code counts: [ADR-0017](../adr/0017-qwen-writes-read-only-sql-and-sees-summaries.md)). Was: how an SQL result becomes a table code can check and count. A query can return any number of columns, and "code adds its own count" means code must know the query's grouping. T2 tries designs (for example, code wraps Qwen's query and does the grouping itself); the pick comes back to you.
+
+## Phase 4: the app and the report restyle (planned 2026-12-21)
+
+Source: [PRD, App UI intent](../prd.md#app-ui-intent-confirmed-2026-12-21), [ADR-0018](../adr/0018-worth-showing-is-a-code-rule-at-draw-time.md), [architecture, App](../architecture.md#app). Tasks: [todo.md](todo.md) T11 to T21. Nothing is built until the user says go, one task at a time.
+
+```
+uv run streamlit run app/main.py
+→ upload samples/online_retail_5k.csv, type "which countries buy the most?"
+→ CSV preview; station map: Upload ✓ ─ Issues ✓ ─ Plan ✓ ─ [Approve: waiting for you]
+→ one form: a y/n per fix, "Approve fixes"
+→ ✓ United Kingdom bought the most: 42,845 units
+  AI decided   Planned 3 fixes for your question
+  You decided  Approved 3
+  Code checked 79 rows removed, as planned
+  AI decided   Picked 3 charts
+  Code checked 3 claims ✓, 1 dropped
+→ charts with their claims under them; before and after data; chat box; downloads
+```
+
+### Build rules
+
+| # | Rule | Why |
+|---|---|---|
+| 13 | Nothing new reaches Qwen. Plain axis names, worth-showing notes and the trail are made at draw or report time. `ChartSpec`, its title, `measure_name` and every prompt's `<data>` stay the same. Each task that touches charts checks that `pytest tests/test_recorded.py tests/test_recorded_chat.py` still passes (no stale reply). | No paid re-record; ADR-0018 |
+| 14 | The worth-showing check reads the full totals table, not Qwen's masked copy. Total and Others never count as groups; (missing) does, because it is drawn. | A 2-row country hidden from Qwen is still a real group |
+| 15 | The app and `report.html` share pieces: template parts for the text, one figure function for the charts. `app/` holds no pipeline logic and no second copy of the report's look. | The download matches the screen |
+| 16 | Streamlit and LangGraph features (showing HTML, `st.plotly_chart`, `AppTest`, the graph's stream mode) are checked against the current docs before use, with the URL in a code comment. | `source-driven-development` |
+| 17 | Look: calm lab report, light, one accent color, no gradients, glow, emoji icons or identical card grids. `frontend-design` writes the plan before code; `unslop` audits after; `dataviz` checks every chart and runs its palette validator. | User, 2026-12-21 |
+| 18 | One chat graph per chat; SQL rows come from `result.csv`, never from the chat state. | Handoff known limit 5 |
+
+### Task order
+
+```
+T11 skills in ─► T12 design plan ─► T13 spike: shared pieces in Streamlit (C or A)
+   ─► T14 figure + chart fixes ─► T15 worth-showing check ─► T16 report pieces, trail, restyle
+   ─► T17 cleaner keeps input row numbers ─► T18 chat ready for the app
+   ─► T19 app: upload, preview, station map, approval ─► T20 app: results, before/after, downloads
+   ─► T21 app: chat ─► Checkpoint C (audit, /verify, review with the user) ─► docs, PR
+```
+
+T13 comes early because it is the biggest unknown: if Streamlit cannot show the report's pieces without a box, T16 and T20 use the framed report instead.
+
+### Tests that may change (needs your OK, task by task)
+
+Shop-door sign: when the shop opens, its "not open yet" sign has to go. A test that pinned the old look is that sign. I ask before touching each one; a new behaviour gets a new test file.
+
+| Test | Why |
+|---|---|
+| `test_draw.py` | T14: the y-axis title is a plain display name, not `sum of Quantity`; bars start at 0 and carry values |
+| `test_report.py` | T16: the restyle and claims under their chart change the page's structure |
+| `test_report_followups.py` | T16: the Follow-ups section is restyled |
+| `test_chat_sql.py` | T18: SQL rows move from the chat state's `reply` to `result.csv` |
+
+### Paid Qwen calls
+
+None needed. Optional at Checkpoint C, with the user's OK: one real run of the app on the sample.
+
+### Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Streamlit strips scripts from shown HTML, so shared pieces fail | Med | T13 spike first; fallback is the framed report (A) |
+| A chart change reaches a prompt and recordings go stale | Med | Rule 13; recorded tests in every chart task's check |
+| The approval pause and `st.rerun()` lose state between reruns | Med | One form, one resume (the pause already takes the whole list); `AppTest` covers it |
+| The sample has only 2 days, so the line rule is never seen on it | Low | T15 adds a small generated file with more days in `tests/fixtures/` |
