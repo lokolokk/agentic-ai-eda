@@ -230,3 +230,4 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 ## Before M7: improvements from the user's play-testing
 
 - [ ] **"Which ... more than once?" answers should show the thing asked about and its count** (for example customer and number of receipts), not one example row per group. Universal, not tied to the sample CSV. Keep the checked `✓` claim: today code can only check a claim on rows taken from the file (ADR-0017), so this needs a short design step first.
+- [ ] **A re-clean shows its results on the page.** Today it prints three lines of file paths; the page above still shows the old results, and the Download buttons give the first run's files. Show the new answer, charts and claims, and give the new `cleaned.csv` and `report.html`.
