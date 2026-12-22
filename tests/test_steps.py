@@ -102,6 +102,7 @@ def test_an_attempt_folder_is_cleaned_from_the_same_input(tmp_path: Path) -> Non
     assert sorted(p.name for p in out.iterdir()) == [
         "cleaned.csv",
         "cleaned.parquet",
+        "cleaned_rows.parquet",
         "cleaning_log.json",
         "plan.json",
         "profile_clean.json",

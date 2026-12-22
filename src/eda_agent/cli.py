@@ -1,13 +1,13 @@
 """The eda-agent command: run the pipeline on one CSV."""
 
 import argparse
-import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
-from eda_agent.approval import approve_all, describe, describe_impact, parse_answer
-from eda_agent.config import Config, ConfigError, load_config
+from eda_agent.approval import action_text, approve_all, parse_answer, redo_lines
+from eda_agent.backend import backend
+from eda_agent.config import Config, ConfigError
 from eda_agent.graph import (
     build_chat_graph,
     chat_message,
@@ -17,13 +17,15 @@ from eda_agent.graph import (
     run_pipeline,
     run_pipeline_state,
 )
+from eda_agent.lines import one_line as _one_line
+from eda_agent.lines import plain as _plain
+from eda_agent.lines import run_lines
 from eda_agent.llm import LLMError, Sender, TooManySteps
-from eda_agent.replay import replay_sender
-from eda_agent.schemas import CleaningLog, Decision, Pending, RedoAsk, SavedInsights
+from eda_agent.schemas import Decision, Pending, RedoAsk, SavedInsights
 from eda_agent.stages.ingest import IngestError, check_input
 from eda_agent.stages.mask import HIDDEN
 from eda_agent.stages.sql import CANNOT_COUNT
-from eda_agent.steps import add_followup_step
+from eda_agent.steps import add_followup_step, followup_rows, rows_text
 
 
 class NoTerminalError(Exception):
@@ -59,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         # Cheap checks first, so a mistake never costs an LLM call.
         check_input(args.csv)
-        config, send = _backend()
+        config, send = backend()
         if not args.yes and not _has_terminal():
             raise NoTerminalError("no one to approve operations; add --yes")
         question = args.question
@@ -93,23 +95,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _print_run(folder: Path, report_path: Path, question: str | None) -> None:
-    """What a run (or a re-clean attempt) left in `folder`: cleaned file, answer, report."""
-    log_path = folder / "cleaning_log.json"
-    if log_path.is_file():  # a run that cleaned leaves one; a stand-in pipeline may not
-        log = CleaningLog.model_validate_json(log_path.read_text(encoding="utf-8"))
-        applied = sum(o.status == "applied" for o in log.operations)
-        print(
-            f"Cleaned: {(folder / 'cleaned.csv').as_posix()} "
-            f"({log.rows_after:,} rows, {applied} applied, {len(log.operations) - applied} undone)"
-        )
-    counts = ""
-    insights_path = folder / "insights.json"
-    if insights_path.is_file():  # no file, no counts: a stand-in pipeline may not leave one
-        saved = SavedInsights.model_validate_json(insights_path.read_text(encoding="utf-8"))
-        if question:
-            print(_answer_line(saved))
-        counts = _counts(saved)
-    print(f"Report: {report_path.as_posix()}{counts}")
+    for line in run_lines(folder, report_path, question):
+        print(line)
 
 
 def _ask_question() -> str | None:
@@ -176,20 +163,12 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             _print_run(attempt, attempt / "report.html", result["question"])
         if result["followup"]:
             _show_follow_up(result["followup"])
-        if result["reply"]:  # a Can't do line, or the rows of a SQL answer
+            if result["picked"].tool == "sql":  # the rows are in result.csv, not in the state
+                folder = result["followup"]
+                text = rows_text(*followup_rows(folder), folder / "result.csv")
+                print(_plain(text))
+        if result["reply"]:  # a Can't do line, or the AI's answer to a re-clean
             print(_plain(result["reply"]))
-
-
-def _plain(text: str) -> str:
-    """Text from Qwen or the data, safe to print: a control character (an escape code that clears
-    the screen, a bell) becomes a space. Lines stay lines."""
-    return "\n".join(
-        "".join(c if c.isprintable() else " " for c in line) for line in text.splitlines()
-    )
-
-
-def _one_line(text: str) -> str:
-    return " ".join(_plain(text).split())
 
 
 def _print_crash(error: Exception) -> None:
@@ -197,16 +176,6 @@ def _print_crash(error: Exception) -> None:
     print(
         f"Error: that message failed ({type(error).__name__}). The chat goes on.", file=sys.stderr
     )
-
-
-def redo_lines(ask: RedoAsk) -> list[str]:
-    """What `y` would change, in code's words: the steps to approve, the ones that run alone, and
-    the ones no longer planned (the rows they dropped before are kept)."""
-    lines = ["This needs different cleaning:"]
-    lines += [f"  new: {describe(p.operation)} -> {describe_impact(p.impact)}" for p in ask.pending]
-    lines += [f"  also, by itself: {describe(op)}" for op in ask.also_runs]
-    lines += [f"  no longer planned: {describe(op)}" for op in ask.dropped]
-    return lines
 
 
 def ask_redo(ask: RedoAsk) -> bool:
@@ -249,22 +218,6 @@ def _show_follow_up(folder: Path) -> None:
         print(f"Chart: {(folder / 'chart.html').as_posix()}")
 
 
-def _answer_line(saved: SavedInsights) -> str:
-    """The answer code checked, or why there is none."""
-    answer = next((c for c in saved.claims if c.claim.answer), None)
-    if answer and answer.kept:
-        return f"Answer: {_one_line(answer.claim.text)}"
-    if saved.cannot_answer:
-        return f"Answer: can't answer: {_one_line(saved.cannot_answer)}"
-    return "Answer: no checked answer"
-
-
-def _counts(saved: SavedInsights) -> str:
-    findings = sum(c.kept and not c.claim.answer for c in saved.claims)
-    dropped = sum(not c.kept for c in saved.claims)
-    return f" ({findings} findings, {saved.charts} charts, {dropped} dropped)"
-
-
 def _has_terminal() -> bool:
     """True only if a person can type here. On Windows `isatty()` is also True for NUL."""
     if not sys.stdin.isatty():
@@ -289,12 +242,8 @@ def _drop_if_empty(run_dir: Path) -> bool:
 
 def prompt_line(p: Pending) -> str:
     """One line per operation: what it does, how much it touches, what to type."""
-    action = describe(p.operation)
-    if p.operation.op == "drop_duplicates":
-        action = f"drop {p.impact.count} duplicate rows"
-    size = describe_impact(p.impact)
     question = "restore and apply? y/n/note: " if p.restore else "y/n/note: "
-    return _plain(f"{action}   -> {size}   ") + question
+    return _plain(f"{action_text(p)}   ") + question
 
 
 def ask_each(pending: list[Pending]) -> list[Decision]:
@@ -308,17 +257,6 @@ def ask_each(pending: list[Pending]) -> list[Decision]:
         approved, note = answer
         decisions.append(Decision(issue_id=p.issue_id, approved=approved, note=note, source="you"))
     return decisions
-
-
-def _backend() -> tuple[Config, Sender | None]:
-    """Real Qwen from the environment, or saved replies if EDA_AGENT_REPLIES names a folder."""
-    replies = os.environ.get("EDA_AGENT_REPLIES")
-    if replies:
-        print(f"Using saved replies from {replies}: no Qwen calls", file=sys.stderr)
-        return Config(api_key="replay", base_url="replay", model="replay"), replay_sender(
-            Path(replies)
-        )
-    return load_config(), None
 
 
 def _fail(message: str) -> int:

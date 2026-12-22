@@ -1,0 +1,19 @@
+<h2>Before and after</h2>
+<p>{{ "{:,}".format(rows_before) }} rows → {{ "{:,}".format(rows_after) }} rows{% if ba.changed_cells or ba.removed_total %}. {{ "{:,}".format(ba.changed_cells) }} cells changed in {{ "{:,}".format(ba.changed_rows) }} rows; {{ "{:,}".format(ba.removed_total) }} rows removed.{% endif %}</p>
+{% if not ba.changed_cells and not ba.removed_total %}<p>No cell changed and no row was removed.</p>
+{% else %}{% if ba.rows %}<p class="muted">The first {{ ba.rows|length }} rows that changed. A changed cell is in blue, with what it was under it.</p>
+<div class="scroll"><table>
+<thead><tr><th>Row</th>{% for c in ba.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in ba.rows %}<tr><td>{{ row.input_row + 1 }}</td>{% for cell in row.cells %}{% set name = ba.columns[loop.index0] %}{% if name in row.changed %}<td class="changed">{{ cell if cell is not none else "" }}<small>was: {% if row.before[name] is none %}(missing){% else %}“{{ row.before[name] }}”{% endif %}</small></td>{% else %}<td>{{ cell if cell is not none else "" }}</td>{% endif %}{% endfor %}</tr>
+{% endfor %}</tbody>
+</table></div>
+{% endif %}{% if ba.removed %}<h3>Removed rows</h3>
+<div class="scroll"><table>
+<thead><tr><th>Row</th>{% for c in ba.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in ba.removed %}<tr><td>{{ row.input_row + 1 }}</td>{% for cell in row.cells %}<td>{{ cell if cell is not none else "" }}</td>{% endfor %}</tr>
+{% endfor %}</tbody>
+</table></div>
+{% if ba.removed_total > ba.removed|length %}<p class="muted">and {{ "{:,}".format(ba.removed_total - ba.removed|length) }} more</p>{% endif %}
+{% endif %}{% endif %}

@@ -14,6 +14,7 @@ from test_chat import CANT, Chat, pick
 
 from eda_agent.llm import load_prompt
 from eda_agent.schemas import SavedInsights
+from eda_agent.steps import followup_rows, rows_text
 
 ALL_FIVE = "SELECT file_row_number FROM data"
 FOUR = "SELECT file_row_number FROM data WHERE Quantity <> -2"
@@ -120,7 +121,9 @@ def test_the_user_gets_the_real_rows_and_a_csv_but_no_chart(tmp_path: Path) -> N
         ["C536368", "HOLDER", "12"],
         ["536369", "MUG", "4"],
     ]
-    assert "4 rows" in state["reply"] and "MUG" in state["reply"] and "result.csv" in state["reply"]
+    assert state["reply"] == ""  # no row in the chat state: they are read back from the folder
+    text = rows_text(*followup_rows(folder), folder / "result.csv")
+    assert "4 rows" in text and "MUG" in text and "result.csv" in text
 
 
 def test_a_result_that_is_not_a_list_of_rows_is_shown_but_qwen_never_sees_it(
@@ -132,7 +135,9 @@ def test_a_result_that_is_not_a_list_of_rows_is_shown_but_qwen_never_sees_it(
 
     assert len(chat.send.calls) == 1  # the router only: nothing Qwen may read, so no write
     folder = tmp_path / "followups" / "1"
-    assert "HOLDER" in state["reply"] and "12" in state["reply"] and "4 rows" in state["reply"]
+    assert state["reply"] == ""  # no row in the chat state: they are read back from the folder
+    text = rows_text(*followup_rows(folder), folder / "result.csv")
+    assert "HOLDER" in text and "12" in text and "4 rows" in text
     with (folder / "result.csv").open(encoding="utf-8", newline="") as file:
         assert sorted(r[0] for r in list(csv.reader(file))[1:]) == ["", "HOLDER", "LANTERN", "MUG"]
     result = saved(folder)

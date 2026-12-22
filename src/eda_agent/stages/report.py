@@ -25,6 +25,8 @@ from eda_agent.schemas import (
 from eda_agent.stages.check import show
 from eda_agent.stages.draw import PLOTLY_JS, draw
 from eda_agent.stages.mask import HIDDEN
+from eda_agent.stages.trail import trail
+from eda_agent.stages.worth import worth
 
 # autoescape=True, not select_autoescape: that one ignores files ending in .j2.
 TEMPLATES = Environment(loader=PackageLoader("eda_agent"), autoescape=True)
@@ -72,7 +74,7 @@ def report(
     ]
     path = run_dir / "report.html"
     shown = [_followup_view(folder, run_dir) for folder in followups]
-    view = _insights_view(question, inspected, plan, decisions, cleaning, insights)
+    view = results_view(question, inspected, plan, decisions, cleaning, insights)
     if any(f["div"] for f in shown):
         view["plotly_js"] = (
             PLOTLY_JS  # a follow-up chart needs plotly.js even if the report has none
@@ -94,6 +96,28 @@ def report(
     return path
 
 
+def results_view(
+    question: str | None,
+    inspected: InspectorResult | None,
+    plan: CleaningPlan | None,
+    decisions: Sequence[Decision],
+    cleaning: CleaningLog | None,
+    insights: SavedInsights | None,
+) -> dict:
+    """What the answer, trail, chart and dropped-claim parts show. The report and the app both
+    draw from this one view (plan rule 15)."""
+    view = _insights_view(question, inspected, plan, decisions, cleaning, insights)
+    view["trail"] = trail(
+        question=question,
+        inspected=inspected,
+        plan=plan,
+        decisions=decisions,
+        cleaning=cleaning,
+        insights=insights,
+    )
+    return view
+
+
 def _insights_view(
     question: str | None,
     inspected: InspectorResult | None,
@@ -107,23 +131,30 @@ def _insights_view(
         return {"insights": False}
     claims = insights.claims
     answer = next((c for c in claims if c.claim.answer), None)
+    views = [(c, _claim_view(c, insights)) for c in claims if not c.claim.answer]
+    charts = []
+    for n, t in enumerate(insights.tables[: insights.charts], start=1):
+        charts.append(
+            {
+                "n": n,
+                "title": t.spec.title,
+                **_worth_view(t),
+                "table": t,
+                "claims": [v for c, v in views if c.kept and v["chart"] == n],
+                "lost": [v for c, v in views if not c.kept and v["chart"] == n],
+                "rest": _rest_line(t),
+            }
+        )
     return {
         "insights": True,
         "banners": _banners(inspected, plan, decisions, cleaning),
         "answer": _claim_view(answer, insights) if answer and answer.kept else None,
         "cannot_answer": insights.cannot_answer if question else "",
         "lost_answer": _claim_view(answer, insights) if answer and not answer.kept else None,
-        "findings": [_claim_view(c, insights) for c in claims if c.kept and not c.claim.answer],
-        "charts": [
-            {
-                "n": n,
-                "title": t.spec.title,
-                "div": draw(t.spec, t) if t.rows else "",
-                "rest": _rest_line(t),
-            }
-            for n, t in enumerate(insights.tables[: insights.charts], start=1)
-        ],
-        "dropped": [_claim_view(c, insights) for c in claims if not c.kept and not c.claim.answer],
+        "any_kept": any(c.kept and not c.claim.answer for c in claims),
+        "more": [v for c, v in views if c.kept and not v["chart"]],
+        "charts": charts,
+        "dropped": [v for c, v in views if not c.kept and not v["chart"]],
         "plotly_js": f"https://cdn.plot.ly/plotly-{get_plotlyjs_version()}.min.js"
         if insights.charts
         else "",
@@ -148,9 +179,19 @@ def _followup_view(folder: Path, report_dir: Path) -> dict:
         "unconfirmed": len(lost) - hidden,
         "hidden": hidden,
         "note": "" if kept else saved.cannot_answer or "No checked answer.",
-        "div": draw(table.spec, table) if drawn else "",
+        **_worth_view(table, key="worth", draw_it=drawn),
+        "table": table,
         "csv": Path(os.path.relpath(rows, report_dir)).as_posix() if rows.is_file() else "",
     }
+
+
+def _worth_view(table: TotalsTable, key: str = "note", draw_it: bool | None = None) -> dict:
+    """The chart's div and its worth-showing note, drawn as `worth` says (ADR-0018)."""
+    if draw_it is None:
+        draw_it = bool(table.rows)
+    form, note = worth(table.spec, table) if draw_it else ("", "")
+    div = draw(table.spec, table, form) if draw_it and form != "text" else ""
+    return {"div": div, key: note, "form": form}
 
 
 def _rest_line(table: TotalsTable) -> str:
@@ -302,3 +343,6 @@ def save_insights(run_dir: Path, question: str | None, charts: int, result: Insi
     path = run_dir / "insights.json"
     path.write_text(saved.model_dump_json(indent=2), encoding="utf-8")
     return path
+
+
+followup_view = _followup_view  # the one view of a chat answer, for the report and the app

@@ -1,0 +1,51 @@
+<style>
+  /* docs/design.md: a calm lab report. Every rule is scoped under .lab (ADR-0019): the same
+     pieces are shown in the app, where unscoped CSS would restyle Streamlit itself. */
+  .lab { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b1f24;
+         font-size: 15px; line-height: 22px; max-width: 880px; margin: 0 auto; padding: 32px 24px 48px; }
+  .lab h1 { font-size: 28px; line-height: 36px; font-weight: 500; margin: 0 0 4px; }
+  .lab h2 { font-size: 18px; line-height: 24px; font-weight: 500; margin: 48px 0 12px;
+            padding-top: 16px; border-top: 1px solid #d9dde2; }
+  .lab h3 { font-size: 15px; line-height: 22px; font-weight: 500; margin: 24px 0 8px; }
+  .lab p { margin: 0 0 12px; }
+  .lab small, .lab .muted { font-size: 13px; line-height: 20px; color: #5b6470; }
+  .lab a { color: #1f5fbf; }
+  .lab .muted > br:first-child { display: none; }
+  .lab .meta { color: #5b6470; }
+  .lab .answer { font-size: 24px; line-height: 32px; font-weight: 500; margin: 16px 0 12px; }
+  .lab .answer::first-letter, .lab .claim::first-letter { color: #006c10; }
+  .lab .banner { color: #5b6470; border-top: 1px solid #d9dde2; border-bottom: 1px solid #d9dde2;
+                 padding: 8px 0; }
+  .lab .claim { margin: 8px 0 0; }
+  .lab .claim.dropped, .lab .claim.dropped::first-letter { color: #5b6470; }
+  .lab .claim.dropped::first-letter { color: #e0555a; }
+  .lab .trail { margin: 0 0 12px; }
+  .lab .trail details { border-top: 1px solid #d9dde2; padding: 8px 0; }
+  .lab .trail details:last-child { border-bottom: 1px solid #d9dde2; }
+  .lab .trail summary { cursor: pointer; }
+  .lab .tag { display: inline-flex; align-items: center; gap: 6px; min-width: 124px; }
+  .lab .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .lab .dot.ai { background: #6a4ce2; }
+  .lab .dot.you { background: #c77700; }
+  .lab .dot.code { background: #00978a; }
+  .lab .trail ul { margin: 8px 0 0 144px; padding: 0; list-style: none; font-size: 13px; color: #5b6470; }
+  .lab .scroll { overflow-x: auto; }
+  .lab table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 20px; }
+  .lab th, .lab td { border-bottom: 1px solid #d9dde2; padding: 6px 12px 6px 0; text-align: left;
+                     vertical-align: top; font-variant-numeric: tabular-nums; }
+  .lab thead th { color: #5b6470; font-weight: 400; }
+  .lab tr.undone td { color: #b3261e; }
+  .lab table.extra { width: auto; font-size: 13px; }
+  .lab details.fold > summary { cursor: pointer; color: #1f5fbf; margin: 0 0 8px; }
+  .lab ul { padding-left: 20px; margin: 0 0 12px; }
+  .lab .stations { display: flex; gap: 4px; margin: 0 0 16px; }
+  .lab .station { flex: 1; text-align: center; font-size: 13px; padding: 6px 0;
+                  border-bottom: 2px solid #d9dde2; color: #6b7480; transition: color 150ms; }
+  .lab .station.done { color: #1b1f24; border-color: #1b1f24; }
+  .lab .station.lit { color: #1f5fbf; border-color: #1f5fbf; font-weight: 500; }
+  .lab .station.waiting { color: #8a4b00; border-color: #c77700; font-weight: 500; }
+  .lab.part { padding: 0; max-width: none; margin: 0; }
+  .lab td.changed { color: #1f5fbf; }
+  .lab td small { display: block; color: #5b6470; white-space: pre-wrap; }
+  .lab.part h2 { margin-top: 32px; }
+</style>

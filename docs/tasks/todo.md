@@ -128,8 +128,97 @@ One task ≈ one commit. Each task: write the test first, make it pass, run `/ve
   - raw axis names ("InvoiceDate", "count of rows"), very wide and short, a lot of empty space;
   - the page holds only the chart: the checked claims are only in the terminal, not next to it.
 - Idea from the same talk: a **"worth showing" check**. Today a chart or claim is made whenever the form fits, even when it says little: "per day" over 2 days gives a 2-point line. A code rule (no extra Qwen call) could say so instead, for example a line with under about 5 points becomes "only 2 days of data, so this is a comparison, not a trend". Code: the rule and its limits. Design talk: how it reads to the user. Data: try it on a file with more days. Not a T7 job.
-- [ ] UI design talk: the user brings UI skills and guidelines (or Claude finds them from the user's requests); decide the screen, layout and report look
-- [ ] Tasks for the Streamlit app and the report restyle are written after that talk
+- [x] UI design talk (2026-12-21): the user brought `impeccable`, `unslop` and `frontend-design`; decisions in the [PRD, App UI intent](../prd.md#app-ui-intent-confirmed-2026-12-21), [ADR-0018](../adr/0018-worth-showing-is-a-code-rule-at-draw-time.md) and the glossary (Station map, Trail, Who-did-it tag, Worth-showing note)
+- [x] Tasks for the Streamlit app and the report restyle: T11 to T21 below; rules 13 to 18 and the tests that may change in [plan.md](plan.md#phase-4-the-app-and-the-report-restyle-planned-2026-12-21)
+
+Each task waits for the user's go. Test first, `/verify`, commit, `/code-review low` on that commit, stop. Reviews follow plan rule 19.
+
+### T11: UI skills in the project (S)
+
+- [x] Copy `frontend-design` (anthropics/skills) and `unslop` (heydamir/unslop, `skills/unslop/`) into `.claude/skills/` at a pinned commit; no installer, no hooks, nothing global; `impeccable` is not added
+- [x] Keep `frontend-design`'s `LICENSE.txt` (Apache 2.0) beside it; credit and link `unslop` (CC BY 4.0) in a short `.claude/skills/THIRD_PARTY.md` with both commit SHAs
+- [x] Read each copied file before committing (nothing runs code)
+- Check: both `SKILL.md` files load (frontmatter `name` matches the folder); `THIRD_PARTY.md` lists both SHAs; `git diff --stat` shows only `.claude/skills/`
+- Files: `.claude/skills/frontend-design/`, `.claude/skills/unslop/`, `.claude/skills/THIRD_PARTY.md`
+
+### T12: Design plan (S)
+
+- [x] Run `frontend-design` for the calm lab report: `docs/design.md` with 4 to 6 named colors (page, text, muted text, one accent, the three tag colors, ✓ and dropped), type roles, spacing, and an ASCII layout of the page with the 7 musts in order
+- [x] Run `dataviz`'s `validate_palette.js` on the tag and chart colors against the light page color; fix any FAIL
+- Check: validator output has no FAIL; the user OKs `docs/design.md`
+- Files: `docs/design.md`
+
+### T13: Spike: shared pieces in Streamlit (S)
+
+- [x] Add `streamlit` (pinned) to the project; check against the current Streamlit docs how to show our own HTML without a box and whether it keeps or strips scripts, and `st.plotly_chart` for a `go.Figure`
+- [x] A throwaway page (in the scratchpad, not committed) shows one template piece and one figure; screenshot it
+- [x] Record the pick in `architecture.md` (C: shared pieces, or A: the framed report) with the doc URLs; an ADR only if C holds
+- Check: the screenshot shows the piece with no box and a drawn chart, or the reason C fails; `uv run pytest -q` still passes
+- Files: `pyproject.toml`, `uv.lock`, `docs/architecture.md`
+
+### T14: Chart figure and the chart fixes (M)
+
+- [x] `stages/draw.py` gets `figure(spec, table) -> go.Figure`; `draw()` turns it into the report's HTML, so the app and the report draw the same figure
+- [x] Every value axis starts at 0; values on the bars; on a long line only the first, last and highest point; plain display axis names (time step "Day", a name from the chart title for the measure), never changing `measure_name` or the spec; a fixed, taller height
+- [x] New tests in `tests/test_draw_look.py`: zero baseline, bar labels, axis names, height
+- [x] Ask first: `test_draw.py` pins the old y-axis title
+- Check: new tests pass; `pytest tests/test_recorded.py tests/test_recorded_chat.py` passes (no stale reply); `dataviz` anti-patterns pass on the sample's charts (screenshot)
+- Files: `src/eda_agent/stages/draw.py`, `tests/test_draw_look.py`
+
+### T15: Worth-showing check (M)
+
+- [x] `stages/worth.py`: `worth(spec, table) -> (form, note)` on the full table (rule 14): a line over time with under 5 points is drawn as bars with "Only N days of data, so this compares the days. It can't show a trend." (the time step's word); a bar chart with one real group becomes one line ("Only one Country in the data: United Kingdom, 42,845 units."); otherwise unchanged
+- [x] Used before drawing in the report and the chat's chart; the note is shown under the chart with the Code checked tag; nothing goes to Qwen
+- [x] A small generated CSV with 10 days in `tests/fixtures/` for the line case
+- Check: hand-made tables: 2 days → bars and the note; 5 and 10 days → line; 1 group → one line; 1 group plus (missing) → a chart; 1 group shown plus 1 group hidden from Qwen → a chart; a "from chart N" claim link still lands when chart N became one line; recorded tests pass
+- Files: `src/eda_agent/stages/worth.py`, `src/eda_agent/stages/report.py`, `src/eda_agent/steps.py`, `tests/test_worth.py`, `tests/fixtures/`
+
+### T16: Report pieces, trail and restyle (M)
+
+- [x] `stages/trail.py`: the 5 trail lines with their tags, built by code from `plan.json`, `cleaning_log.json` and `insights.json` (Issues and Plan as one line, Approve, Cell check, Charts, Claims check)
+- [x] Split `report.html.j2` into parts (answer, trail, chart with its claims and worth-showing note, dropped claims, data details folded) and restyle per `docs/design.md`; each chart's ✓ claims sit under it; the Follow-ups section uses the same parts
+- [x] Ask first: `test_report.py`, `test_report_followups.py`, `test_cli.py`, `test_chat_cli_add.py` where they pin the old structure; update `/verify` step 3's report checks in the same commit
+- Check: `tests/test_trail.py` with hand counts on `tests/replies/tiny`; report tests pass; `unslop` audit of the sample report lists no slop sign left; screenshot
+- Files: `src/eda_agent/stages/trail.py`, `src/eda_agent/stages/report.py`, `src/eda_agent/templates/`, `tests/test_trail.py`
+
+### T17: Cleaner keeps input row numbers (S)
+
+- `cleaned.parquet` keeps no input row number today, so changed cells cannot be shown next to the input.
+- [x] The cleaner also writes `cleaned_rows.parquet` (input row number per cleaned row); `before_after(run_dir, n)` returns the first n rows with changed cells marked and the removed rows listed
+- Check: hand-count test on a tiny CSV (a trimmed cell marked, a dropped duplicate listed); `cleaned.csv` and `cleaned.parquet` are byte for byte what they were
+- Files: `src/eda_agent/stages/clean.py`, `src/eda_agent/stages/before_after.py`, `tests/test_before_after.py`
+
+### T18: Chat ready for the app (S)
+
+- [x] One chat graph per chat, so two browser sessions never share the 8-call count
+- [x] SQL rows are read from `followups/<n>/result.csv`; the chat state keeps none (ask first: `test_chat_sql.py`)
+- Check: a test with two chats, each stopping at its own 8 calls; a SQL answer's state holds no row; the terminal chat prints the same
+- Files: `src/eda_agent/graph.py`, `src/eda_agent/steps.py`, `src/eda_agent/cli.py`, `tests/test_chat_two.py`
+
+### T19: App: upload, preview, station map, approval (M)
+
+- [x] `app/main.py`: upload and the question box, the CSV preview (first rows), the station map lit from the graph's progress (stream mode checked in the LangGraph docs), one approval form with a y/n and an optional note per operation (a dismissed issue reads "restore and apply?", as in the terminal) and "Approve fixes", resumed once
+- Check: a Streamlit `AppTest` on saved replies (`tests/replies/sample`) reaches the form, answers one restore and one note, submits, and reaches the results; `plan.json` holds those answers with source `you`; `/verify` gets an app step
+- Files: `app/main.py`, `tests/test_app.py`, `.claude/skills/verify/SKILL.md`
+
+### T20: App: results, before and after, downloads (M)
+
+- [x] The answer, the trail, the charts with their claims and notes, the dropped claims (the T13 pick), the before and after data (T17), downloads of `cleaned.csv` and `report.html`
+- [ ] Optional, not built in T20: a cost meter (Qwen calls and tokens from `llm_log.jsonl`)
+- Check: `AppTest` finds the ✓ answer, the 3 tags and both download buttons; screenshot
+- Files: `app/main.py`, `tests/test_app.py`
+
+### T21: App: chat (M)
+
+- [x] The chat box under the results; each answer shows its short station map, tagged lines and chart with claims; "Add to report"; `Redo?` as one y/n
+- Check: `AppTest` with `chat_sample`, `chat_sql` and `chat_reclean`: a chart answer, a SQL count with ✓, a re-clean after yes; `add` puts the answer in the report
+- Files: `app/main.py`, `tests/test_app_chat.py`
+
+### Checkpoint C (after T21)
+
+- [x] (audit done 2026-12-22: 3 chart fixes made; left as they are: no thousands commas in Qwen's claim text, the `⚠` glyph in banners, no table twin behind each chart) `unslop` audit and `dataviz` check on the app; ruff, pytest, `/verify` pass; screenshots; the 5-minute walkthrough on the sample on saved replies; review with the user (optional paid run with OK)
+- [ ] **Reminder for the user (asked 2026-12-22): test the app by hand.** Free, saved replies: `$env:EDA_AGENT_REPLIES = "tests/replies/sample"; uv run streamlit run app/main.py`, then `Remove-Item Env:EDA_AGENT_REPLIES`. The user's own manual test will use real Qwen on purpose (paid, about 5 or 6 calls on the sample; the user knows and accepts this): no replies variable set, and pass the settings file: `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env streamlit run app/main.py` from the worktree (the app does not read `.env` by itself). The page now says which mode it is in (done 2026-12-22); the free demo on real recorded answers is in the README ("The app").
+- [ ] Final review (plan rule 19): one fresh session, one `/code-review medium` on `src/` and `app/` only; no `review-2axis`, no subagents; the plan check against this file is done here
 
 ## Phase 5: wrap up
 

@@ -14,6 +14,7 @@ from eda_agent.schemas import (
     Operation,
     Pending,
     PlannedOperation,
+    RedoAsk,
 )
 
 
@@ -55,6 +56,24 @@ def describe_impact(impact: Impact) -> str:
         share = 100 * impact.lost / impact.count
         size = f"{size}, {describe_lost(impact.lost, past=False)} ({share:.2f}%)"
     return size
+
+
+def action_text(p: Pending) -> str:
+    """What a waiting operation does and how much it touches, as one line."""
+    action = describe(p.operation)
+    if p.operation.op == "drop_duplicates":
+        action = f"drop {p.impact.count} duplicate rows"
+    return f"{action}   -> {describe_impact(p.impact)}"
+
+
+def redo_lines(ask: RedoAsk) -> list[str]:
+    """What `y` would change, in code's words: the steps to approve, the ones that run alone, and
+    the ones no longer planned (the rows they dropped before are kept)."""
+    lines = ["This needs different cleaning:"]
+    lines += [f"  new: {describe(p.operation)} -> {describe_impact(p.impact)}" for p in ask.pending]
+    lines += [f"  also, by itself: {describe(op)}" for op in ask.also_runs]
+    lines += [f"  no longer planned: {describe(op)}" for op in ask.dropped]
+    return lines
 
 
 def describe_lost(lost: int, *, past: bool) -> str:

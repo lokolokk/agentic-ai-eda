@@ -1,0 +1,18 @@
+# Options checked against https://docs.streamlit.io/develop/api-reference/configuration/config.toml
+# Light only (docs/design.md, ADR-0019): in Streamlit's dark theme our ink text disappears.
+[theme]
+base = "light"
+primaryColor = "#1f5fbf"
+backgroundColor = "#ffffff"
+textColor = "#1b1f24"
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[server]
+# This computer only: anyone else on the network could start paid runs. A public demo (M8) must
+# change this.
+address = "localhost"

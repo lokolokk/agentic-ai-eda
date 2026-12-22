@@ -1,0 +1,4 @@
+<div class="trail">
+{% for line in trail %}<details><summary><span class="tag"><span class="dot {{ line.css }}"></span>{{ line.tag }}</span> {{ line.text }}{% if line.note %} <small>({{ line.note }})</small>{% endif %}</summary>
+{% if line.detail %}<ul>{% for d in line.detail %}<li>{{ d }}</li>{% endfor %}</ul>{% endif %}</details>
+{% endfor %}</div>

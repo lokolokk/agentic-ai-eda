@@ -144,6 +144,24 @@ _Avoid_: Second run, redo run, retry
 The one y/n question before a Re-clean attempt (`Redo? [y/n]`). It lists only what differs from the cleaning before. Only `y` or `yes` is a yes, and `y` approves what was listed and restores nothing.
 _Avoid_: Confirm, re-run prompt
 
+### App and report
+
+**Station map**:
+The pipeline drawn as a row of stations (Upload, Issues, Plan, Approve, Clean, Charts, Claims, Report). The current step is lit, done steps get ✓, Approve gets its own "waiting for you" color.
+_Avoid_: Progress bar, stepper, graph view
+
+**Trail**:
+The 5 lines under an answer that show how it was made: Issues and Plan, Approve, Cell check, Charts, Claims check. Each line opens for detail and carries a Who-did-it tag.
+_Avoid_: Log, timeline, audit trail
+
+**Who-did-it tag**:
+The label on a Trail line: AI decided, You decided, or Code checked.
+_Avoid_: Badge, status, actor
+
+**Worth-showing note**:
+A line code writes under a chart whose table says too little for its form, such as "Only 2 days of data, so this compares the days. It can't show a trend." It changes how the chart is drawn, never the chart spec ([ADR-0018](adr/0018-worth-showing-is-a-code-rule-at-draw-time.md)).
+_Avoid_: Warning, caveat, disclaimer
+
 ### Tests
 
 **Saved reply**:

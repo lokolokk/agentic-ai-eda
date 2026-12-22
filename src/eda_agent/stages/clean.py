@@ -141,7 +141,8 @@ def clean(
 
     After each operation a cell check compares every cell with the table before it. An operation
     that went out of scope is undone: its result is thrown away and cleaning goes on from the
-    table before it. Writes `cleaned.parquet`, `cleaned.csv` and `cleaning_log.json`. The input
+    table before it. Writes `cleaned.parquet`, `cleaned.csv`, `cleaned_rows.parquet` (the input row
+    number of each cleaned row) and `cleaning_log.json`. The input
     file is only read, and the hidden row number is not written out. `apply` swaps in other apply
     functions (the tests use it to make an operation misbehave).
     """
@@ -176,6 +177,11 @@ def clean(
         out = con.sql(f"SELECT * EXCLUDE ({ROW_ID}) FROM {current} ORDER BY {ROW_ID}")
         out.write_parquet(str(run_dir / "cleaned.parquet"))
         out.write_csv(str(run_dir / "cleaned.csv"), header=True)
+        # Row k here is row k of cleaned.parquet: the input row it came from (0-based). A separate
+        # file, so the cleaned data has no extra column and before_after can show changed cells.
+        con.sql(f"SELECT {ROW_ID} AS input_row FROM {current} ORDER BY {ROW_ID}").write_parquet(
+            str(run_dir / "cleaned_rows.parquet")
+        )
         log = CleaningLog(rows_before=rows_before, rows_after=_count(con, current), operations=done)
     (run_dir / "cleaning_log.json").write_text(log.model_dump_json(indent=2), encoding="utf-8")
     return log

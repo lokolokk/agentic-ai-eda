@@ -83,7 +83,8 @@ class PipelineState(TypedDict):
 class ChatState(TypedDict):
     """What a chat keeps between messages (ADR-0016): the finished run's summaries and the last
     few turns, never rows sent to Qwen. The last six keys belong to one message and are cleared for
-    each. `reply` may hold the first rows of a SQL answer for the user (they never reach Qwen)."""
+    each. `reply` is a line for the user, never rows: a SQL answer's rows stay in the follow-up's
+    `result.csv` (`followup_rows` reads them back)."""
 
     run_dir: Path
     question: str | None
@@ -324,6 +325,9 @@ SQL_NOTE = (
     "are never shown to you. Write at most one claim, about the Total. The Total is the only "
     'number you may write: say any condition in words ("two or more invoices", not "2 or more").'
 )
+# A SQL answer's cells are read back from result.csv, and a cell may pass csv's 131,072 limit.
+# The largest value every platform takes: https://docs.python.org/3/library/csv.html#csv.field_size_limit
+csv.field_size_limit(2**31 - 1)
 PREVIEW = 10  # rows of a SQL result printed for the user; all of them go to result.csv
 
 
@@ -376,8 +380,8 @@ def sql_tool_step(state: ChatState, *, config: Config, send: Sender) -> dict:
             extra_notes=[SQL_NOTE],
         )
     _write_csv(out_dir / "result.csv", columns, rows[:MAX_ROWS])
-    reply = _show_rows(columns, rows, in_all, out_dir / "result.csv")
-    return {"picked": picked, "followup": out_dir, "reply": reply, "history": _kept(state, picked)}
+    # No row goes into the chat state: they are in result.csv, and `followup_rows` reads them.
+    return {"picked": picked, "followup": out_dir, "reply": "", "history": _kept(state, picked)}
 
 
 def _sql_gave_up(state: ChatState, problem: str) -> dict:
@@ -404,7 +408,25 @@ def _write_csv(path: Path, columns: list[str], rows: list[tuple]) -> None:
         writer.writerows([_defused(cell) for cell in row] for row in rows)
 
 
-def _show_rows(columns: list[str], rows: list[tuple], in_all: int, saved: Path) -> str:
+def followup_rows(folder: Path) -> tuple[list[str], list[tuple[str, ...]], int]:
+    """The rows of a SQL answer, read back from `result.csv`, and how many rows the query picked
+    (the Total row of `insights.json`: the csv may hold fewer). Text, as the csv holds it, except
+    that the quote `_defused` put in front of a formula-like cell is taken off again."""
+    with (folder / "result.csv").open(encoding="utf-8", newline="") as file:
+        table = list(csv.reader(file))
+    rows = [tuple(_refused(cell) for cell in row) for row in table[1:]]
+    saved = SavedInsights.model_validate_json((folder / "insights.json").read_text("utf-8"))
+    return table[0], rows, int(saved.tables[0].rows[0].value or 0)
+
+
+def _refused(cell: str) -> str:
+    """Undo `_defused`: a leading quote before a formula start character."""
+    if cell.startswith("'") and cell[1:].startswith(_FORMULA_START):
+        return cell[1:]
+    return cell
+
+
+def rows_text(columns: list[str], rows: list[tuple], in_all: int, saved: Path) -> str:
     """The first rows as plain lines for the terminal, and where all of them are."""
 
     def cell(value: object) -> str:

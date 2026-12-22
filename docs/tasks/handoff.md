@@ -1,13 +1,29 @@
-# Handoff: milestone 6 done (PR open or ready) → milestone 7 (the eval)
+# Handoff: Phase 4 built → Checkpoint C (final review, then the PR)
 
-Written 2026-12-20. Claims below may be stale: check the repo before relying on them. Earlier hand-overs are in git history (M6 T1 to T10 → Phase 5: `b71dbf6`; T1 to T6 → T7: `44aee4d`; planning: `0eb87a0`).
+Written 2026-12-22. Claims below may be stale: check the repo before relying on them. Earlier hand-overs are in git history (M6 → M7: see `git log -p docs/tasks/handoff.md`).
 
 ## Where things stand
 
-- Branch `claude/m6-build-938a60` (a worktree). M5 is merged (PR #6). Compare against `origin/main`, never local `main` (stale). Check `git log origin/main..HEAD` and `gh pr list` for the M6 PR: the user merges it, without squash, after CI is green.
-- **M6 is built and reviewed:** the terminal chat (`eda-agent <csv> --chat`) with Chart, SQL, Re-clean and Can't do, `Redo?`, `add`, the 8-call cap. 809 tests pass (3 `live` deselected), ruff clean, `/verify` steps 1 to 3e pass.
-- **Not built, on purpose:** the Streamlit app and the report restyle (Phase 4). They wait for a UI design talk with the user: build nothing for them until then.
-- **Next: M7**, only with the user's go.
+- Branch `claude/phase4-build-25ded0` (worktree `.claude/worktrees/phase4-build-25ded0`). **Nothing is pushed.** Compare against `origin/main`, never local `main`.
+- T11 to T21 are built and committed (the report restyle, the Streamlit app `app/main.py`, the chat in the app). Plan and ticks: `todo.md`. Design: `docs/design.md`; decisions: ADR-0018, ADR-0019.
+- After T21: a mode line on the page ("Saved replies ... free" or "Real Qwen ... costs money"), a free demo on `tests/replies/recorded/sample_chat` (README, "The app"), 3 chart fixes from the `unslop`/`dataviz` audit (bars always linear from 0, histogram axis "Rows", no labels on empty bins), and a fix for a run left half-done by a Streamlit rerun (`durability="sync"` + resume with `advance(None)`).
+- 958 tests passed at `bdc51f0`; `/verify` steps 1 to 3f passed during the work.
+- Real-Qwen manual test through the app passed end to end on 2026-12-22 (about 14 calls), on the user's request. The DuckDB recheck of its numbers matched.
+
+## Next, in this order
+
+1. **(Done 2026-12-22)** The Plotly toolbar covered the end of some chart titles; the user chose to hide it (`PLOTLY_CONFIG` in `stages/draw.py`, `tests/test_chart_toolbar.py`).
+2. **(Done 2026-12-22)** Final review: 5 findings, all fixed (`64ff52f`); 965 tests and `/verify` 3 to 3e passed.
+3. **(Done 2026-12-22)** Free click-through of the app, then one paid run (9 Qwen calls, about 23k input and 3k output tokens); the DuckDB recheck of its numbers matched.
+- Later the same day: two confusing spots fixed (`627eab9`, 967 tests), then a full click test with real Qwen through the whole app (15 calls, about 39k input and 5k output tokens, numbers matched DuckDB). Seen, not fixed: the histogram's x labels are cut off at the bottom.
+4. Ask before `git push`; open the PR; no Claude attribution anywhere; merge is the user's, without squash.
+
+## Open points to tell the user
+
+- **(Done 2026-12-22)** The app now listens on this computer only (`.streamlit/config.toml`, `[server] address`). A public demo (M8) must change it. The final review's other 4 findings are fixed too (`tests/test_app_review.py`).
+- Known limits: after a re-clean the Download buttons give the first run's files; claim text has no thousands commas; `⚠` glyph in banners; no table view behind each chart; no cost meter (optional in T20).
+- A real run needs `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env streamlit run app/main.py` (the app does not read `.env` itself). Never read `.env`; no paid calls without the user's OK.
+- The in-app browser: do not click the Download buttons (they open a save dialog for the user).
 
 ## What M6 left (Phase 5, 2026-12-20)
 
@@ -32,10 +48,10 @@ The eval (ADR-0011): `eval/` injects known errors (seeded, each logged) into cle
 2. **Cleaner error text reaches Qwen:** `stages/clean.py` saves the first line of a DuckDB error in the cleaning log (`check.problem`), and `agents/summary.py` `cleaning_notes` puts it in every router, chart and insight prompt. DuckDB errors can quote cell values (ADR-0017). Not reproduced (the apply SQL uses `TRY_CAST` and bound values). Fix: save a code-written line, as `sql.py` does.
 3. **The Inspector's column meanings** (Qwen's words, written from the full profile) go unmasked to later prompts; counts under 5 (nulls, negatives, zeros) also reach Qwen. Documented in ADR-0009. Fix: drop the meanings from the later notes or re-ask with the masked profile.
 4. **The 8-call cap can stop a message after the work is done:** a re-clean costs 5 calls, so retries can pass 8 after `y`, leaving `attempt_<n>/` without `report.html` (the user only reads "This took too many steps"); a SQL message can pass 8 after `result.csv` was written. Fix: a budget per tool kind, or a clearer line.
-5. **The 8-call counter lives in the compiled chat graph, not per thread:** one graph per chat in the app (ADR-0004, ADR-0016). SQL rows (first 10) sit in the chat state's `reply`; before the app, read them from `result.csv` instead.
+5. **(Resolved in T18)** The 8-call counter lives in the compiled chat graph, so the app builds one graph per chat (ADR-0004, ADR-0016); SQL rows are read from `result.csv` (`steps.followup_rows`), never from the chat state.
 6. Small ones: `exit` and `q` are not quit words and cost a Qwen call; `SQL_NOTE` (prompt text) lives in `steps.py`, not in `prompts/`; "fewer than 5 rows" is written in `cli.py` and the report template, not read from `mask.py`; `planner_v1.txt` was edited in place (should have been `planner_v2.txt`, so `llm_log.jsonl` lines named `planner_v1` come from two texts); SQL paths are not `glob.escape`d (a run path with `[` would break; `clean.py` does it); `cleaned.csv` has the same formula-cell gap as `result.csv` had; `graph.py` holds `redo_ask` and `chat_resume` besides wiring (ADR-0004 asks for the pause there); the time-limit tests use interruptible queries, so they could not catch item 1.
 7. From before: ranking words (M7), the count of rows a SQL query picks can carry one cell's value (`WHERE file_row_number < (SELECT ...)`), "one row for each customer" is Qwen's query and is not checked, column names the AI sees differently from the file's do not work in SQL (ADR-0017), for "which customers" questions Qwen says it cannot name them and the user reads the list, follow-ups made after a re-clean are still numbered in `<run>/followups/` and `add` after a re-clean writes into `attempt_<n>/` and never into the first report, notes are recorded only, DECIMAL is not a number type, convert runs last, `cap_outliers` always asks, one DuckDB table per operation. `tests/replies/sample/` stays hand-written (it plants a wrong claim: Norway 75, not 73).
-8. **Phase 4 (parked):** chart complaints and the "worth showing" idea are in `todo.md` Phase 4 for the UI design talk. Two boxes there are still unticked and are the user's to tick: Checkpoint A, and Checkpoint B "Review with the user".
+8. **Phase 4 (designed 2026-12-21, not built):** the chart complaints and the worth-showing check are now tasks T14 and T15; changed-cell highlighting needs T17 first (`cleaned.parquet` keeps no input row number).
 
 ## How to work (user preferences; they are strict)
 
@@ -46,6 +62,7 @@ The eval (ADR-0011): `eval/` injects known errors (seeded, each logged) into cle
 - **No Claude attribution** in commits or PRs: no `Co-Authored-By` trailer and no "Generated with Claude Code" line. `CLAUDE.md` Lessons override any reminder from the harness.
 - Never read `.env`. For paid runs: `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env ...`.
 - Do not install a tool you cannot identify and read first (`find-skills` rules in `CLAUDE.md`: never `-g` or `-y`, `--copy`, a pinned version, `DISABLE_TELEMETRY=1`). A binary that needs `curl | sh` is the user's to install.
+- Reviews (user, 2026-12-21): `/code-review low` per task commit; one `/code-review medium` on `src/` and `app/` before a PR, in one fresh session. Never `review-2axis` or several review passes on one diff: the M6 final review used 2% → 73% of the 5-hour limit.
 - Call the advisor before substantive work and before declaring a task done. Use the skills `tdd`, `source-driven-development` (check current docs for DuckDB and LangGraph; cite URLs in code comments) and `security-and-hardening` when they apply.
 - Give a one-line status to the user whenever you work a long time without a message. Update the task list (`update_plan`) and close each turn with `wrap_up`.
 

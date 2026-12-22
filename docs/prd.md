@@ -110,7 +110,26 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - Closing the app starts fresh: the chat is gone, the run folders stay in `runs/`. No list of past runs and no resume in M6.
   - Cost cap: at most 8 Qwen calls per chat message; past that the message stops with "This took too many steps". Real M5 runs (2026-12-15/16): a full run is about 16k tokens in and 2.4k out; a chart or SQL follow-up is estimated at about half that, a re-clean about one full run.
   - Later option, not M6: run with a local model (Ollama speaks the same OpenAI-style API as `llm.py`), noted in the README. The small-group rule stays either way.
-  - Parked (user, 2026-12-17): the app's screen and UI design (does the page show the report, then chat, or only chat; layout; report look). To be discussed later with UI skills and guidelines the user finds, or that Claude finds from the user's requests.
+  - The app's screen and UI design, parked on 2026-12-17, was settled in the UI design talk on 2026-12-21: see "App UI intent" below.
+
+### App UI intent (confirmed 2026-12-21)
+
+- **Outcome:** a one-page Streamlit app that shows the agent cleaning and analysing a CSV step by step, the human approving, and code proving every number.
+- **User:** the owner presenting live; a recruiter watching.
+- **Why now:** the engine and the terminal chat are built, but nothing shows the "how" visually. Recruiters need the how to trust the answer.
+- **Success:** in 5 minutes on the sample, a recruiter sees the agent run (station map), the owner approves fixes, a ✓ answer with its tagged trail, charts that do not mislead, a chat follow-up, and the downloads.
+- **Constraint:** calm and light, like a lab report, with no "AI demo" look (no gradients, glow, emoji icons or identical card grids). The worth-showing check is code only: no extra Qwen call and no prompt change, so no recorded reply goes stale.
+- **Out of scope:** dark mode (later), more worth-showing rules, public-demo limits (M8), the eval (M7), new chat tools.
+- **Decisions:**
+  - **What the page must show (7 musts):** the agent running (a station map), the chat box, the uploaded CSV (a preview of the first rows), the approval form, the data before and after cleaning, the answer and charts with their ✓ claims beside each chart (dropped claims shown too), and the downloads (`cleaned.csv`, `report.html`). A cost meter (Qwen calls and tokens) is optional.
+  - **Station map:** the pipeline as stations in a row (Upload, Issues, Plan, Approve, Clean, Charts, Claims, Report). The current one is lit, done ones get ✓, later ones are grey. Approve gets its own "waiting for you" color. A chat message gets a short map (Router, the tool, Claims check).
+  - **Trail:** 5 steps under the answer, one line each, each opening for detail: Issues and Plan (as one line), Approve, Cell check, Charts, Claims check. Profile and Totals prove nothing on their own and stay folded under "Data details".
+  - **Who-did-it tags:** every trail line carries one of three tags: **AI decided**, **You decided**, **Code checked**. They show in the live progress, on the results, under each chat answer, and in the downloaded report. They map to what the demo proves: agentic, human in the loop, evidence.
+  - **Look:** a calm lab report in light colors, in both the app and the report: a white page, one accent color, plain readable text, big clear numbers. Dark mode was considered and left for later (a projector can wash it out, and the report gets printed).
+  - **Charts (the user's complaints from 2026-12-18):** every value axis starts at 0; a line over time with under 5 points is drawn as bars; values are written on the bars (and on a long line only the first, last and highest point); axis names are plain words ("Day", "Order lines"), made for display only; a fixed, taller shape; the chart's ✓ claims sit right under it.
+  - **Worth-showing check:** a code rule on the chart's table before drawing. A line over time with under 5 points becomes bars with a note ("Only 2 days of data, so this compares the days. It can't show a trend."). A bar chart with only 1 real group becomes one line instead of a chart ("Only one country in the data: United Kingdom, 42,845 units."). The note is tagged **Code checked**. It changes only how the chart is drawn, never the chart spec Qwen picked or what claims are checked against ([ADR-0018](adr/0018-worth-showing-is-a-code-rule-at-draw-time.md)).
+  - **Results on the app page:** the app and `report.html` are built from the same pieces (the same template pieces for the text, the same chart function for the figures), so the results show once on the app page with no box around them, and the download looks like the screen. If Streamlit cannot show those pieces, the fallback is the whole report in a framed box. A spike decides before the app is built.
+  - **UI skills:** `frontend-design` (Anthropic, a design plan before code) and `unslop` (an audit for the "AI look" after building) are copied into the project at a pinned commit, with their licenses and credit. `dataviz` (installed) checks the charts. `impeccable` is skipped: its installer turns on telemetry, adds hooks and downloads a binary, and it grew out of `frontend-design`.
 
 ### Milestone 2 intent (confirmed 2026-12-07)
 

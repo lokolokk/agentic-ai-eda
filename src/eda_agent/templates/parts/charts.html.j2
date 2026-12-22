@@ -1,0 +1,7 @@
+
+<h2>Charts</h2>
+{% if not charts %}<p>No charts.</p>{% endif %}
+{% for c in charts %}{% include "parts/chart_head.html.j2" %}
+{% if c.div %}{{ c.div|safe }}{% elif not c.note %}<p>No rows to draw.</p>{% endif %}
+{% include "parts/chart_foot.html.j2" %}{% endfor %}
+{% include "parts/findings_tail.html.j2" %}

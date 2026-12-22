@@ -1,0 +1,411 @@
+"""The app (docs/design.md, ADR-0019): one page, top to bottom. This file only glues Streamlit to
+the pipeline: every decision and every piece of text comes from `eda_agent`.
+
+Streamlit reruns this whole script on each click, so the run's state lives in `st.session_state`:
+the graph (one per run: its saved-reply or Qwen sender counts calls), the nodes that finished,
+the questions waiting for the user. The pipeline starts only from the Run button.
+Docs checked: https://docs.streamlit.io/develop/api-reference/execution-flow/st.form,
+https://docs.streamlit.io/develop/api-reference/widgets/st.radio (index=None starts empty),
+https://docs.langchain.com/oss/python/langgraph/streaming (stream_mode="updates"),
+https://docs.langchain.com/oss/python/langgraph/checkpointers (resume with None, durability).
+"""
+
+import tempfile
+from datetime import datetime
+from pathlib import Path
+from uuid import uuid4
+
+import streamlit as st
+from langgraph.types import Command
+from streamlit.delta_generator import DeltaGenerator
+
+from eda_agent.approval import action_text, check_answers, redo_lines
+from eda_agent.backend import backend, mode_line
+from eda_agent.config import ConfigError
+from eda_agent.graph import (
+    build_chat_graph,
+    build_graph,
+    chat_message,
+    chat_resume,
+    chat_start,
+    chat_state,
+)
+from eda_agent.lines import run_lines
+from eda_agent.llm import LLMError, TooManySteps
+from eda_agent.schemas import Decision, Pending, RedoAsk, SavedInsights
+from eda_agent.stages.before_after import before_after
+from eda_agent.stages.draw import PLOTLY_CONFIG, figure
+from eda_agent.stages.ingest import IngestError, check_input
+from eda_agent.stages.preview import preview
+from eda_agent.stages.report import TEMPLATES, followup_view, results_view
+from eda_agent.stages.stations import chat_stations, stations
+from eda_agent.stages.trail import chat_trail
+from eda_agent.steps import PREVIEW, add_followup_step, followup_rows, rows_text
+
+SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "online_retail_5k.csv"
+PREVIEW_ROWS = 10
+BEFORE_AFTER_ROWS = 10
+State = st.session_state
+
+
+def piece(name: str, **context: object) -> str:
+    """One of the report's own template parts, wrapped in the class its CSS is scoped to."""
+    html = TEMPLATES.get_template(f"parts/{name}.html.j2").render(**context)
+    return f'<div class="lab part">{html}</div>'
+
+
+def _reset() -> None:
+    for key in (
+        "pending", "error", "run_dir", "graph", "send", "config", "chat_graph", "chat_started",
+        "turns", "redo", "redo_typed", "added",
+    ):  # fmt: skip
+        State.pop(key, None)
+    State.phase, State.seen = "idle", []
+
+
+def _new_csv(path: Path) -> None:
+    _reset()
+    State.csv_path = path
+
+
+def stage_upload(data: bytes) -> Path:
+    """A copy of the upload under a fixed file name. The folder goes when the next upload
+    replaces it, or with the session or the server (TemporaryDirectory's finalizer)."""
+    if "stage_dir" in State:
+        State.stage_dir.cleanup()
+    State.stage_dir = tempfile.TemporaryDirectory(prefix="eda_")
+    path = Path(State.stage_dir.name) / "upload.csv"
+    path.write_bytes(data)
+    return path
+
+
+def _use_sample() -> None:
+    """A callback, so it runs before the script: the upload box is then drawn with a new key,
+    which empties it, and cannot go on naming a file the run will not use."""
+    State.upload_key = State.get("upload_key", 0) + 1
+    _new_csv(SAMPLE)
+
+
+def advance(graph_input: object, mapbox: DeltaGenerator) -> None:
+    """Run the graph until it ends or pauses for the user, lighting the stations as nodes finish."""
+    run = {"configurable": {"thread_id": State.run_dir.name}}
+    try:
+        # A click or a reconnect stops this script at its next st call, leaving the stream where
+        # it is. "sync" saves each step before its update arrives, so the next run goes on from
+        # it (`advance(None, ...)`) and no step, so no paid call, happens twice.
+        with (
+            working.container(),
+            st.spinner("Working. A Qwen call can take a minute.", show_time=True),
+        ):
+            for chunk in State.graph.stream(
+                graph_input, run, stream_mode="updates", durability="sync"
+            ):
+                State.seen += [node for node in chunk if node != "__interrupt__"]
+                mapbox.html(piece("stations", stations=stations(State.seen)))
+        tasks = State.graph.get_state(run).tasks
+    except (IngestError, ConfigError, LLMError) as error:
+        State.phase, State.error = "error", str(error)
+        return
+    except Exception as error:  # a crash ends the run too: left "running" it would be retried,
+        # and paid for, on every click. The kind only: its text can quote a cell.
+        State.phase, State.error = "error", type(error).__name__
+        return
+    interrupts = tasks[0].interrupts if tasks else ()
+    if interrupts:
+        State.pending = [Pending.model_validate(p) for p in interrupts[0].value]
+        State.phase = "approve"
+    else:
+        State.phase = "done"
+
+
+def _record(typed: str, result: dict) -> None:
+    """Keep only pointers (folders, a line): every answer is rebuilt from its files."""
+    picked = result.get("picked")
+    State.turns.append(
+        {
+            "typed": typed,
+            "tool": picked.tool if picked else "",
+            "followup": result.get("followup"),
+            "attempt": result.get("attempt"),
+            "reply": result.get("reply") or "",
+            "question": result.get("question"),
+        }
+    )
+
+
+def _chat_failed(typed: str, error: Exception) -> None:
+    """The chat's own error lines (as the terminal prints them): never the exception's text for
+    a crash, which can quote a cell."""
+    if isinstance(error, TooManySteps | LLMError):
+        line = str(error) if isinstance(error, TooManySteps) else f"Error: {error}"
+    else:
+        line = f"Error: that message failed ({type(error).__name__}). The chat goes on."
+    State.turns.append({"typed": typed, "tool": "", "error": line})
+
+
+def _run_chat(typed: str, step) -> None:  # noqa: ANN001
+    """One chat message or one answer to Redo?, with the terminal chat's rules: `start` goes with
+    the first message only and is spent even by a message that fails."""
+    graph = State.chat_graph
+    thread = State.run_dir.name
+    try:
+        with st.spinner("Working. A Qwen call can take a minute.", show_time=True):
+            result = step(graph, thread)
+            if "__interrupt__" in result:  # a re-clean asks "Redo?" before it spends more calls
+                State.redo = RedoAsk.model_validate(result["__interrupt__"][0].value)
+                State.redo_typed = typed
+                return
+            State.redo = None
+            _record(typed, result)  # inside: a rerun can stop the script as the spinner closes
+    except Exception as error:  # noqa: BLE001  a failed message never ends the chat
+        State.redo = None
+        _chat_failed(typed, error)
+
+
+def _add(folder: Path) -> None:
+    graph = State.chat_graph
+    try:
+        State.added = add_followup_step(chat_state(graph, State.run_dir.name), folder)
+    except Exception as error:  # the kind only: its text can quote a cell
+        State.added = f"Error: adding to the report failed ({type(error).__name__})."
+
+
+def new_message(message: str) -> None:
+    if "chat_graph" not in State:
+        State.chat_graph = build_chat_graph(State.config, State.send)
+        State.turns = []
+    values = State.graph.get_state({"configurable": {"thread_id": State.run_dir.name}}).values
+    start = None if State.get("chat_started") else chat_start(values)
+    State.chat_started = True
+    _run_chat(message, lambda g, t: chat_message(g, t, message, start=start))
+
+
+def answer_redo(yes: bool) -> None:
+    _run_chat(State.redo_typed, lambda g, t: chat_resume(g, t, yes))
+
+
+def show_turn(index: int, turn: dict, *, latest: bool) -> None:
+    """One chat answer, rebuilt from its folder: its short map, claims, chart or rows, tags."""
+    tool = turn["tool"]
+    # A failed message drew nothing a map could vouch for: heading only.
+    shown = [] if turn.get("error") else chat_stations(tool)
+    st.html(piece("chat_head", typed=turn["typed"], stations=shown))
+    if turn.get("error"):
+        st.text(turn["error"])
+        return
+    folder = turn["followup"]
+    if folder:
+        view = followup_view(folder, State.run_dir)
+        saved = SavedInsights.model_validate_json((folder / "insights.json").read_text("utf-8"))
+        st.html(piece("chat_claims", **view))
+        if tool == "chart" and view["div"]:
+            st.plotly_chart(
+                figure(view["table"].spec, view["table"], view["form"]),
+                theme=None,
+                width="stretch",
+                key=f"chat_chart_{index}",
+                config=PLOTLY_CONFIG,
+            )
+        if tool == "sql":  # the rows are read from the file, never kept in the state
+            columns, rows, count = followup_rows(folder)
+            st.text(rows_text(columns, [], count, folder / "result.csv").splitlines()[0])
+            st.html(piece("preview", columns=columns, rows=rows[:PREVIEW]))
+        st.html(piece("trail_lines", trail=chat_trail(tool, saved)))
+        if latest:
+            # A callback runs before the script, so the report's download below reads the new
+            # file in the same run (on_click docs: https://docs.streamlit.io/develop/api-reference/widgets/st.button).
+            st.button("Add to report", key=f"add_{index}", on_click=_add, args=(folder,))
+        if latest and State.get("added"):
+            st.text(State.added)
+    elif turn.get("attempt"):
+        attempt = turn["attempt"]
+        st.text("\n".join(run_lines(attempt, attempt / "report.html", turn.get("question"))))
+    if turn.get("reply"):
+        st.text(turn["reply"])  # code's line, or Qwen's reason: plain text
+
+
+def show_chat() -> None:
+    st.html(piece("chat_heading"))
+    for index, turn in enumerate(State.get("turns", [])):
+        show_turn(index, turn, latest=index == len(State.turns) - 1)
+    if State.get("redo") is not None:
+        st.text("\n".join(redo_lines(State.redo)))
+        yes, no = st.columns(2)
+        if yes.button("Yes, redo the cleaning", type="primary"):
+            answer_redo(True)
+            st.rerun()
+        if no.button("No, keep what I have"):
+            answer_redo(False)
+            st.rerun()
+    # st.chat_input: https://docs.streamlit.io/develop/api-reference/chat/st.chat_input
+    message = st.chat_input("Ask a follow-up", disabled=State.get("redo") is not None)
+    if message:
+        State.added = ""
+        new_message(message.strip())
+        st.rerun()
+
+
+def show_results() -> None:
+    """The answer, trail, charts with their claims, before and after, downloads: the report's own
+    parts (one view for both), with each chart drawn by `st.plotly_chart`. `st.html` would drop
+    a chart's script (ADR-0019), so no chart goes through it."""
+    run = {"configurable": {"thread_id": State.run_dir.name}}
+    values = State.graph.get_state(run).values
+    insights = SavedInsights.model_validate_json(
+        (State.run_dir / "insights.json").read_text(encoding="utf-8")
+    )
+    view = results_view(
+        values["question"],
+        values["inspected"],
+        values["plan"],
+        values["decisions"],
+        values["cleaning"],
+        insights,
+    )
+    st.html(piece("answer", question=values["question"], **view))
+    st.html(piece("trail", **view))
+    st.html(piece("charts_heading"))
+    for c in view["charts"]:
+        st.html(piece("chart_head", c=c))
+        if c["div"]:
+            st.plotly_chart(
+                figure(c["table"].spec, c["table"], c["form"]),
+                theme=None,
+                width="stretch",
+                key=f"chart_{c['n']}",
+                config=PLOTLY_CONFIG,
+            )
+        elif not c["note"]:
+            st.text("No rows to draw.")
+        st.html(piece("chart_foot", c=c))
+    st.html(piece("findings_tail", **view))
+    cleaning = values["cleaning"]
+    st.html(
+        piece(
+            "before_after",
+            ba=before_after(State.run_dir, BEFORE_AFTER_ROWS, changed_only=True),
+            rows_before=cleaning.rows_before,
+            rows_after=cleaning.rows_after,
+        )
+    )
+    st.html(piece("dropped", **view))
+    for label, name, mime in (
+        ("Download cleaned.csv", "cleaned.csv", "text/csv"),
+        ("Download report.html", "report.html", "text/html"),
+    ):
+        # on_click="ignore": a click must not rerun the script. Streamlit 1.68:
+        # https://docs.streamlit.io/develop/api-reference/widgets/st.download_button
+        st.download_button(
+            label,
+            (State.run_dir / name).read_bytes(),
+            file_name=name,
+            mime=mime,
+            on_click="ignore",
+            key=f"download_{name}",
+        )
+
+
+st.set_page_config(page_title="Agentic EDA", layout="centered")
+st.html(piece("style"))
+State.setdefault("phase", "idle")
+State.setdefault("seen", [])
+
+top, preview_box = st.container(), st.container()
+mapbox = st.empty()  # one slot, replaced at every update (a container would stack them)
+working = st.empty()  # the spinner with its seconds, while the graph runs
+form_box, result_box = st.container(), st.container()
+
+with top:
+    st.html('<div class="lab"><h1>Agentic EDA</h1></div>')
+    st.html(piece("mode", line=mode_line()))
+    upload = st.file_uploader(
+        "Choose a CSV", type="csv", key=f"upload_{State.get('upload_key', 0)}"
+    )
+    # file_id, not name and size: a file added again, or edited, is a new upload.
+    if upload is not None and State.get("uploaded") != upload.file_id:
+        State.uploaded = upload.file_id
+        _new_csv(stage_upload(upload.getvalue()))
+    st.button("Use the sample file", on_click=_use_sample)
+    question = st.text_input("Your question (optional)")
+    csv_path = State.get("csv_path")
+    if st.button("Run", type="primary", disabled=csv_path is None or State.phase != "idle"):
+        try:
+            check_input(csv_path)
+            config, send = backend()
+            State.run_dir = Path("runs") / f"{datetime.now():%Y-%m-%d_%H%M%S}_{uuid4().hex[:4]}"
+            State.run_dir.mkdir(parents=True)
+            State.config, State.send = config, send  # the chat continues with this same sender
+            State.graph = build_graph(config, send)
+            State.phase = "running"
+            advance(
+                {"csv_path": csv_path, "run_dir": State.run_dir, "question": question or None},
+                mapbox,
+            )
+        except (IngestError, ConfigError, LLMError) as error:
+            State.phase, State.error = "error", str(error)
+
+if State.phase == "running":  # an earlier run of this script was stopped in the middle
+    advance(None, mapbox)
+
+if csv_path is not None:
+    try:
+        columns, rows = preview(csv_path, PREVIEW_ROWS)
+        preview_box.html(piece("preview", columns=columns, rows=rows))
+    except Exception as error:  # a file DuckDB cannot read as CSV: say so, the run would too
+        preview_box.error("This file could not be read as a CSV.")
+        preview_box.code(type(error).__name__)
+
+if State.phase != "idle":
+    mapbox.html(
+        piece(
+            "stations",
+            stations=stations(
+                State.seen, waiting=State.phase == "approve", finished=State.phase == "done"
+            ),
+        )
+    )
+
+if State.phase == "error":
+    result_box.error("The run stopped.")
+    result_box.code(State.error)  # plain text: an error line can quote the data
+
+if State.phase == "approve":
+    with form_box.form("approve", border=False):
+        st.text("These fixes need your answer. A fix is never applied without a yes.")
+        for p in State.pending:
+            heading = f"{p.issue_id} dismissed" if p.restore else f"{p.issue_id} {p.severity}"
+            st.text(f"{heading}: {p.explanation}")  # Qwen's words: plain text, never markdown
+            st.text(action_text(p))
+            st.radio(
+                "Restore and apply?" if p.restore else "Apply this fix?",
+                ["Yes", "No"],
+                index=None,
+                horizontal=True,
+                key=f"answer_{p.issue_id}",
+            )
+            st.text_input("Note (optional)", key=f"note_{p.issue_id}")
+        submitted = st.form_submit_button("Approve fixes", type="primary")
+    if submitted:
+        answers = [State.get(f"answer_{p.issue_id}") for p in State.pending]
+        if None in answers:
+            form_box.error("Answer every fix first.")
+        else:
+            decisions = [
+                Decision(
+                    issue_id=p.issue_id,
+                    approved=answer == "Yes",
+                    note=State.get(f"note_{p.issue_id}", "").strip(),
+                    source="you",
+                )
+                for p, answer in zip(State.pending, answers, strict=True)
+            ]
+            check_answers(State.pending, decisions)
+            State.phase = "running"
+            advance(Command(resume=[d.model_dump() for d in decisions]), mapbox)
+            st.rerun()
+
+if State.phase == "done":
+    result_box.text(f"Done. The report is {(State.run_dir / 'report.html').as_posix()}")
+    with result_box:
+        show_results()
+        show_chat()

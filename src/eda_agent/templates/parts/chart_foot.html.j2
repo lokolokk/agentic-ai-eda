@@ -1,0 +1,3 @@
+{% import "parts/macros.html.j2" as m %}{% if c.note %}<p class="muted">Code checked: {{ c.note }}</p>
+{% endif %}{% for k in c.claims %}{{ m.claim(k) }}{% endfor %}{% for k in c.lost %}{{ m.lost(k) }}{% endfor %}{% if c.rest %}<p>{{ c.rest }}</p>
+{% endif %}
