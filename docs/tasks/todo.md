@@ -217,15 +217,15 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 ### Checkpoint C (after T21)
 
 - [x] (audit done 2026-12-22: 3 chart fixes made; left as they are: no thousands commas in Qwen's claim text, the `⚠` glyph in banners, no table twin behind each chart) `unslop` audit and `dataviz` check on the app; ruff, pytest, `/verify` pass; screenshots; the 5-minute walkthrough on the sample on saved replies; review with the user (optional paid run with OK)
-- [ ] **Reminder for the user (asked 2026-12-22): test the app by hand.** Free, saved replies: `$env:EDA_AGENT_REPLIES = "tests/replies/sample"; uv run streamlit run app/main.py`, then `Remove-Item Env:EDA_AGENT_REPLIES`. The user's own manual test will use real Qwen on purpose (paid, about 5 or 6 calls on the sample; the user knows and accepts this): no replies variable set, and pass the settings file: `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env streamlit run app/main.py` from the worktree (the app does not read `.env` by itself). The page now says which mode it is in (done 2026-12-22); the free demo on real recorded answers is in the README ("The app").
-- [ ] Final review (plan rule 19): one fresh session, one `/code-review medium` on `src/` and `app/` only; no `review-2axis`, no subagents; the plan check against this file is done here
+- [x] **Reminder for the user (asked 2026-12-22): test the app by hand.** Free, saved replies: `$env:EDA_AGENT_REPLIES = "tests/replies/sample"; uv run streamlit run app/main.py`, then `Remove-Item Env:EDA_AGENT_REPLIES`. The user's own manual test will use real Qwen on purpose (paid, about 5 or 6 calls on the sample; the user knows and accepts this): no replies variable set, and pass the settings file: `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env streamlit run app/main.py` from the worktree (the app does not read `.env` by itself). The page now says which mode it is in (done 2026-12-22); the free demo on real recorded answers is in the README ("The app"). (done 2026-12-22, real Qwen)
+- [x] Final review (plan rule 19): one fresh session, one `/code-review medium` on `src/` and `app/` only; no `review-2axis`, no subagents; the plan check against this file is done here (done 2026-12-22: 5 findings, all fixed)
 
 ## Phase 5: wrap up
 
 - [x] `architecture.md` "Built so far" (milestone 6), README (the chat tools, a saved-reply example, the local-model note), glossary (one Tool entry; Router, Turn, Follow-up, Picked rows, Re-clean attempt, Redo)
 - [x] `handoff.md` (M6 → M7)
 - [x] Review the branch: `no-mistakes` not installed (see the handoff); a fresh read-only session ran `/code-review` and `review-2axis` (17 findings). Fixed with new tests: a crash in one chat message, terminal escape codes, formula cells in `result.csv`, typing `y/n` at the approval prompt, the "10 seconds" wording. The rest is listed in the handoff
-- [ ] PR without Claude attribution; CI green; the user merges
+- [x] PR without Claude attribution; CI green; the user merges (done: PR #7 for M6, PR #8 for the app)
 
 ## Before M7: improvements from the user's play-testing
 
