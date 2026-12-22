@@ -184,7 +184,7 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 ### T17: Cleaner keeps input row numbers (S)
 
 - `cleaned.parquet` keeps no input row number today, so changed cells cannot be shown next to the input.
-- [ ] The cleaner also writes `cleaned_rows.parquet` (input row number per cleaned row); `before_after(run_dir, n)` returns the first n rows with changed cells marked and the removed rows listed
+- [x] The cleaner also writes `cleaned_rows.parquet` (input row number per cleaned row); `before_after(run_dir, n)` returns the first n rows with changed cells marked and the removed rows listed
 - Check: hand-count test on a tiny CSV (a trimmed cell marked, a dropped duplicate listed); `cleaned.csv` and `cleaned.parquet` are byte for byte what they were
 - Files: `src/eda_agent/stages/clean.py`, `src/eda_agent/stages/before_after.py`, `tests/test_before_after.py`
 

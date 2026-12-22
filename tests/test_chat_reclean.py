@@ -114,7 +114,8 @@ def test_yes_cleans_the_input_again_into_a_new_folder(tmp_path: Path) -> None:
     attempt = tmp_path / "attempt_1"
     assert "__interrupt__" not in state and state["attempt"] == attempt
     assert sorted(p.name for p in attempt.iterdir()) == [
-        "cleaned.csv", "cleaned.parquet", "cleaning_log.json", "insights.json", "llm_log.jsonl",
+        "cleaned.csv", "cleaned.parquet", "cleaned_rows.parquet", "cleaning_log.json",
+        "insights.json", "llm_log.jsonl",
         "plan.json", "profile_clean.json", "report.html",
     ]  # fmt: skip
     assert rows_of(attempt / "cleaned.parquet") == [(None, 4), ("MUG", 6), ("HOLDER", 12)]

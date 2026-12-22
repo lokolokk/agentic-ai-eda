@@ -38,7 +38,8 @@ It passes only if all of these hold:
 - Exit code 0, and it prints `Report: runs/<date_time>/report.html (4 findings, 3 charts, 1 dropped)` as its last line. There is no `Answer:` line without a question.
 - Run it again with `--question "which countries buy the most?"`: it prints `Answer: United Kingdom bought the most: 42845 units.` between the `Cleaned:` and `Report:` lines, and the `Report:` line ends `(3 findings, 3 charts, 1 dropped)`. (The saved answer has no `✓` in the line; the report adds it.)
 - It prints `Cleaned: runs/<date_time>/cleaned.csv (4,909 rows, 3 applied, 0 undone)` just before the `Report:` line.
-- That run folder holds `data.parquet`, `llm_log.jsonl`, `plan.json`, `profile.json`, `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json`, `profile_clean.json`, `insights.json` and `report.html`.
+- That run folder holds `data.parquet`, `llm_log.jsonl`, `plan.json`, `profile.json`, `cleaned.parquet`, `cleaned.csv`, `cleaned_rows.parquet`, `cleaning_log.json`, `profile_clean.json`, `insights.json` and `report.html`.
+- `cleaned.parquet` and `cleaned.csv` are byte for byte the same as before `cleaned_rows.parquet` existed (sha256 of the first starts `7b99d608`, of the csv `3549154c`).
 - `profile.json` says `rows` 5000 and `duplicate_rows` 79 (the input is never changed).
 - `profile_clean.json` says `rows` 4909 and `duplicate_rows` 0. By hand in DuckDB: 4,921 distinct rows, minus 12 with `UnitPrice` 0. `--yes` on the saved replies approves drop duplicates and that drop (the negative-quantity drop stays dismissed) and trims `Description` on its own.
 - `cleaning_log.json` lists 3 operations, all `applied`, none `undone`.

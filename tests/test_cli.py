@@ -106,6 +106,7 @@ def test_sample_runs_end_to_end(
     assert sorted(p.name for p in run_dir.iterdir()) == [
         "cleaned.csv",
         "cleaned.parquet",
+        "cleaned_rows.parquet",
         "cleaning_log.json",
         "data.parquet",
         "insights.json",

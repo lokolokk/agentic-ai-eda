@@ -147,6 +147,7 @@ def test_the_input_is_never_changed_and_the_outputs_hold_only_the_data(tmp_path:
     assert sorted(p.name for p in out.iterdir()) == [
         "cleaned.csv",
         "cleaned.parquet",
+        "cleaned_rows.parquet",
         "cleaning_log.json",
     ]
     assert (out / "cleaned.csv").read_text(encoding="utf-8").splitlines() == ["d,q", "a,1", "b,"]
