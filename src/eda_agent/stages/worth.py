@@ -12,6 +12,7 @@ from eda_agent.schemas import ChartSpec, TotalsRow, TotalsTable
 
 MIN_POINTS = 5  # a line over time needs this many points to show a trend
 TREND = "It can't show a trend."
+LOG_NOTE = "Drawn on a straight axis from 0: bar lengths on a log scale would mislead."
 
 
 def measure_words(spec: ChartSpec, measure_name: str) -> str:
@@ -47,6 +48,8 @@ def worth(spec: ChartSpec, table: TotalsTable) -> tuple[str, str]:
             value = number(only.value)
             words = measure_words(spec, table.measure_name)
             return "text", f"Only one {what} in the data: {only.label}. {words}: {value}."
+        if spec.log_scale and spec.type in ("bar", "histogram"):
+            return form, LOG_NOTE
         return form, ""
     points = len(drawn(table))
     if not points or points >= MIN_POINTS:

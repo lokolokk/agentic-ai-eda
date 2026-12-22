@@ -86,7 +86,7 @@ def test_histogram_draws_bins() -> None:
 
 
 def test_log_scale_sets_a_log_axis() -> None:
-    s = spec(log_scale=True)
+    s = spec(type="line", by="InvoiceDate", time_step="day", log_scale=True)  # a bar is never log
     assert figure_data(draw(s, table(s, ("A", 1, "group"))))["layout"]["yaxis"]["type"] == "log"
 
 

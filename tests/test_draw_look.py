@@ -62,7 +62,7 @@ def test_value_axis_starts_at_zero() -> None:
 
 
 def test_a_log_axis_cannot_start_at_zero_so_it_is_left_alone() -> None:
-    s = spec(log_scale=True)
+    s = spec(type="line", by="InvoiceDate", time_step="day", log_scale=True)  # a bar is never log
     layout = figure(s, table(s, ("A", 10, "group"))).layout
     assert layout.yaxis.type == "log"
     assert layout.yaxis.rangemode is None

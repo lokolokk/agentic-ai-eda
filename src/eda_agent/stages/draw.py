@@ -58,11 +58,13 @@ def figure(spec: ChartSpec, table: TotalsTable, form: str | None = None) -> go.F
             textposition="top center",
         )
     else:
+        # An empty bin of a histogram says nothing: twenty zeros would bury the one tall bar.
+        skip_zero = spec.type == "histogram"
         trace = go.Bar(
             x=labels,
             y=values,
             marker={"color": COLOR},
-            text=[number(v) for v in values],
+            text=["" if skip_zero and not v else number(v) for v in values],
             textposition="outside",
             cliponaxis=False,
         )
@@ -70,13 +72,19 @@ def figure(spec: ChartSpec, table: TotalsTable, form: str | None = None) -> go.F
         x_title = spec.time_step.capitalize()
     else:
         x_title = spec.measure if spec.type == "histogram" else spec.by
-    log = spec.log_scale
+    # A bar's length must mean its size, so only a line may use a log axis (see worth).
+    log = spec.log_scale and form == "line"
     fig = go.Figure(trace)
     fig.update_layout(
         title={"text": escape(spec.title)},
         xaxis={"title": {"text": escape(x_title)}, "type": "category"},
         yaxis={
-            "title": {"text": escape(measure_words(spec, table.measure_name))},
+            # A histogram's bars count rows, whatever its title calls the spread.
+            "title": {
+                "text": "Rows"
+                if spec.type == "histogram"
+                else escape(measure_words(spec, table.measure_name))
+            },
             "type": "log" if log else "linear",
             # a log axis cannot start at 0
             **({} if log else {"rangemode": "tozero"}),
