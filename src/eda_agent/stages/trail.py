@@ -29,6 +29,7 @@ class TrailLine:
     tag: str
     text: str
     detail: list[str] = field(default_factory=list)
+    note: str = ""  # said after the text, in grey
 
     @property
     def css(self) -> str:
@@ -55,7 +56,7 @@ def trail(
         if (asked := _approve_line(plan, decisions)) is not None:
             lines.append(asked)
     if cleaning is not None:
-        lines.append(_cell_line(cleaning))
+        lines.append(_cell_line(cleaning, decisions))
     if insights is not None:
         lines.append(
             TrailLine(
@@ -100,7 +101,7 @@ def _approve_line(plan: CleaningPlan, decisions: Sequence[Decision]) -> TrailLin
     return TrailLine(YOU, text, detail)
 
 
-def _cell_line(log: CleaningLog) -> TrailLine:
+def _cell_line(log: CleaningLog, decisions: Sequence[Decision]) -> TrailLine:
     ops = log.operations
     undone = [o for o in ops if o.status == "undone"]
     more = [o for o in ops if o.status == "applied" and o.more_than_planned]
@@ -121,7 +122,12 @@ def _cell_line(log: CleaningLog) -> TrailLine:
             detail.append(
                 f"{o.description}: planned {o.planned} {o.unit}, changed {o.actual} {o.unit}"
             )
-    return TrailLine(CODE, text, detail)
+    # "3 of 3 applied" after "Approved 2" needs saying where the third came from.
+    alone = sum(d.source == "auto" for d in decisions)
+    note = ""
+    if alone:
+        note = f"{alone} ran without asking: {'it loses' if alone == 1 else 'they lose'} nothing"
+    return TrailLine(CODE, text, detail, note)
 
 
 def _claims_line(insights: SavedInsights) -> TrailLine:

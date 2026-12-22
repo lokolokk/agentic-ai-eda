@@ -79,6 +79,13 @@ def stage_upload(data: bytes) -> Path:
     return path
 
 
+def _use_sample() -> None:
+    """A callback, so it runs before the script: the upload box is then drawn with a new key,
+    which empties it, and cannot go on naming a file the run will not use."""
+    State.upload_key = State.get("upload_key", 0) + 1
+    _new_csv(SAMPLE)
+
+
 def advance(graph_input: object, mapbox: DeltaGenerator) -> None:
     """Run the graph until it ends or pauses for the user, lighting the stations as nodes finish."""
     run = {"configurable": {"thread_id": State.run_dir.name}}
@@ -311,13 +318,14 @@ form_box, result_box = st.container(), st.container()
 with top:
     st.html('<div class="lab"><h1>Agentic EDA</h1></div>')
     st.html(piece("mode", line=mode_line()))
-    upload = st.file_uploader("Choose a CSV", type="csv")
+    upload = st.file_uploader(
+        "Choose a CSV", type="csv", key=f"upload_{State.get('upload_key', 0)}"
+    )
     # file_id, not name and size: a file added again, or edited, is a new upload.
     if upload is not None and State.get("uploaded") != upload.file_id:
         State.uploaded = upload.file_id
         _new_csv(stage_upload(upload.getvalue()))
-    if st.button("Use the sample file"):
-        _new_csv(SAMPLE)
+    st.button("Use the sample file", on_click=_use_sample)
     question = st.text_input("Your question (optional)")
     csv_path = State.get("csv_path")
     if st.button("Run", type="primary", disabled=csv_path is None or State.phase != "idle"):
