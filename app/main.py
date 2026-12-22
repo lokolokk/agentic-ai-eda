@@ -6,7 +6,8 @@ the graph (one per run: its saved-reply or Qwen sender counts calls), the nodes 
 the questions waiting for the user. The pipeline starts only from the Run button.
 Docs checked: https://docs.streamlit.io/develop/api-reference/execution-flow/st.form,
 https://docs.streamlit.io/develop/api-reference/widgets/st.radio (index=None starts empty),
-https://docs.langchain.com/oss/python/langgraph/streaming (stream_mode="updates").
+https://docs.langchain.com/oss/python/langgraph/streaming (stream_mode="updates"),
+https://docs.langchain.com/oss/python/langgraph/checkpointers (resume with None, durability).
 """
 
 import tempfile
@@ -71,9 +72,18 @@ def advance(graph_input: object, mapbox: DeltaGenerator) -> None:
     """Run the graph until it ends or pauses for the user, lighting the stations as nodes finish."""
     run = {"configurable": {"thread_id": State.run_dir.name}}
     try:
-        for chunk in State.graph.stream(graph_input, run, stream_mode="updates"):
-            State.seen += [node for node in chunk if node != "__interrupt__"]
-            mapbox.html(piece("stations", stations=stations(State.seen)))
+        # A click or a reconnect stops this script at its next st call, leaving the stream where
+        # it is. "sync" saves each step before its update arrives, so the next run goes on from
+        # it (`advance(None, ...)`) and no step, so no paid call, happens twice.
+        with (
+            working.container(),
+            st.spinner("Working. A Qwen call can take a minute.", show_time=True),
+        ):
+            for chunk in State.graph.stream(
+                graph_input, run, stream_mode="updates", durability="sync"
+            ):
+                State.seen += [node for node in chunk if node != "__interrupt__"]
+                mapbox.html(piece("stations", stations=stations(State.seen)))
         tasks = State.graph.get_state(run).tasks
     except (IngestError, ConfigError, LLMError) as error:
         State.phase, State.error = "error", str(error)
@@ -117,13 +127,14 @@ def _run_chat(typed: str, step) -> None:  # noqa: ANN001
     graph = State.chat_graph
     thread = State.run_dir.name
     try:
-        result = step(graph, thread)
-        if "__interrupt__" in result:  # a re-clean asks "Redo?" before it spends more calls
-            State.redo = RedoAsk.model_validate(result["__interrupt__"][0].value)
-            State.redo_typed = typed
-            return
-        State.redo = None
-        _record(typed, result)
+        with st.spinner("Working. A Qwen call can take a minute.", show_time=True):
+            result = step(graph, thread)
+            if "__interrupt__" in result:  # a re-clean asks "Redo?" before it spends more calls
+                State.redo = RedoAsk.model_validate(result["__interrupt__"][0].value)
+                State.redo_typed = typed
+                return
+            State.redo = None
+            _record(typed, result)  # inside: a rerun can stop the script as the spinner closes
     except Exception as error:  # noqa: BLE001  a failed message never ends the chat
         State.redo = None
         _chat_failed(typed, error)
@@ -274,6 +285,7 @@ State.setdefault("seen", [])
 
 top, preview_box = st.container(), st.container()
 mapbox = st.empty()  # one slot, replaced at every update (a container would stack them)
+working = st.empty()  # the spinner with its seconds, while the graph runs
 form_box, result_box = st.container(), st.container()
 
 with top:
@@ -304,6 +316,9 @@ with top:
             )
         except (IngestError, ConfigError, LLMError) as error:
             State.phase, State.error = "error", str(error)
+
+if State.phase == "running":  # an earlier run of this script was stopped in the middle
+    advance(None, mapbox)
 
 if csv_path is not None:
     try:
