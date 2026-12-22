@@ -34,7 +34,7 @@ from eda_agent.lines import run_lines
 from eda_agent.llm import LLMError, TooManySteps
 from eda_agent.schemas import Decision, Pending, RedoAsk, SavedInsights
 from eda_agent.stages.before_after import before_after
-from eda_agent.stages.draw import figure
+from eda_agent.stages.draw import PLOTLY_CONFIG, figure
 from eda_agent.stages.ingest import IngestError, check_input
 from eda_agent.stages.preview import preview
 from eda_agent.stages.report import TEMPLATES, followup_view, results_view
@@ -183,6 +183,7 @@ def show_turn(index: int, turn: dict, *, latest: bool) -> None:
                 theme=None,
                 width="stretch",
                 key=f"chat_chart_{index}",
+                config=PLOTLY_CONFIG,
             )
         if tool == "sql":  # the rows are read from the file, never kept in the state
             columns, rows, count = followup_rows(folder)
@@ -251,6 +252,7 @@ def show_results() -> None:
                 theme=None,
                 width="stretch",
                 key=f"chart_{c['n']}",
+                config=PLOTLY_CONFIG,
             )
         elif not c["note"]:
             st.text("No rows to draw.")

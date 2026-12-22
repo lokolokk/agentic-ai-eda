@@ -20,6 +20,8 @@ INK = "#1b1f24"
 MUTED = "#5b6470"
 HEIGHT = 420
 SHORT_LINE = 5  # a line with this many points or fewer labels every point
+# No toolbar: it sits on top of the end of a long title. https://plotly.com/python/configuration-options/
+PLOTLY_CONFIG = {"displayModeBar": False}
 PLOTLY_JS = f"https://cdn.plot.ly/plotly-{get_plotlyjs_version()}.min.js"
 
 
@@ -101,7 +103,9 @@ def figure(spec: ChartSpec, table: TotalsTable, form: str | None = None) -> go.F
 
 def draw(spec: ChartSpec, table: TotalsTable, form: str | None = None) -> str:
     """A Plotly div for the figure (`form` as in `figure`)."""
-    return figure(spec, table, form).to_html(full_html=False, include_plotlyjs=False)
+    return figure(spec, table, form).to_html(
+        full_html=False, include_plotlyjs=False, config=PLOTLY_CONFIG
+    )
 
 
 def chart_page(spec: ChartSpec, table: TotalsTable) -> str:

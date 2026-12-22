@@ -12,7 +12,7 @@ Written 2026-12-22. Claims below may be stale: check the repo before relying on 
 
 ## Next, in this order
 
-1. **Ask the user** (still open): the Plotly toolbar covers the end of some chart titles; fix it or leave it? (Likely fix: `config={"displayModeBar": False}` on `st.plotly_chart` and the report's `to_html`; test first.)
+1. **(Done 2026-12-22)** The Plotly toolbar covered the end of some chart titles; the user chose to hide it (`PLOTLY_CONFIG` in `stages/draw.py`, `tests/test_chart_toolbar.py`).
 2. **Final review (plan rule 19):** one `/code-review medium` on `src/` and `app/` only, against `origin/main`. No `review-2axis`, no subagents, no `high`/`max`. Do it early in a fresh session, before reading long docs.
 3. Fix real findings (test first; never edit an old test without the user's yes), then `/verify`.
 4. Ask before `git push`; open the PR; no Claude attribution anywhere; merge is the user's, without squash.
