@@ -15,6 +15,7 @@ Written 2026-12-22. Claims below may be stale: check the repo before relying on 
 1. **(Done 2026-12-22)** The Plotly toolbar covered the end of some chart titles; the user chose to hide it (`PLOTLY_CONFIG` in `stages/draw.py`, `tests/test_chart_toolbar.py`).
 2. **(Done 2026-12-22)** Final review: 5 findings, all fixed (`64ff52f`); 965 tests and `/verify` 3 to 3e passed.
 3. **(Done 2026-12-22)** Free click-through of the app, then one paid run (9 Qwen calls, about 23k input and 3k output tokens); the DuckDB recheck of its numbers matched.
+- Later the same day: two confusing spots fixed (`627eab9`, 967 tests), then a full click test with real Qwen through the whole app (15 calls, about 39k input and 5k output tokens, numbers matched DuckDB). Seen, not fixed: the histogram's x labels are cut off at the bottom.
 4. Ask before `git push`; open the PR; no Claude attribution anywhere; merge is the user's, without squash.
 
 ## Open points to tell the user
