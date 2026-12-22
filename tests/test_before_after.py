@@ -116,3 +116,17 @@ def test_the_cleaned_files_are_the_same_with_or_without_the_row_file(tmp_path: P
         ).fetchall()
     ]
     assert names == ["d", "q", "n"]  # the row file is separate: cleaned.parquet gains no column
+
+
+def test_an_attempt_folder_is_compared_with_the_parent_runs_input(tmp_path: Path) -> None:
+    parent = run_dir(tmp_path)  # the first run: nothing approved
+    attempt = parent / "attempt_1"
+    attempt.mkdir()
+    clean(parent / "data.parquet", saved(*PLAN), attempt)  # a re-clean reads the parent's input
+    assert not (attempt / "data.parquet").exists()
+
+    result = before_after(attempt, 10, data=parent / "data.parquet")
+
+    assert [r.input_row for r in result.rows] == [0, 2, 3]
+    assert result.rows[0].changed == ["d"] and result.rows[0].before == {"d": "MUG "}
+    assert result.removed_total == 1 and result.removed[0].input_row == 1

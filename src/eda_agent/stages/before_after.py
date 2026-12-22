@@ -37,8 +37,10 @@ class BeforeAfter:
     removed_total: int
 
 
-def before_after(run_dir: Path, n: int) -> BeforeAfter:
-    data = glob.escape(str(run_dir / "data.parquet"))
+def before_after(run_dir: Path, n: int, *, data: Path | None = None) -> BeforeAfter:
+    """`data` is the input the cleaning ran on. It defaults to the run folder's own
+    `data.parquet`; a re-clean `attempt_N/` folder has none, so pass the parent run's."""
+    data = glob.escape(str(data or run_dir / "data.parquet"))
     cleaned = glob.escape(str(run_dir / "cleaned.parquet"))
     kept = glob.escape(str(run_dir / "cleaned_rows.parquet"))
     with duckdb.connect() as con:
