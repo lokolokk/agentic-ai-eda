@@ -82,6 +82,10 @@ def build_chat_graph(config: Config, send: Sender | None = None) -> CompiledStat
     (https://docs.langchain.com/oss/python/langgraph/graph-api#edges). The memory is the
     checkpointer's: a thread keeps the keys a new input does not mention
     (https://docs.langchain.com/oss/python/langgraph/checkpointers#threads).
+
+    Build one graph for each chat and never share it between browser sessions (not through
+    `st.cache_resource`): the call count and the saved state both live in the graph, so a shared
+    graph would let one chat's message reset another's count (tests/test_chat_two.py).
     """
     counted = CallLimit(send or qwen_sender(config))
 

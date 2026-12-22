@@ -23,7 +23,7 @@ from eda_agent.schemas import CleaningLog, Decision, Pending, RedoAsk, SavedInsi
 from eda_agent.stages.ingest import IngestError, check_input
 from eda_agent.stages.mask import HIDDEN
 from eda_agent.stages.sql import CANNOT_COUNT
-from eda_agent.steps import add_followup_step
+from eda_agent.steps import add_followup_step, followup_rows, rows_text
 
 
 class NoTerminalError(Exception):
@@ -176,7 +176,11 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             _print_run(attempt, attempt / "report.html", result["question"])
         if result["followup"]:
             _show_follow_up(result["followup"])
-        if result["reply"]:  # a Can't do line, or the rows of a SQL answer
+            if result["picked"].tool == "sql":  # the rows are in result.csv, not in the state
+                folder = result["followup"]
+                text = rows_text(*followup_rows(folder), folder / "result.csv")
+                print(_plain(text))
+        if result["reply"]:  # a Can't do line, or the AI's answer to a re-clean
             print(_plain(result["reply"]))
 
 

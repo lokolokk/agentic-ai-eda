@@ -190,8 +190,8 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 
 ### T18: Chat ready for the app (S)
 
-- [ ] One chat graph per chat, so two browser sessions never share the 8-call count
-- [ ] SQL rows are read from `followups/<n>/result.csv`; the chat state keeps none (ask first: `test_chat_sql.py`)
+- [x] One chat graph per chat, so two browser sessions never share the 8-call count
+- [x] SQL rows are read from `followups/<n>/result.csv`; the chat state keeps none (ask first: `test_chat_sql.py`)
 - Check: a test with two chats, each stopping at its own 8 calls; a SQL answer's state holds no row; the terminal chat prints the same
 - Files: `src/eda_agent/graph.py`, `src/eda_agent/steps.py`, `src/eda_agent/cli.py`, `tests/test_chat_two.py`
 
