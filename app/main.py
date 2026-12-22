@@ -88,6 +88,10 @@ def advance(graph_input: object, mapbox: DeltaGenerator) -> None:
     except (IngestError, ConfigError, LLMError) as error:
         State.phase, State.error = "error", str(error)
         return
+    except Exception as error:  # a crash ends the run too: left "running" it would be retried,
+        # and paid for, on every click. The kind only: its text can quote a cell.
+        State.phase, State.error = "error", type(error).__name__
+        return
     interrupts = tasks[0].interrupts if tasks else ()
     if interrupts:
         State.pending = [Pending.model_validate(p) for p in interrupts[0].value]
