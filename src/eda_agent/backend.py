@@ -18,3 +18,11 @@ def backend() -> tuple[Config, Sender | None]:
             Path(replies)
         )
     return load_config(), None
+
+
+def mode_line() -> str:
+    """One line for the app's page: is Qwen called, or are saved replies played?"""
+    replies = os.environ.get("EDA_AGENT_REPLIES")
+    if replies:
+        return f"Saved replies from {Path(replies).name}: no Qwen calls, free."
+    return "Real Qwen: every run costs money."

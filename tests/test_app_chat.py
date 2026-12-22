@@ -180,3 +180,21 @@ def test_qwens_cant_do_reason_is_shown_as_text(
     at = ask(finish_run(at), "will it rain?")
     assert evil in texts(at)
     assert "evil.example" not in page(at) and "<script>x" not in page(at)
+
+
+def test_the_page_says_when_it_plays_saved_replies_and_which_folder(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    at = start(tmp_path, monkeypatch, "chat_sample")
+    assert "Saved replies from chat_sample: no Qwen calls, free." in page(at)
+    assert str(ROOT) not in page(at)  # the folder's name only, never the path
+
+
+def test_the_page_says_when_a_run_will_call_the_real_qwen(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("EDA_AGENT_REPLIES", raising=False)
+    at = AppTest.from_file(APP, default_timeout=120).run()
+    assert "Real Qwen: every run costs money." in page(at)
+    assert not at.exception

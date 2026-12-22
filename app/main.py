@@ -19,7 +19,7 @@ from langgraph.types import Command
 from streamlit.delta_generator import DeltaGenerator
 
 from eda_agent.approval import action_text, check_answers, redo_lines
-from eda_agent.backend import backend
+from eda_agent.backend import backend, mode_line
 from eda_agent.config import ConfigError
 from eda_agent.graph import (
     build_chat_graph,
@@ -278,6 +278,7 @@ form_box, result_box = st.container(), st.container()
 
 with top:
     st.html('<div class="lab"><h1>Agentic EDA</h1></div>')
+    st.html(piece("mode", line=mode_line()))
     upload = st.file_uploader("Choose a CSV", type="csv")
     if upload is not None and State.get("uploaded") != (upload.name, upload.size):
         State.stage = Path(tempfile.mkdtemp(prefix="eda_")) / "upload.csv"  # a fixed file name

@@ -217,7 +217,7 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 ### Checkpoint C (after T21)
 
 - [ ] `unslop` audit and `dataviz` check on the app; ruff, pytest, `/verify` pass; screenshots; the 5-minute walkthrough on the sample on saved replies; review with the user (optional paid run with OK)
-- [ ] **Reminder for the user (asked 2026-12-22): test the app by hand.** Free, saved replies: `$env:EDA_AGENT_REPLIES = "tests/replies/sample"; uv run streamlit run app/main.py`, then `Remove-Item Env:EDA_AGENT_REPLIES`. The user's own manual test will use real Qwen on purpose (paid, about 5 or 6 calls on the sample; the user knows and accepts this): no variable set, `.env` as usual. Open question: add a line on the page that says "Saved replies: no Qwen calls" or "Real Qwen" (the terminal prints this; the page does not).
+- [ ] **Reminder for the user (asked 2026-12-22): test the app by hand.** Free, saved replies: `$env:EDA_AGENT_REPLIES = "tests/replies/sample"; uv run streamlit run app/main.py`, then `Remove-Item Env:EDA_AGENT_REPLIES`. The user's own manual test will use real Qwen on purpose (paid, about 5 or 6 calls on the sample; the user knows and accepts this): no variable set, `.env` as usual. The page now says which mode it is in (done 2026-12-22); the free demo on real recorded answers is in the README ("The app").
 - [ ] Final review (plan rule 19): one fresh session, one `/code-review medium` on `src/` and `app/` only; no `review-2axis`, no subagents; the plan check against this file is done here
 
 ## Phase 5: wrap up
