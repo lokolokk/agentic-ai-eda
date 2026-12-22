@@ -226,3 +226,7 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 - [x] `handoff.md` (M6 → M7)
 - [x] Review the branch: `no-mistakes` not installed (see the handoff); a fresh read-only session ran `/code-review` and `review-2axis` (17 findings). Fixed with new tests: a crash in one chat message, terminal escape codes, formula cells in `result.csv`, typing `y/n` at the approval prompt, the "10 seconds" wording. The rest is listed in the handoff
 - [ ] PR without Claude attribution; CI green; the user merges
+
+## Before M7: improvements from the user's play-testing
+
+- [ ] **"Which ... more than once?" answers should show the thing asked about and its count** (for example customer and number of receipts), not one example row per group. Universal, not tied to the sample CSV. Keep the checked `✓` claim: today code can only check a claim on rows taken from the file (ADR-0017), so this needs a short design step first.
