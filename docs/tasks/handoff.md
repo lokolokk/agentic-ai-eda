@@ -19,7 +19,7 @@ Written 2026-12-22. Claims below may be stale: check the repo before relying on 
 
 ## Open points to tell the user
 
-- The app listens on all network interfaces by default, so anyone on the network could start paid runs. Suggested: `[server] address = "localhost"` in `.streamlit/config.toml` (not done; ask). The user may still have a server running on port 8501.
+- **(Done 2026-12-22)** The app now listens on this computer only (`.streamlit/config.toml`, `[server] address`). A public demo (M8) must change it. The final review's other 4 findings are fixed too (`tests/test_app_review.py`).
 - Known limits: after a re-clean the Download buttons give the first run's files; claim text has no thousands commas; `⚠` glyph in banners; no table view behind each chart; no cost meter (optional in T20).
 - A real run needs `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env streamlit run app/main.py` (the app does not read `.env` itself). Never read `.env`; no paid calls without the user's OK.
 - The in-app browser: do not click the Download buttons (they open a save dialog for the user).

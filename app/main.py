@@ -68,6 +68,17 @@ def _new_csv(path: Path) -> None:
     State.csv_path = path
 
 
+def stage_upload(data: bytes) -> Path:
+    """A copy of the upload under a fixed file name. The folder goes when the next upload
+    replaces it, or with the session or the server (TemporaryDirectory's finalizer)."""
+    if "stage_dir" in State:
+        State.stage_dir.cleanup()
+    State.stage_dir = tempfile.TemporaryDirectory(prefix="eda_")
+    path = Path(State.stage_dir.name) / "upload.csv"
+    path.write_bytes(data)
+    return path
+
+
 def advance(graph_input: object, mapbox: DeltaGenerator) -> None:
     """Run the graph until it ends or pauses for the user, lighting the stations as nodes finish."""
     run = {"configurable": {"thread_id": State.run_dir.name}}
@@ -146,7 +157,10 @@ def _run_chat(typed: str, step) -> None:  # noqa: ANN001
 
 def _add(folder: Path) -> None:
     graph = State.chat_graph
-    State.added = add_followup_step(chat_state(graph, State.run_dir.name), folder)
+    try:
+        State.added = add_followup_step(chat_state(graph, State.run_dir.name), folder)
+    except Exception as error:  # the kind only: its text can quote a cell
+        State.added = f"Error: adding to the report failed ({type(error).__name__})."
 
 
 def new_message(message: str) -> None:
@@ -298,11 +312,10 @@ with top:
     st.html('<div class="lab"><h1>Agentic EDA</h1></div>')
     st.html(piece("mode", line=mode_line()))
     upload = st.file_uploader("Choose a CSV", type="csv")
-    if upload is not None and State.get("uploaded") != (upload.name, upload.size):
-        State.stage = Path(tempfile.mkdtemp(prefix="eda_")) / "upload.csv"  # a fixed file name
-        State.stage.write_bytes(upload.getvalue())
-        State.uploaded = (upload.name, upload.size)
-        _new_csv(State.stage)
+    # file_id, not name and size: a file added again, or edited, is a new upload.
+    if upload is not None and State.get("uploaded") != upload.file_id:
+        State.uploaded = upload.file_id
+        _new_csv(stage_upload(upload.getvalue()))
     if st.button("Use the sample file"):
         _new_csv(SAMPLE)
     question = st.text_input("Your question (optional)")

@@ -325,6 +325,9 @@ SQL_NOTE = (
     "are never shown to you. Write at most one claim, about the Total. The Total is the only "
     'number you may write: say any condition in words ("two or more invoices", not "2 or more").'
 )
+# A SQL answer's cells are read back from result.csv, and a cell may pass csv's 131,072 limit.
+# The largest value every platform takes: https://docs.python.org/3/library/csv.html#csv.field_size_limit
+csv.field_size_limit(2**31 - 1)
 PREVIEW = 10  # rows of a SQL result printed for the user; all of them go to result.csv
 
 

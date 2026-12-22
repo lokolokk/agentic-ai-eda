@@ -11,3 +11,8 @@ gatherUsageStats = false
 
 [client]
 toolbarMode = "minimal"
+
+[server]
+# This computer only: anyone else on the network could start paid runs. A public demo (M8) must
+# change this.
+address = "localhost"
