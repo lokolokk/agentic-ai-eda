@@ -115,3 +115,17 @@ def test_the_station_map_is_one_row_that_is_replaced_not_one_row_for_each_update
     assert len(maps) == 1
     assert 'station waiting">Approve' in maps[0].proto.body  # paused: Approve waits for you
     assert maps[0].proto.body.count("station done") == 3
+
+
+def test_a_second_run_in_the_same_session_starts_with_every_radio_empty(app: AppTest) -> None:
+    at = run_sample(app)
+    for r in at.radio:
+        r.set_value("Yes")
+    next(t for t in at.text_input if (t.key or "").startswith("note_")).set_value("old note")
+    button(at, "Approve fixes").click().run()
+    assert any("Done." in t.value for t in at.text)
+
+    at = run_sample(at)  # same browser session, same issue ids
+
+    assert len(at.radio) == 3 and all(r.value is None for r in at.radio)
+    assert all(t.value == "" for t in at.text_input if (t.key or "").startswith("note_"))
