@@ -204,7 +204,7 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 ### T20: App: results, before and after, downloads (M)
 
 - [x] The answer, the trail, the charts with their claims and notes, the dropped claims (the T13 pick), the before and after data (T17), downloads of `cleaned.csv` and `report.html`
-- [ ] Optional, not built in T20: a cost meter (Qwen calls and tokens from `llm_log.jsonl`)
+- Dropped (user, 2026-12-23): a cost meter. The user runs on Alibaba's free quota with stop-on-exhaust, so runs cost nothing.
 - Check: `AppTest` finds the ✓ answer, the 3 tags and both download buttons; screenshot
 - Files: `app/main.py`, `tests/test_app.py`
 
