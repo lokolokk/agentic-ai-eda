@@ -1,13 +1,28 @@
-# Handoff: milestone 6 done (PR open or ready) → milestone 7 (the eval)
+# Handoff: Phase 4 built → Checkpoint C (final review, then the PR)
 
-Written 2026-12-20. Claims below may be stale: check the repo before relying on them. Earlier hand-overs are in git history (M6 T1 to T10 → Phase 5: `b71dbf6`; T1 to T6 → T7: `44aee4d`; planning: `0eb87a0`).
+Written 2026-12-22. Claims below may be stale: check the repo before relying on them. Earlier hand-overs are in git history (M6 → M7: see `git log -p docs/tasks/handoff.md`).
 
 ## Where things stand
 
-- Branch `claude/m6-build-938a60` (a worktree). M5 is merged (PR #6). Compare against `origin/main`, never local `main` (stale). Check `git log origin/main..HEAD` and `gh pr list` for the M6 PR: the user merges it, without squash, after CI is green.
-- **M6 is built and reviewed:** the terminal chat (`eda-agent <csv> --chat`) with Chart, SQL, Re-clean and Can't do, `Redo?`, `add`, the 8-call cap. 809 tests pass (3 `live` deselected), ruff clean, `/verify` steps 1 to 3e pass.
-- **Not built yet:** the Streamlit app and the report restyle (Phase 4). The UI design talk happened on 2026-12-21: decisions in `prd.md` (App UI intent), ADR-0018 and the glossary; tasks T11 to T21 in `todo.md`, rules 13 to 18 in `plan.md`.
-- **Next:** Phase 4 (T11) or M7, the user's choice, and only with the user's go.
+- Branch `claude/phase4-build-25ded0` (worktree `.claude/worktrees/phase4-build-25ded0`). **Nothing is pushed.** Compare against `origin/main`, never local `main`.
+- T11 to T21 are built and committed (the report restyle, the Streamlit app `app/main.py`, the chat in the app). Plan and ticks: `todo.md`. Design: `docs/design.md`; decisions: ADR-0018, ADR-0019.
+- After T21: a mode line on the page ("Saved replies ... free" or "Real Qwen ... costs money"), a free demo on `tests/replies/recorded/sample_chat` (README, "The app"), 3 chart fixes from the `unslop`/`dataviz` audit (bars always linear from 0, histogram axis "Rows", no labels on empty bins), and a fix for a run left half-done by a Streamlit rerun (`durability="sync"` + resume with `advance(None)`).
+- 958 tests passed at `bdc51f0`; `/verify` steps 1 to 3f passed during the work.
+- Real-Qwen manual test through the app passed end to end on 2026-12-22 (about 14 calls), on the user's request. The DuckDB recheck of its numbers matched.
+
+## Next, in this order
+
+1. **Ask the user** (still open): the Plotly toolbar covers the end of some chart titles; fix it or leave it? (Likely fix: `config={"displayModeBar": False}` on `st.plotly_chart` and the report's `to_html`; test first.)
+2. **Final review (plan rule 19):** one `/code-review medium` on `src/` and `app/` only, against `origin/main`. No `review-2axis`, no subagents, no `high`/`max`. Do it early in a fresh session, before reading long docs.
+3. Fix real findings (test first; never edit an old test without the user's yes), then `/verify`.
+4. Ask before `git push`; open the PR; no Claude attribution anywhere; merge is the user's, without squash.
+
+## Open points to tell the user
+
+- The app listens on all network interfaces by default, so anyone on the network could start paid runs. Suggested: `[server] address = "localhost"` in `.streamlit/config.toml` (not done; ask). The user may still have a server running on port 8501.
+- Known limits: after a re-clean the Download buttons give the first run's files; claim text has no thousands commas; `⚠` glyph in banners; no table view behind each chart; no cost meter (optional in T20).
+- A real run needs `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env streamlit run app/main.py` (the app does not read `.env` itself). Never read `.env`; no paid calls without the user's OK.
+- The in-app browser: do not click the Download buttons (they open a save dialog for the user).
 
 ## What M6 left (Phase 5, 2026-12-20)
 
