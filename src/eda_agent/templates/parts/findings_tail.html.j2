@@ -1,0 +1,6 @@
+{% import "parts/macros.html.j2" as m %}{% if insights and not any_kept %}<p>No finding passed the check.</p>{% endif %}
+{% if more %}<h2>More findings</h2>
+<ul>
+{% for f in more %}<li>✓ {{ f.text }}{{ m.source(f) }}</li>
+{% endfor %}</ul>
+{% endif %}

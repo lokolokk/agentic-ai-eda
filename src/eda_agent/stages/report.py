@@ -74,15 +74,7 @@ def report(
     ]
     path = run_dir / "report.html"
     shown = [_followup_view(folder, run_dir) for folder in followups]
-    view = _insights_view(question, inspected, plan, decisions, cleaning, insights)
-    view["trail"] = trail(
-        question=question,
-        inspected=inspected,
-        plan=plan,
-        decisions=decisions,
-        cleaning=cleaning,
-        insights=insights,
-    )
+    view = results_view(question, inspected, plan, decisions, cleaning, insights)
     if any(f["div"] for f in shown):
         view["plotly_js"] = (
             PLOTLY_JS  # a follow-up chart needs plotly.js even if the report has none
@@ -102,6 +94,28 @@ def report(
     )
     path.write_text(html, encoding="utf-8")
     return path
+
+
+def results_view(
+    question: str | None,
+    inspected: InspectorResult | None,
+    plan: CleaningPlan | None,
+    decisions: Sequence[Decision],
+    cleaning: CleaningLog | None,
+    insights: SavedInsights | None,
+) -> dict:
+    """What the answer, trail, chart and dropped-claim parts show. The report and the app both
+    draw from this one view (plan rule 15)."""
+    view = _insights_view(question, inspected, plan, decisions, cleaning, insights)
+    view["trail"] = trail(
+        question=question,
+        inspected=inspected,
+        plan=plan,
+        decisions=decisions,
+        cleaning=cleaning,
+        insights=insights,
+    )
+    return view
 
 
 def _insights_view(
@@ -125,6 +139,7 @@ def _insights_view(
                 "n": n,
                 "title": t.spec.title,
                 **_worth_view(t),
+                "table": t,
                 "claims": [v for c, v in views if c.kept and v["chart"] == n],
                 "lost": [v for c, v in views if not c.kept and v["chart"] == n],
                 "rest": _rest_line(t),
@@ -175,7 +190,7 @@ def _worth_view(table: TotalsTable, key: str = "note", draw_it: bool | None = No
         draw_it = bool(table.rows)
     form, note = worth(table.spec, table) if draw_it else ("", "")
     div = draw(table.spec, table, form) if draw_it and form != "text" else ""
-    return {"div": div, key: note}
+    return {"div": div, key: note, "form": form}
 
 
 def _rest_line(table: TotalsTable) -> str:

@@ -23,21 +23,24 @@ from eda_agent.backend import backend
 from eda_agent.config import ConfigError
 from eda_agent.graph import build_graph
 from eda_agent.llm import LLMError
-from eda_agent.schemas import Decision, Pending
+from eda_agent.schemas import Decision, Pending, SavedInsights
+from eda_agent.stages.before_after import before_after
+from eda_agent.stages.draw import figure
 from eda_agent.stages.ingest import IngestError, check_input
 from eda_agent.stages.preview import preview
-from eda_agent.stages.report import TEMPLATES
+from eda_agent.stages.report import TEMPLATES, results_view
 from eda_agent.stages.stations import stations
 
 SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "online_retail_5k.csv"
 PREVIEW_ROWS = 10
+BEFORE_AFTER_ROWS = 10
 State = st.session_state
 
 
 def piece(name: str, **context: object) -> str:
     """One of the report's own template parts, wrapped in the class its CSS is scoped to."""
     html = TEMPLATES.get_template(f"parts/{name}.html.j2").render(**context)
-    return f'<div class="lab">{html}</div>'
+    return f'<div class="lab part">{html}</div>'
 
 
 def _reset() -> None:
@@ -68,6 +71,64 @@ def advance(graph_input: object, mapbox: DeltaGenerator) -> None:
         State.phase = "approve"
     else:
         State.phase = "done"
+
+
+def show_results() -> None:
+    """The answer, trail, charts with their claims, before and after, downloads: the report's own
+    parts (one view for both), with each chart drawn by `st.plotly_chart`. `st.html` would drop
+    a chart's script (ADR-0019), so no chart goes through it."""
+    run = {"configurable": {"thread_id": State.run_dir.name}}
+    values = State.graph.get_state(run).values
+    insights = SavedInsights.model_validate_json(
+        (State.run_dir / "insights.json").read_text(encoding="utf-8")
+    )
+    view = results_view(
+        values["question"],
+        values["inspected"],
+        values["plan"],
+        values["decisions"],
+        values["cleaning"],
+        insights,
+    )
+    st.html(piece("answer", question=values["question"], **view))
+    st.html(piece("trail", **view))
+    st.html(piece("charts_heading"))
+    for c in view["charts"]:
+        st.html(piece("chart_head", c=c))
+        if c["div"]:
+            st.plotly_chart(
+                figure(c["table"].spec, c["table"], c["form"]),
+                theme=None,
+                width="stretch",
+                key=f"chart_{c['n']}",
+            )
+        elif not c["note"]:
+            st.text("No rows to draw.")
+        st.html(piece("chart_foot", c=c))
+    st.html(piece("findings_tail", **view))
+    cleaning = values["cleaning"]
+    st.html(
+        piece(
+            "before_after",
+            ba=before_after(State.run_dir, BEFORE_AFTER_ROWS, changed_only=True),
+            rows_before=cleaning.rows_before,
+            rows_after=cleaning.rows_after,
+        )
+    )
+    st.html(piece("dropped", **view))
+    for label, name, mime in (
+        ("Download cleaned.csv", "cleaned.csv", "text/csv"),
+        ("Download report.html", "report.html", "text/html"),
+    ):
+        # on_click="ignore": a click must not rerun the script. Streamlit 1.68's download_button.
+        st.download_button(
+            label,
+            (State.run_dir / name).read_bytes(),
+            file_name=name,
+            mime=mime,
+            on_click="ignore",
+            key=f"download_{name}",
+        )
 
 
 st.set_page_config(page_title="Agentic EDA", layout="centered")
@@ -165,3 +226,5 @@ if State.phase == "approve":
 
 if State.phase == "done":
     result_box.text(f"Done. The report is {(State.run_dir / 'report.html').as_posix()}")
+    with result_box:
+        show_results()

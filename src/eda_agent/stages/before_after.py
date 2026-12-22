@@ -32,14 +32,19 @@ class RemovedRow:
 @dataclass
 class BeforeAfter:
     columns: list[str]
-    rows: list[AfterRow]  # the first n cleaned rows, in input order
+    rows: list[AfterRow]  # the first n cleaned rows (or the first n changed ones), in input order
     removed: list[RemovedRow]  # the first n removed rows
     removed_total: int
+    changed_rows: int = 0  # kept rows with at least one changed cell, all of them
+    changed_cells: int = 0  # changed cells in the kept rows, all of them
 
 
-def before_after(run_dir: Path, n: int, *, data: Path | None = None) -> BeforeAfter:
+def before_after(
+    run_dir: Path, n: int, *, data: Path | None = None, changed_only: bool = False
+) -> BeforeAfter:
     """`data` is the input the cleaning ran on. It defaults to the run folder's own
-    `data.parquet`; a re-clean `attempt_N/` folder has none, so pass the parent run's."""
+    `data.parquet`; a re-clean `attempt_N/` folder has none, so pass the parent run's.
+    `changed_only` returns the first n rows that have a changed cell, not the first n rows."""
     data = glob.escape(str(data or run_dir / "data.parquet"))
     cleaned = glob.escape(str(run_dir / "cleaned.parquet"))
     kept = glob.escape(str(run_dir / "cleaned_rows.parquet"))
@@ -49,33 +54,41 @@ def before_after(run_dir: Path, n: int, *, data: Path | None = None) -> BeforeAf
             name for name, *_ in con.execute("DESCRIBE SELECT * FROM read_parquet(?)", [cleaned])
             .fetchall()
         ]  # fmt: skip
-        text = ", ".join(f"CAST({quote(c)} AS VARCHAR)" for c in names)
-        after = con.execute(
-            f"SELECT k.input_row, {text} FROM read_parquet(?, file_row_number=true) c "
+        now = ", ".join(f"CAST(c.{quote(c)} AS VARCHAR)" for c in names)
+        was = ", ".join(f"CAST(d.{quote(c)} AS VARCHAR)" for c in names)
+        differs = [
+            f"(CAST(c.{quote(c)} AS VARCHAR) IS DISTINCT FROM CAST(d.{quote(c)} AS VARCHAR))"
+            for c in names
+        ]
+        join = (
+            "FROM read_parquet(?, file_row_number=true) c "
             "JOIN read_parquet(?, file_row_number=true) k USING (file_row_number) "
-            "ORDER BY k.input_row LIMIT ?",
-            [cleaned, kept, n],
+            "JOIN read_parquet(?, file_row_number=true) d ON d.file_row_number = k.input_row"
+        )
+        args = [cleaned, kept, data]
+        cells = " + ".join(f"CAST({d} AS INTEGER)" for d in differs)
+        where = f"WHERE {' OR '.join(differs)}" if changed_only else ""
+        found = con.execute(
+            f"SELECT k.input_row, {now}, {was} {join} {where} ORDER BY k.input_row LIMIT ?",
+            [*args, n],
         ).fetchall()
-        before = {
-            row[0]: row[1:]
-            for row in con.execute(
-                f"SELECT file_row_number, {text} FROM read_parquet(?, file_row_number=true) "
-                "WHERE file_row_number IN (SELECT unnest(?::BIGINT[]))",
-                [data, [r[0] for r in after]],
-            ).fetchall()
-        }
+        totals = con.execute(
+            f"SELECT count(*) FILTER (WHERE {cells} > 0), coalesce(sum({cells}), 0) {join}", args
+        ).fetchone()
         rows = []
-        for input_row, *cells in after:
-            was = before[input_row]
-            changed = [c for c, now, old in zip(names, cells, was, strict=True) if now != old]
+        width = len(names)
+        for input_row, *both in found:
+            cells_now, cells_was = both[:width], both[width:]
+            changed = [c for c, a, b in zip(names, cells_now, cells_was, strict=True) if a != b]
             rows.append(
                 AfterRow(
                     input_row=input_row,
-                    cells=cells,
+                    cells=cells_now,
                     changed=changed,
-                    before={c: was[names.index(c)] for c in changed},
+                    before={c: cells_was[names.index(c)] for c in changed},
                 )
             )
+        text = ", ".join(f"CAST({quote(c)} AS VARCHAR)" for c in names)
         gone = (
             "FROM read_parquet(?, file_row_number=true) WHERE file_row_number "
             "NOT IN (SELECT input_row FROM read_parquet(?))"
@@ -88,4 +101,11 @@ def before_after(run_dir: Path, n: int, *, data: Path | None = None) -> BeforeAf
                 [data, kept, n],
             ).fetchall()
         ]
-    return BeforeAfter(columns=names, rows=rows, removed=removed, removed_total=total)
+    return BeforeAfter(
+        columns=names,
+        rows=rows,
+        removed=removed,
+        removed_total=total,
+        changed_rows=totals[0],
+        changed_cells=int(totals[1]),
+    )

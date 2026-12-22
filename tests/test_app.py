@@ -129,3 +129,70 @@ def test_a_second_run_in_the_same_session_starts_with_every_radio_empty(app: App
 
     assert len(at.radio) == 3 and all(r.value is None for r in at.radio)
     assert all(t.value == "" for t in at.text_input if (t.key or "").startswith("note_"))
+
+
+# --- T20: the results ---
+
+
+def finished(at: AppTest, question: str = "which countries buy the most?") -> AppTest:
+    """Answer like `--yes` does on the sample: apply the two fixes, leave the dismissed one."""
+    at = run_sample(at, question)
+    for r in at.radio:
+        r.set_value("No" if r.label == "Restore and apply?" else "Yes")
+    return button(at, "Approve fixes").click().run()
+
+
+def html_bodies(at: AppTest) -> str:
+    return "\n".join(str(e.proto.body) for e in at.get("html"))
+
+
+def test_the_results_show_the_answer_the_trail_with_its_three_tags_and_the_notes(
+    app: AppTest,
+) -> None:
+    at = finished(app)
+    assert not at.exception
+    page = html_bodies(at)
+    assert "✓ United Kingdom bought the most: 42845 units." in page
+    assert "<h2>How this was made</h2>" in page
+    for tag in ("AI decided", "You decided", "Code checked"):
+        assert tag in page
+    assert "Found 5 issues and planned 4 fixes for your question" in page
+    assert "Approved 2 of 3" in page  # I1 and I3 yes, the restore no: you answered 3
+    assert "Code checked: Only 2 days of data, so this compares the days." in page
+    assert "<h2>Charts</h2>" in page and 'id="chart-1"' in page and 'id="chart-3"' in page
+
+
+def test_the_claims_sit_under_their_chart_in_the_app_too(app: AppTest) -> None:
+    page = html_bodies(finished(app))
+    assert (
+        page.index('id="chart-1"')
+        < page.index("93.73% of all 45712 units sold")
+        < page.index('id="chart-2"')
+    )
+    assert "Norway has 75 order lines." in page.split("<h2>Dropped claims</h2>")[1]
+
+
+def test_a_chart_is_never_handed_to_st_html_whose_scripts_it_would_drop(app: AppTest) -> None:
+    assert "plotly-graph-div" not in html_bodies(finished(app))  # charts go through st.plotly_chart
+
+
+def test_before_and_after_shows_the_changed_rows_with_what_they_were(app: AppTest) -> None:
+    page = html_bodies(finished(app))
+    assert "<h2>Before and after</h2>" in page
+    assert "5,000 rows → 4,909 rows" in page
+    assert "948 cells changed in 948 rows; 91 rows removed." in page
+    assert "was: “POPPY&#39;S PLAYHOUSE BEDROOM ”" in page  # input row 10, counted from 1: row 11
+    assert "<td>11</td>" in page
+
+
+def test_both_downloads_are_there_and_hold_the_files(app: AppTest) -> None:
+    at = finished(app)
+    labels = [b.proto.label for b in at.get("download_button")]
+    assert labels == ["Download cleaned.csv", "Download report.html"]
+    assert not at.exception
+
+
+def test_a_run_without_a_question_has_no_answer_line_but_the_rest(app: AppTest) -> None:
+    page = html_bodies(finished(app, question=""))
+    assert 'class="answer"' not in page and "<h2>How this was made</h2>" in page
+    assert "for your question" not in page

@@ -23,11 +23,11 @@ PLAN = (
 )
 
 
-def run_dir(tmp_path: Path, *items, apply=None) -> Path:
+def run_dir(tmp_path: Path, *items, apply=None, rows=ROWS) -> Path:
     """A run folder: the input as data.parquet, then Clean's files."""
     out = tmp_path / "run"
     out.mkdir()
-    path = table(tmp_path, COLUMNS, ROWS)
+    path = table(tmp_path, COLUMNS, rows)
     (out / "data.parquet").write_bytes(path.read_bytes())
     clean(out / "data.parquet", saved(*items), out, apply=apply)
     return out
@@ -130,3 +130,39 @@ def test_an_attempt_folder_is_compared_with_the_parent_runs_input(tmp_path: Path
     assert [r.input_row for r in result.rows] == [0, 2, 3]
     assert result.rows[0].changed == ["d"] and result.rows[0].before == {"d": "MUG "}
     assert result.removed_total == 1 and result.removed[0].input_row == 1
+
+
+TRIMMED = [("A ", 1, "1"), ("B", 2, "2"), ("C ", 3, "3"), (" D", 4, "4"), ("E", 5, "5")]
+TRIM = planned(op("trim_whitespace", "d", issue_id="I1"), count=3)
+
+
+def test_only_the_changed_rows_can_be_asked_for(tmp_path: Path) -> None:
+    out = run_dir(tmp_path, TRIM, rows=TRIMMED)
+    result = before_after(out, 10, changed_only=True)
+    assert [r.input_row for r in result.rows] == [0, 2, 3]  # rows 1 and 4 were already clean
+    assert [r.before for r in result.rows] == [{"d": "A "}, {"d": "C "}, {"d": " D"}]
+    assert (result.changed_rows, result.changed_cells) == (3, 3)
+
+
+def test_changed_only_stops_at_n_but_the_totals_count_them_all(tmp_path: Path) -> None:
+    result = before_after(run_dir(tmp_path, TRIM, rows=TRIMMED), 2, changed_only=True)
+    assert [r.input_row for r in result.rows] == [0, 2]
+    assert (result.changed_rows, result.changed_cells) == (3, 3)
+
+
+def test_the_totals_are_there_without_changed_only_too(tmp_path: Path) -> None:
+    result = before_after(run_dir(tmp_path, TRIM, rows=TRIMMED), 2)
+    assert [r.input_row for r in result.rows] == [0, 1]
+    assert (result.changed_rows, result.changed_cells) == (3, 3)
+
+
+def test_nothing_changed_means_no_rows_and_zero_totals(tmp_path: Path) -> None:
+    result = before_after(run_dir(tmp_path), 10, changed_only=True)
+    assert result.rows == [] and (result.changed_rows, result.changed_cells) == (0, 0)
+
+
+def test_the_sample_totals_match_plain_duckdb(tmp_path: Path) -> None:
+    # Row 0 of PLAN's data: one trimmed cell in the first kept row (MUG), nothing else changed.
+    result = before_after(run_dir(tmp_path, *PLAN), 10, changed_only=True)
+    assert [(r.input_row, r.changed) for r in result.rows] == [(0, ["d"])]
+    assert (result.changed_rows, result.changed_cells) == (1, 1)
