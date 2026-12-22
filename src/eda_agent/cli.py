@@ -1,13 +1,13 @@
 """The eda-agent command: run the pipeline on one CSV."""
 
 import argparse
-import os
 import sys
 from datetime import datetime
 from pathlib import Path
 
-from eda_agent.approval import approve_all, describe, describe_impact, parse_answer
-from eda_agent.config import Config, ConfigError, load_config
+from eda_agent.approval import action_text, approve_all, describe, describe_impact, parse_answer
+from eda_agent.backend import backend
+from eda_agent.config import Config, ConfigError
 from eda_agent.graph import (
     build_chat_graph,
     chat_message,
@@ -18,7 +18,6 @@ from eda_agent.graph import (
     run_pipeline_state,
 )
 from eda_agent.llm import LLMError, Sender, TooManySteps
-from eda_agent.replay import replay_sender
 from eda_agent.schemas import CleaningLog, Decision, Pending, RedoAsk, SavedInsights
 from eda_agent.stages.ingest import IngestError, check_input
 from eda_agent.stages.mask import HIDDEN
@@ -59,7 +58,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         # Cheap checks first, so a mistake never costs an LLM call.
         check_input(args.csv)
-        config, send = _backend()
+        config, send = backend()
         if not args.yes and not _has_terminal():
             raise NoTerminalError("no one to approve operations; add --yes")
         question = args.question
@@ -293,12 +292,8 @@ def _drop_if_empty(run_dir: Path) -> bool:
 
 def prompt_line(p: Pending) -> str:
     """One line per operation: what it does, how much it touches, what to type."""
-    action = describe(p.operation)
-    if p.operation.op == "drop_duplicates":
-        action = f"drop {p.impact.count} duplicate rows"
-    size = describe_impact(p.impact)
     question = "restore and apply? y/n/note: " if p.restore else "y/n/note: "
-    return _plain(f"{action}   -> {size}   ") + question
+    return _plain(f"{action_text(p)}   ") + question
 
 
 def ask_each(pending: list[Pending]) -> list[Decision]:
@@ -312,17 +307,6 @@ def ask_each(pending: list[Pending]) -> list[Decision]:
         approved, note = answer
         decisions.append(Decision(issue_id=p.issue_id, approved=approved, note=note, source="you"))
     return decisions
-
-
-def _backend() -> tuple[Config, Sender | None]:
-    """Real Qwen from the environment, or saved replies if EDA_AGENT_REPLIES names a folder."""
-    replies = os.environ.get("EDA_AGENT_REPLIES")
-    if replies:
-        print(f"Using saved replies from {replies}: no Qwen calls", file=sys.stderr)
-        return Config(api_key="replay", base_url="replay", model="replay"), replay_sender(
-            Path(replies)
-        )
-    return load_config(), None
 
 
 def _fail(message: str) -> int:

@@ -57,6 +57,14 @@ def describe_impact(impact: Impact) -> str:
     return size
 
 
+def action_text(p: Pending) -> str:
+    """What a waiting operation does and how much it touches, as one line."""
+    action = describe(p.operation)
+    if p.operation.op == "drop_duplicates":
+        action = f"drop {p.impact.count} duplicate rows"
+    return f"{action}   -> {describe_impact(p.impact)}"
+
+
 def describe_lost(lost: int, *, past: bool) -> str:
     """'1 value becomes missing' before the answer, '2 values became missing' after it."""
     if past:

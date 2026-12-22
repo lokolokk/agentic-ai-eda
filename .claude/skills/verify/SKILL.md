@@ -99,6 +99,16 @@ printf '\nunits per day in the UK\nadd\nquit\n' | EDA_AGENT_REPLIES=tests/replie
 
 It passes only if, after the chart lines of 3b, it prints `Added to the report: runs/<date_time>/report.html (1 follow-up)`. That folder then holds `followups.json` (`{"folders": ["followups/1"]}`), and `report.html` has a `Follow-ups` section with `units per day in the UK`, the two `✓` lines and a fourth chart (4 `plotly-graph-div`). Typing `add` twice prints `Already in the report.` the second time; typing it first prints `Nothing to add yet: ask a question first.`
 
+### 3f. The app (scripted, then by eye)
+
+```
+uv run pytest tests/test_app.py -q
+```
+
+It runs the app's script with Streamlit's AppTest on the saved `tests/replies/sample` replies, free. It passes only if: the first screen has a disabled `Run`; "Use the sample file" enables it; a run stops at one form with 3 questions (two `Apply this fix?`, one `Restore and apply?`) with nothing chosen; submitting with one unanswered shows `Answer every fix first.` and writes no `plan.json`; answering all, with a note on the restore, makes `plan.json` hold those answers with `source: "you"` and a `report.html`; and the station map is one row (`Approve` waiting at the pause).
+
+By eye, from the repo root (the config is read from `.streamlit/` there): `EDA_AGENT_REPLIES=tests/replies/sample uv run streamlit run app/main.py --server.headless true --server.port 8599`, open http://localhost:8599, click `Use the sample file` then `Run`: the stations light one by one and stop on `Approve` (amber), the form lists I1, I3 and F4 (dismissed), answering `Yes` to all and `Approve fixes` ends with 8 `✓` stations and `Done. The report is runs/<name>/report.html`. Stop the server and unset `EDA_AGENT_REPLIES` afterwards.
+
 A real run against Qwen is paid: do it only when the user asks (checkpoint C and before the PR).
 
 ## Rules

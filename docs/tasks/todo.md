@@ -197,7 +197,7 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 
 ### T19: App: upload, preview, station map, approval (M)
 
-- [ ] `app/main.py`: upload and the question box, the CSV preview (first rows), the station map lit from the graph's progress (stream mode checked in the LangGraph docs), one approval form with a y/n and an optional note per operation (a dismissed issue reads "restore and apply?", as in the terminal) and "Approve fixes", resumed once
+- [x] `app/main.py`: upload and the question box, the CSV preview (first rows), the station map lit from the graph's progress (stream mode checked in the LangGraph docs), one approval form with a y/n and an optional note per operation (a dismissed issue reads "restore and apply?", as in the terminal) and "Approve fixes", resumed once
 - Check: a Streamlit `AppTest` on saved replies (`tests/replies/sample`) reaches the form, answers one restore and one note, submits, and reaches the results; `plan.json` holds those answers with source `you`; `/verify` gets an app step
 - Files: `app/main.py`, `tests/test_app.py`, `.claude/skills/verify/SKILL.md`
 
