@@ -180,6 +180,7 @@ def _followup_view(folder: Path, report_dir: Path) -> dict:
         "hidden": hidden,
         "note": "" if kept else saved.cannot_answer or "No checked answer.",
         **_worth_view(table, key="worth", draw_it=drawn),
+        "table": table,
         "csv": Path(os.path.relpath(rows, report_dir)).as_posix() if rows.is_file() else "",
     }
 
@@ -342,3 +343,6 @@ def save_insights(run_dir: Path, question: str | None, charts: int, result: Insi
     path = run_dir / "insights.json"
     path.write_text(saved.model_dump_json(indent=2), encoding="utf-8")
     return path
+
+
+followup_view = _followup_view  # the one view of a chat answer, for the report and the app

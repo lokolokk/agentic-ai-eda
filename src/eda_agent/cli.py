@@ -5,7 +5,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from eda_agent.approval import action_text, approve_all, describe, describe_impact, parse_answer
+from eda_agent.approval import action_text, approve_all, parse_answer, redo_lines
 from eda_agent.backend import backend
 from eda_agent.config import Config, ConfigError
 from eda_agent.graph import (
@@ -17,8 +17,11 @@ from eda_agent.graph import (
     run_pipeline,
     run_pipeline_state,
 )
+from eda_agent.lines import one_line as _one_line
+from eda_agent.lines import plain as _plain
+from eda_agent.lines import run_lines
 from eda_agent.llm import LLMError, Sender, TooManySteps
-from eda_agent.schemas import CleaningLog, Decision, Pending, RedoAsk, SavedInsights
+from eda_agent.schemas import Decision, Pending, RedoAsk, SavedInsights
 from eda_agent.stages.ingest import IngestError, check_input
 from eda_agent.stages.mask import HIDDEN
 from eda_agent.stages.sql import CANNOT_COUNT
@@ -92,23 +95,8 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _print_run(folder: Path, report_path: Path, question: str | None) -> None:
-    """What a run (or a re-clean attempt) left in `folder`: cleaned file, answer, report."""
-    log_path = folder / "cleaning_log.json"
-    if log_path.is_file():  # a run that cleaned leaves one; a stand-in pipeline may not
-        log = CleaningLog.model_validate_json(log_path.read_text(encoding="utf-8"))
-        applied = sum(o.status == "applied" for o in log.operations)
-        print(
-            f"Cleaned: {(folder / 'cleaned.csv').as_posix()} "
-            f"({log.rows_after:,} rows, {applied} applied, {len(log.operations) - applied} undone)"
-        )
-    counts = ""
-    insights_path = folder / "insights.json"
-    if insights_path.is_file():  # no file, no counts: a stand-in pipeline may not leave one
-        saved = SavedInsights.model_validate_json(insights_path.read_text(encoding="utf-8"))
-        if question:
-            print(_answer_line(saved))
-        counts = _counts(saved)
-    print(f"Report: {report_path.as_posix()}{counts}")
+    for line in run_lines(folder, report_path, question):
+        print(line)
 
 
 def _ask_question() -> str | None:
@@ -183,33 +171,11 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             print(_plain(result["reply"]))
 
 
-def _plain(text: str) -> str:
-    """Text from Qwen or the data, safe to print: a control character (an escape code that clears
-    the screen, a bell) becomes a space. Lines stay lines."""
-    return "\n".join(
-        "".join(c if c.isprintable() else " " for c in line) for line in text.splitlines()
-    )
-
-
-def _one_line(text: str) -> str:
-    return " ".join(_plain(text).split())
-
-
 def _print_crash(error: Exception) -> None:
     """One line for a crash: the kind of error only. Its text can quote a cell of the data."""
     print(
         f"Error: that message failed ({type(error).__name__}). The chat goes on.", file=sys.stderr
     )
-
-
-def redo_lines(ask: RedoAsk) -> list[str]:
-    """What `y` would change, in code's words: the steps to approve, the ones that run alone, and
-    the ones no longer planned (the rows they dropped before are kept)."""
-    lines = ["This needs different cleaning:"]
-    lines += [f"  new: {describe(p.operation)} -> {describe_impact(p.impact)}" for p in ask.pending]
-    lines += [f"  also, by itself: {describe(op)}" for op in ask.also_runs]
-    lines += [f"  no longer planned: {describe(op)}" for op in ask.dropped]
-    return lines
 
 
 def ask_redo(ask: RedoAsk) -> bool:
@@ -250,22 +216,6 @@ def _show_follow_up(folder: Path) -> None:
             print(f"{count} {'claim' if count == 1 else 'claims'} dropped: {why}")
     if (folder / "chart.html").is_file():  # a SQL answer has no chart
         print(f"Chart: {(folder / 'chart.html').as_posix()}")
-
-
-def _answer_line(saved: SavedInsights) -> str:
-    """The answer code checked, or why there is none."""
-    answer = next((c for c in saved.claims if c.claim.answer), None)
-    if answer and answer.kept:
-        return f"Answer: {_one_line(answer.claim.text)}"
-    if saved.cannot_answer:
-        return f"Answer: can't answer: {_one_line(saved.cannot_answer)}"
-    return "Answer: no checked answer"
-
-
-def _counts(saved: SavedInsights) -> str:
-    findings = sum(c.kept and not c.claim.answer for c in saved.claims)
-    dropped = sum(not c.kept for c in saved.claims)
-    return f" ({findings} findings, {saved.charts} charts, {dropped} dropped)"
 
 
 def _has_terminal() -> bool:

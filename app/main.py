@@ -18,18 +18,28 @@ import streamlit as st
 from langgraph.types import Command
 from streamlit.delta_generator import DeltaGenerator
 
-from eda_agent.approval import action_text, check_answers
+from eda_agent.approval import action_text, check_answers, redo_lines
 from eda_agent.backend import backend
 from eda_agent.config import ConfigError
-from eda_agent.graph import build_graph
-from eda_agent.llm import LLMError
-from eda_agent.schemas import Decision, Pending, SavedInsights
+from eda_agent.graph import (
+    build_chat_graph,
+    build_graph,
+    chat_message,
+    chat_resume,
+    chat_start,
+    chat_state,
+)
+from eda_agent.lines import run_lines
+from eda_agent.llm import LLMError, TooManySteps
+from eda_agent.schemas import Decision, Pending, RedoAsk, SavedInsights
 from eda_agent.stages.before_after import before_after
 from eda_agent.stages.draw import figure
 from eda_agent.stages.ingest import IngestError, check_input
 from eda_agent.stages.preview import preview
-from eda_agent.stages.report import TEMPLATES, results_view
-from eda_agent.stages.stations import stations
+from eda_agent.stages.report import TEMPLATES, followup_view, results_view
+from eda_agent.stages.stations import chat_stations, stations
+from eda_agent.stages.trail import chat_trail
+from eda_agent.steps import PREVIEW, add_followup_step, followup_rows, rows_text
 
 SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "online_retail_5k.csv"
 PREVIEW_ROWS = 10
@@ -44,7 +54,10 @@ def piece(name: str, **context: object) -> str:
 
 
 def _reset() -> None:
-    for key in ("pending", "error", "run_dir", "graph"):
+    for key in (
+        "pending", "error", "run_dir", "graph", "send", "config", "chat_graph", "chat_started",
+        "turns", "redo", "redo_typed", "added",
+    ):  # fmt: skip
         State.pop(key, None)
     State.phase, State.seen = "idle", []
 
@@ -71,6 +84,128 @@ def advance(graph_input: object, mapbox: DeltaGenerator) -> None:
         State.phase = "approve"
     else:
         State.phase = "done"
+
+
+def _record(typed: str, result: dict) -> None:
+    """Keep only pointers (folders, a line): every answer is rebuilt from its files."""
+    picked = result.get("picked")
+    State.turns.append(
+        {
+            "typed": typed,
+            "tool": picked.tool if picked else "",
+            "followup": result.get("followup"),
+            "attempt": result.get("attempt"),
+            "reply": result.get("reply") or "",
+            "question": result.get("question"),
+        }
+    )
+
+
+def _chat_failed(typed: str, error: Exception) -> None:
+    """The chat's own error lines (as the terminal prints them): never the exception's text for
+    a crash, which can quote a cell."""
+    if isinstance(error, TooManySteps | LLMError):
+        line = str(error) if isinstance(error, TooManySteps) else f"Error: {error}"
+    else:
+        line = f"Error: that message failed ({type(error).__name__}). The chat goes on."
+    State.turns.append({"typed": typed, "tool": "", "error": line})
+
+
+def _run_chat(typed: str, step) -> None:  # noqa: ANN001
+    """One chat message or one answer to Redo?, with the terminal chat's rules: `start` goes with
+    the first message only and is spent even by a message that fails."""
+    graph = State.chat_graph
+    thread = State.run_dir.name
+    try:
+        result = step(graph, thread)
+        if "__interrupt__" in result:  # a re-clean asks "Redo?" before it spends more calls
+            State.redo = RedoAsk.model_validate(result["__interrupt__"][0].value)
+            State.redo_typed = typed
+            return
+        State.redo = None
+        _record(typed, result)
+    except Exception as error:  # noqa: BLE001  a failed message never ends the chat
+        State.redo = None
+        _chat_failed(typed, error)
+
+
+def _add(folder: Path) -> None:
+    graph = State.chat_graph
+    State.added = add_followup_step(chat_state(graph, State.run_dir.name), folder)
+
+
+def new_message(message: str) -> None:
+    if "chat_graph" not in State:
+        State.chat_graph = build_chat_graph(State.config, State.send)
+        State.turns = []
+    values = State.graph.get_state({"configurable": {"thread_id": State.run_dir.name}}).values
+    start = None if State.get("chat_started") else chat_start(values)
+    State.chat_started = True
+    _run_chat(message, lambda g, t: chat_message(g, t, message, start=start))
+
+
+def answer_redo(yes: bool) -> None:
+    _run_chat(State.redo_typed, lambda g, t: chat_resume(g, t, yes))
+
+
+def show_turn(index: int, turn: dict, *, latest: bool) -> None:
+    """One chat answer, rebuilt from its folder: its short map, claims, chart or rows, tags."""
+    tool = turn["tool"]
+    # A failed message drew nothing a map could vouch for: heading only.
+    shown = [] if turn.get("error") else chat_stations(tool)
+    st.html(piece("chat_head", typed=turn["typed"], stations=shown))
+    if turn.get("error"):
+        st.text(turn["error"])
+        return
+    folder = turn["followup"]
+    if folder:
+        view = followup_view(folder, State.run_dir)
+        saved = SavedInsights.model_validate_json((folder / "insights.json").read_text("utf-8"))
+        st.html(piece("chat_claims", **view))
+        if tool == "chart" and view["div"]:
+            st.plotly_chart(
+                figure(view["table"].spec, view["table"], view["form"]),
+                theme=None,
+                width="stretch",
+                key=f"chat_chart_{index}",
+            )
+        if tool == "sql":  # the rows are read from the file, never kept in the state
+            columns, rows, count = followup_rows(folder)
+            st.text(rows_text(columns, [], count, folder / "result.csv").splitlines()[0])
+            st.html(piece("preview", columns=columns, rows=rows[:PREVIEW]))
+        st.html(piece("trail_lines", trail=chat_trail(tool, saved)))
+        if latest:
+            # A callback runs before the script, so the report's download below reads the new
+            # file in the same run (on_click docs: https://docs.streamlit.io/develop/api-reference/widgets/st.button).
+            st.button("Add to report", key=f"add_{index}", on_click=_add, args=(folder,))
+        if latest and State.get("added"):
+            st.text(State.added)
+    elif turn.get("attempt"):
+        attempt = turn["attempt"]
+        st.text("\n".join(run_lines(attempt, attempt / "report.html", turn.get("question"))))
+    if turn.get("reply"):
+        st.text(turn["reply"])  # code's line, or Qwen's reason: plain text
+
+
+def show_chat() -> None:
+    st.html(piece("chat_heading"))
+    for index, turn in enumerate(State.get("turns", [])):
+        show_turn(index, turn, latest=index == len(State.turns) - 1)
+    if State.get("redo") is not None:
+        st.text("\n".join(redo_lines(State.redo)))
+        yes, no = st.columns(2)
+        if yes.button("Yes, redo the cleaning", type="primary"):
+            answer_redo(True)
+            st.rerun()
+        if no.button("No, keep what I have"):
+            answer_redo(False)
+            st.rerun()
+    # st.chat_input: https://docs.streamlit.io/develop/api-reference/chat/st.chat_input
+    message = st.chat_input("Ask a follow-up", disabled=State.get("redo") is not None)
+    if message:
+        State.added = ""
+        new_message(message.strip())
+        st.rerun()
 
 
 def show_results() -> None:
@@ -120,7 +255,8 @@ def show_results() -> None:
         ("Download cleaned.csv", "cleaned.csv", "text/csv"),
         ("Download report.html", "report.html", "text/html"),
     ):
-        # on_click="ignore": a click must not rerun the script. Streamlit 1.68's download_button.
+        # on_click="ignore": a click must not rerun the script. Streamlit 1.68:
+        # https://docs.streamlit.io/develop/api-reference/widgets/st.download_button
         st.download_button(
             label,
             (State.run_dir / name).read_bytes(),
@@ -158,6 +294,7 @@ with top:
             config, send = backend()
             State.run_dir = Path("runs") / f"{datetime.now():%Y-%m-%d_%H%M%S}_{uuid4().hex[:4]}"
             State.run_dir.mkdir(parents=True)
+            State.config, State.send = config, send  # the chat continues with this same sender
             State.graph = build_graph(config, send)
             State.phase = "running"
             advance(
@@ -228,3 +365,4 @@ if State.phase == "done":
     result_box.text(f"Done. The report is {(State.run_dir / 'report.html').as_posix()}")
     with result_box:
         show_results()
+        show_chat()

@@ -210,7 +210,7 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 
 ### T21: App: chat (M)
 
-- [ ] The chat box under the results; each answer shows its short station map, tagged lines and chart with claims; "Add to report"; `Redo?` as one y/n
+- [x] The chat box under the results; each answer shows its short station map, tagged lines and chart with claims; "Add to report"; `Redo?` as one y/n
 - Check: `AppTest` with `chat_sample`, `chat_sql` and `chat_reclean`: a chart answer, a SQL count with ✓, a re-clean after yes; `add` puts the answer in the report
 - Files: `app/main.py`, `tests/test_app_chat.py`
 

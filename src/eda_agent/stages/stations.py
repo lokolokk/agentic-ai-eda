@@ -42,3 +42,16 @@ def stations(
         else:
             out.append(Station(name, "later"))
     return out
+
+
+TOOL_NAMES = {"chart": "Chart", "sql": "SQL", "reclean": "Re-clean", "cant_do": "Can't do"}
+
+
+def chat_stations(tool: str) -> list[Station]:
+    """The short map under a finished chat answer: the router, the tool it picked and, for the
+    tools whose numbers code checks, the claims check. A Can't do or a Re-clean has no claims
+    check of its own."""
+    names = ["Router", TOOL_NAMES.get(tool, tool)]
+    if tool in ("chart", "sql"):
+        names.append("Claims check")
+    return [Station(name, "done") for name in names]

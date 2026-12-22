@@ -17,6 +17,7 @@ from eda_agent.schemas import (
     SavedInsights,
 )
 from eda_agent.stages.mask import HIDDEN
+from eda_agent.stages.stations import TOOL_NAMES
 
 AI = "AI decided"
 YOU = "You decided"
@@ -132,3 +133,12 @@ def _claims_line(insights: SavedInsights) -> TrailLine:
         text += f" ({hidden} hidden from the AI)"
     detail = [f"dropped: {c.claim.text} (Code found: {c.found})" for c in lost]
     return TrailLine(CODE, text, detail)
+
+
+def chat_trail(tool: str, insights: SavedInsights | None) -> list[TrailLine]:
+    """The tagged lines under a chat answer: the router's pick (AI), then the claims check (code)
+    for a Chart or SQL answer."""
+    lines = [TrailLine(AI, f"Router picked {TOOL_NAMES.get(tool, tool)}")]
+    if insights is not None and tool in ("chart", "sql"):
+        lines.append(_claims_line(insights))
+    return lines

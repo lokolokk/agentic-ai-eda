@@ -1,0 +1,5 @@
+{% import "parts/macros.html.j2" as m %}{% for c in claims %}{{ m.claim(c) }}{% endfor %}{% if note %}<p>{{ note }}</p>
+{% endif %}{% if unconfirmed %}<p class="muted">{{ unconfirmed }} claim{{ "" if unconfirmed == 1 else "s" }} dropped: the numbers could not be confirmed</p>
+{% endif %}{% if hidden %}<p class="muted">{{ hidden }} claim{{ "" if hidden == 1 else "s" }} dropped: hidden from the AI (fewer than 5 rows behind it)</p>
+{% endif %}{% if worth %}<p class="muted">Code checked: {{ worth }}</p>
+{% endif %}
