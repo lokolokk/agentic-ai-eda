@@ -166,6 +166,18 @@ Only the look changes. How the app cleans, checks and answers stays the same, an
 | 26 | `AppTest` cannot see styles. Every task is checked by pytest and by a screenshot on saved replies next to the Stitch picture. | A green test can hide a broken page |
 | 27 | Style-heavy work goes to a Sonnet subagent with a full brief; the main session checks the result. | User, 2026-12-23 |
 
+### Design check before coding (2026-12-23)
+
+`frontend-design` and `unslop` criteria on the three pictures; the user took all 5 changes, and they are in the saved designs:
+
+1. Approve: the picked Yes or No gets a dark fill and a `✓`.
+2. Approve: severity reads "Medium issue" on a grey tag; amber only means "You decided" or "waiting for you".
+3. Approve: impact in the future, "Would remove 79 rows (1.58%)", "Will trim 962 cells". The 962 is counted before duplicates are removed; Results says 948, after.
+4. Results: the three numbers are "Rows 5,000 → 4,921", "Cells trimmed 948", "Claims 1 checked, 1 dropped".
+5. Upload: under the heading, "AI suggests fixes. You approve the risky ones. Code checks the numbers."
+
+Stitch's words in "How this was made", the dropped claim and the chat are partly wrong: use the app's own lines (rule 20). A SQL table keeps the app's note that code checked how many rows it lists, not each value. `unslop` runs again on the real app in T29; Impeccable stays out (`THIRD_PARTY.md`).
+
 ### What will differ from the pictures
 
 | Picture | App | Why |

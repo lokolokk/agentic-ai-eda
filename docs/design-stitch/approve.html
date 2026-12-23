@@ -139,9 +139,9 @@
               data-component-type="badge"
               data-component-variant="warning"
               role="status"
-              class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-user-tag-container text-on-user-tag-container"
+              class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface-variant"
             >
-              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">MEDIUM</span>
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Medium issue</span>
             </span>
 
             <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
@@ -150,7 +150,7 @@
           </div>
 
           <span class="font-mono text-mono-md text-light-on-surface tabular-nums bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant" data-design-text-token="mono-md">
-            79 rows removed (1.58%)
+            Would remove 79 rows (1.58%)
           </span>
         </div>
 
@@ -220,9 +220,9 @@
               data-component-type="badge"
               data-component-variant="warning"
               role="status"
-              class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-user-tag-container text-on-user-tag-container"
+              class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container text-light-on-surface-variant"
             >
-              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">MEDIUM</span>
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Medium issue</span>
             </span>
 
             <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
@@ -231,7 +231,7 @@
           </div>
 
           <span class="font-mono text-mono-md text-light-on-surface tabular-nums bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant" data-design-text-token="mono-md">
-            12 rows removed (0.24%)
+            Would remove 12 rows (0.24%)
           </span>
         </div>
 
@@ -326,7 +326,7 @@
             Trim extra spaces in Description
           </p>
           <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
-            962 cells changed
+            Will trim 962 cells
           </span>
         </div>
 
@@ -355,9 +355,9 @@
 
             buttons.forEach(function (b) {
               const selected = b.getAttribute('data-choice') === choice;
-              b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+              b.setAttribute('aria-pressed', selected ? 'true' : 'false'); b.textContent = (selected ? '✓ ' : '') + (b.getAttribute('data-choice').toLowerCase() === 'yes' ? 'Yes' : 'No');
               if (selected) {
-                b.className = 'flex-1 inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container border border-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change';
+                b.className = 'flex-1 inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary border border-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change';
               } else {
                 b.className = 'flex-1 inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change';
               }

@@ -39,7 +39,7 @@ Written 2026-12-23. Claims below may be stale: check the repo before relying on 
 
 ## Next
 
-1. Finish the design talk: done. The user said yes to planning the build (2026-12-23): Phase 6 in `plan.md` and `todo.md`, T22 to T29, waiting for their go on T22.
+1. Finish the design talk: done. The user said yes to planning the build (2026-12-23): Phase 6 in `plan.md` and `todo.md`, T22 to T29, waiting for their go on T22. The user said: **no coding without their permission**. A design check gave 5 changes, all taken and saved in `docs/design-stitch/`.
 2. If yes: record it (ADR, `design.md`), plan and todo, then build in Streamlit, test first, one step at a time.
 3. Push and PR for `claude/before-m7-list` when the user says so.
 4. M7 (below), then M8.

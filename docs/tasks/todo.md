@@ -256,7 +256,7 @@ Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-20
 
 ### T24: Upload screen (M)
 
-- [ ] The "Choose a CSV" card, the chosen file with its rows and columns ("5,000 rows, 8 columns", counted by DuckDB), question, Run, and "First 10 rows" with numbers on the right
+- [ ] The "Choose a CSV" card with its one-line intro, the chosen file with its rows and columns ("5,000 rows, 8 columns", counted by DuckDB), question, Run, and "First 10 rows" with numbers on the right
 - [ ] After Run the card folds to a "New file" row; a second run still starts clean
 - Check: new test for the row and column count on `tiny.csv` (hand count); second-run test passes unchanged; screenshot
 - Files: `app/main.py`, `stages/preview.py`, `templates/parts/preview.html.j2`, new test file
@@ -264,7 +264,7 @@ Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-20
 
 ### T25: Approve screen (M)
 
-- [ ] One card per fix: severity, action, rows or cells changed, "AI suggests" and the reason, Yes / No with nothing picked, note; "Send answers"
+- [ ] One card per fix: "Medium issue", action, "Would remove 79 rows (1.58%)", "AI suggests" and the reason, Yes / No with nothing picked and the picked one dark with a `✓`, note; "Send answers"
 - [ ] A "Restore and apply?" card for an issue the AI set aside (no picture exists; same card)
 - [ ] The "Runs by itself" side card lists the fixes that need no answer, from the paused run's own plan and counts, computed by code. If the paused state does not hold them, stop and ask
 - Check: new test that the side card names the automatic fix and its count; renamed button in the listed tests (ask first); evil-text test passes unchanged; screenshot
@@ -277,9 +277,9 @@ Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-20
 
 ### T26: Results, left side (M)
 
-- [ ] Answer card with its three numbers (rows, cells, rows removed, from the cleaning record), chart cards with claims, "How this was made", before and after, dropped claims
+- [ ] Answer card with its three numbers (rows before and after, cells changed, claims checked and dropped; from the saved results), chart cards with claims, "How this was made", before and after, dropped claims
 - [ ] Chart colors follow the new palette, in the app and the report (ask first: `test_draw_look.py`)
-- Check: new test for the three numbers on the sample (5,000 → 4,909, 948, 91); report tests pass unchanged; the report opened offline; screenshot
+- Check: new test for the three numbers on the sample (5,000 → 4,909 rows, 948 cells, claims counted by hand from the saved replies); report tests pass unchanged; the report opened offline; screenshot
 - Files: `app/main.py`, `templates/parts/*`, `templates/report.html.j2`, `stages/draw.py`, new test file
 - Depends on: T25
 
