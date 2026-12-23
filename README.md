@@ -68,7 +68,7 @@ The report's Cleaning section shows planned vs actual for each fix. `⚠ more th
 uv run --env-file .env streamlit run app/main.py
 ```
 
-A one-page app: upload a CSV (or use the sample) and see its size and first rows, watch eight numbered steps as the agent runs, answer one card for each risky fix (fixes that lose no data are listed beside them), then read the answer with its three numbers, the trail, the charts with their claims and what cleaning changed (the changed cells with what they were). The column on the right holds the follow-up chat (Chart, SQL, Re-clean with one `Redo?` question, "Add to report"), a "Chat width" slider, and the downloads of `cleaned.csv` and `report.html`. The page says which mode it is in under the steps.
+A one-page app: upload a CSV (or use the sample) and see its size and first rows, watch eight numbered steps as the agent runs, answer one card for each risky fix (fixes that lose no data are listed beside them), then read the answer with its three numbers, the trail, the charts with their claims and what cleaning changed (the changed cells with what they were). The column on the right holds the follow-up chat (Chart, SQL, Re-clean, asking about each changed fix before it redoes anything, "Add to report"), a "Chat width" slider, and the downloads of `cleaned.csv` and `report.html`. The page says which mode it is in under the steps.
 
 - **Real Qwen** (the default; the app reads the settings only if you pass `--env-file`): every run costs money, about 5 or 6 calls on the sample.
 - **Free demo on a real past run:** play the answers recorded from real Qwen (PowerShell):
@@ -77,7 +77,7 @@ A one-page app: upload a CSV (or use the sample) and see its size and first rows
   $env:EDA_AGENT_REPLIES = "tests/replies/recorded/sample_chat"; uv run streamlit run app/main.py
   ```
 
-  Pick the sample file, Run, answer the one fix `Yes`, then ask `which countries buy the most?`, `which customers bought on more than one invoice?` and `which customers will leave?` (answer `Yes` to `Redo?`). Only those three messages are recorded. Afterwards `Remove-Item Env:EDA_AGENT_REPLIES`. The hand-written folders (`tests/replies/sample`, `chat_sample`, ...) are for tests: their numbers are made up and one claim is wrong on purpose.
+  Pick the sample file, Run, answer the one fix `Yes`, then ask `which countries buy the most?`, `which customers bought on more than one invoice?` and `which customers will leave?` (on the `Redo?` cards answer `Yes`, then "Yes, redo the cleaning"). Only those three messages are recorded. Afterwards `Remove-Item Env:EDA_AGENT_REPLIES`. The hand-written folders (`tests/replies/sample`, `chat_sample`, ...) are for tests: their numbers are made up and one claim is wrong on purpose.
 
 ## Docs
 

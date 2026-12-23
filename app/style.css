@@ -24,8 +24,8 @@
   padding: 8px 12px; margin: 8px 0; }
 .st-key-approve_screen .alone span { font: 500 13px/20px "Geist Mono", ui-monospace, monospace; }
 /* Yes / No: two equal buttons; the picked one is dark with a check mark (tried in T22) */
-.st-key-approve_screen [role="radiogroup"] { display: flex; gap: 8px; width: 240px; }
-.st-key-approve_screen [role="radiogroup"] > div { flex: 1 1 0; }
+.st-key-approve_screen [role="radiogroup"] { display: flex; gap: 8px; width: 240px; max-width: 100%; }
+.st-key-approve_screen [role="radiogroup"] > div { flex: 1 1 0; min-width: 0; }
 .st-key-approve_screen [data-testid="stRadioOption"] { display: flex; justify-content: center; width: 100%; margin: 0; padding: 8px 0;
   border: 1px solid #c0c8cc; border-radius: 8px; background: #ffffff; cursor: pointer; }
 .st-key-approve_screen [data-testid="stRadioOption"] > div > div:first-child:not([data-testid]) { display: none; }
@@ -55,3 +55,4 @@
 }
 .st-key-results [class*="st-key-chart_card_"] .lab h3 { margin-top: 0; }
 .st-key-approve_screen [data-testid="InputInstructions"] { display: none; }
+.st-key-side [class*="st-key-redo_"], .st-key-side .st-key-approve_screen [data-testid="stRadio"] { width: 100% !important; }

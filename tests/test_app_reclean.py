@@ -41,6 +41,7 @@ def redo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answer: str) -> tuple[
     at = button(at, "Send answers").click().run()
     at.chat_input[0].set_value("which customers will leave?")
     at = at.run()
+    at.radio[0].set_value("Yes")  # the one new fix's card; "No, keep what I have" ignores it
     return button(at, answer).click().run(), files
 
 

@@ -16,6 +16,7 @@ from langgraph.types import Command, interrupt
 from pydantic import BaseModel
 
 from eda_agent import schemas, steps
+from eda_agent.approval import check_answers
 from eda_agent.config import Config
 from eda_agent.llm import CallLimit, Sender, qwen_sender
 from eda_agent.schemas import Decision, Pending
@@ -93,7 +94,13 @@ def build_chat_graph(config: Config, send: Sender | None = None) -> CompiledStat
         """Only pauses (ADR-0004): no Qwen call and no file may come above `interrupt`, because the
         node runs again from its first line when it resumes."""
         answer = interrupt(state["redo"].ask.model_dump(mode="json"))
-        return {"redo": state["redo"].model_copy(update={"yes": answer is True})}
+        redo = state["redo"]
+        if not isinstance(answer, list):  # the terminal's y/n
+            return {"redo": redo.model_copy(update={"yes": answer is True})}
+        answers = [Decision.model_validate(a) for a in answer]  # the app's cards
+        check_answers([*redo.ask.pending, *redo.ask.keep], answers)
+        redo = redo.model_copy(update={"answers": answers})
+        return {"redo": redo.model_copy(update={"yes": not steps.redo_changes_nothing(redo)})}
 
     def router(state: ChatState) -> dict:
         counted.reset()  # every message starts here: each gets the full MAX_CALLS
@@ -165,9 +172,12 @@ def chat_message(
     return graph.invoke((start or {}) | fresh, {"configurable": {"thread_id": thread_id}})
 
 
-def chat_resume(graph: CompiledStateGraph, thread_id: str, answer: bool) -> dict:
-    """Answer the "Redo?" pause of the message that stopped there, and return the state. Not a new
-    message: nothing is cleared, and the call count goes on from before the pause."""
+def chat_resume(graph: CompiledStateGraph, thread_id: str, answer: bool | list[Decision]) -> dict:
+    """Answer the "Redo?" pause of the message that stopped there, and return the state: y/n, or
+    one decision for each card. Not a new message: nothing is cleared, and the call count goes on
+    from before the pause."""
+    if isinstance(answer, list):
+        answer = [d.model_dump(mode="json") for d in answer]
     return graph.invoke(Command(resume=answer), {"configurable": {"thread_id": thread_id}})
 
 

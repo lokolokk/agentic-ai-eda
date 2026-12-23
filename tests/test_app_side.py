@@ -67,6 +67,7 @@ def test_a_re_clean_jumps_to_the_top_once(tmp_path: Path, monkeypatch: pytest.Mo
     at = at.chat_input[0].set_value("which customers will leave?").run()
     assert not jumps(at)  # "Redo?" is still open
 
+    at.radio[0].set_value("Yes")
     at = button(at, "Yes, redo the cleaning").click().run()
     assert len(jumps(at)) == 1
 

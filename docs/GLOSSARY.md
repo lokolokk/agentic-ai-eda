@@ -141,7 +141,7 @@ A second cleaning of the input started from chat, written to `attempt_<n>/` with
 _Avoid_: Second run, redo run, retry
 
 **Redo**:
-The one y/n question before a Re-clean attempt (`Redo? [y/n]`). It lists only what differs from the cleaning before. Only `y` or `yes` is a yes, and `y` approves what was listed and restores nothing.
+The question before a Re-clean attempt. It shows only what differs from the cleaning before. The terminal asks one `Redo? [y/n]`: only `y` or `yes` is a yes, and `y` approves what was listed, restores nothing and leaves out what the new plan left out. The app asks card by card: a Yes / No for each new fix and a "Keep this fix?" for each left-out one, with nothing picked.
 _Avoid_: Confirm, re-run prompt
 
 ### App and report

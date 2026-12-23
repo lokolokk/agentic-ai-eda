@@ -17,7 +17,7 @@ from eda_agent.agents.inspector import inspect_profile
 from eda_agent.agents.planner import plan_operations
 from eda_agent.agents.router import MAX_HISTORY, remember, route
 from eda_agent.agents.summary import cleaning_notes, unfixed
-from eda_agent.approval import check_answers, plan_changes, sort_operations
+from eda_agent.approval import check_answers, describe, plan_changes, sort_operations
 from eda_agent.config import Config
 from eda_agent.llm import Sender
 from eda_agent.schemas import (
@@ -29,6 +29,7 @@ from eda_agent.schemas import (
     Impact,
     InsightResult,
     InspectorResult,
+    Operation,
     Pending,
     Profile,
     Redo,
@@ -485,10 +486,14 @@ def reclean_plan_step(state: ChatState, *, config: Config, send: Sender) -> dict
     # A step that never ran (not approved, or undone) is no change to list. `cleaning` belongs to
     # the same folder as the plan.json read above, so the old ids match.
     ran = {o.issue_id for o in state["cleaning"].operations if o.status == "applied"}
+    dropped = [o for o in changes.dropped if o.issue_id in ran]
+    approved = {d.issue_id for d in changes.kept if d.approved}
     ask = RedoAsk(
         pending=[p for p in pending if not p.restore],  # y never restores a dismissed issue
         also_runs=[o for o in changes.changed if o.issue_id in runs_alone],
-        dropped=[o for o in changes.dropped if o.issue_id in ran],
+        dropped=dropped,
+        keep=_left_out(dropped, changes.changed, old),
+        stays=[describe(o) for o in step["plan"].operations if o.issue_id in approved],
     )
     redo = Redo(
         inspected=step["inspected"],
@@ -500,6 +505,43 @@ def reclean_plan_step(state: ChatState, *, config: Config, send: Sender) -> dict
         ask=ask,
     )
     return {"redo": redo}
+
+
+def _left_out(dropped: list[Operation], changed: list[Operation], old: SavedPlan) -> list[Pending]:
+    """The left-out fixes that can still be kept. One the new plan replaces (same operation on the
+    same column, another setting) cannot: the two would run on top of each other. The counts are the
+    old plan's, measured on the same input. New ids, because the new plan uses I1, I2... again."""
+    lines = {line.operation.issue_id: line for line in old.operations}
+    # Two row filters on one column can both run; any other operation is one setting per column.
+    replaced = {(o.op, o.column) for o in changed if o.op != "drop_rows_where"}
+    out: list[Pending] = []
+    for operation in dropped:
+        if (operation.op, operation.column) in replaced:
+            continue
+        new_id = f"K{len(out) + 1}"
+        impact = lines[operation.issue_id].impact
+        out.append(
+            Pending(
+                issue_id=new_id,
+                operation=operation.model_copy(update={"issue_id": new_id}),
+                impact=impact.model_copy(update={"issue_id": new_id}),
+                severity="",
+                explanation="",
+                restore=False,
+            )
+        )
+    return out
+
+
+def redo_changes_nothing(redo: Redo) -> bool:
+    """Card answers that leave the cleaning as it is: no new fix, every left-out one kept."""
+    said = {a.issue_id: a.approved for a in redo.answers or []}
+    return (
+        not redo.ask.also_runs
+        and not any(said[p.issue_id] for p in redo.ask.pending)
+        and len(redo.ask.keep) == len(redo.ask.dropped)
+        and all(said[p.issue_id] for p in redo.ask.keep)
+    )
 
 
 def reclean_run_step(state: ChatState, *, config: Config, send: Sender) -> dict:
@@ -520,10 +562,19 @@ def reclean_run_step(state: ChatState, *, config: Config, send: Sender) -> dict:
         "impacts": redo.impacts,
     }
     # `y` approves what was proposed and restores nothing, like `--yes`; it is the user's answer.
+    # With cards, each fix has its own answer, and a kept left-out fix joins the plan again.
+    said = {a.issue_id: a for a in redo.answers or []}
     answers = [
-        Decision(issue_id=p.issue_id, approved=not p.restore, source="you") for p in redo.pending
+        said.get(p.issue_id) or Decision(issue_id=p.issue_id, approved=not p.restore, source="you")
+        for p in redo.pending
     ]
-    step |= decisions_step(step, redo.pending, [*redo.kept, *redo.auto], answers)
+    kept = [p for p in redo.ask.keep if p.issue_id in said and said[p.issue_id].approved]
+    if kept:
+        operations = [*redo.plan.operations, *(p.operation for p in kept)]
+        step["plan"] = redo.plan.model_copy(update={"operations": operations})
+        step["impacts"] = [*redo.impacts, *(p.impact for p in kept)]
+    before = [*redo.kept, *redo.auto, *(said[p.issue_id] for p in kept)]
+    step |= decisions_step(step, redo.pending, before, answers)
     step |= cleaner_step(step, out_dir=out_dir)
     cleaned = out_dir / "cleaned.parquet"
     step |= chart_step(step, out_dir=out_dir, config=config, send=send)

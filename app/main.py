@@ -22,9 +22,9 @@ from streamlit.delta_generator import DeltaGenerator
 
 from eda_agent.approval import (
     check_answers,
+    describe,
     fix_title,
     impact_line,
-    redo_lines,
     runs_alone,
 )
 from eda_agent.backend import backend, mode_line
@@ -240,8 +240,69 @@ def new_message(message: str) -> None:
     _run_chat(message, lambda g, t: chat_message(g, t, message, start=start))
 
 
-def answer_redo(yes: bool) -> None:
-    _run_chat(State.redo_typed, lambda g, t: chat_resume(g, t, yes))
+def answer_redo(answer: bool | list[Decision]) -> None:
+    _run_chat(State.redo_typed, lambda g, t: chat_resume(g, t, answer))
+
+
+def show_redo(ask: RedoAsk) -> None:
+    """One card for each fix the re-clean would add, and one for each it would leave out."""
+    covered = {p.operation.model_dump_json(exclude={"issue_id"}) for p in ask.keep}
+    st.html(
+        piece(
+            "redo_head",
+            stays=ask.stays,
+            also=[describe(o) for o in ask.also_runs],
+            replaced=[
+                describe(o)
+                for o in ask.dropped
+                if o.model_dump_json(exclude={"issue_id"}) not in covered
+            ],
+        )
+    )
+    asked = [(p, "New", "Apply this fix?") for p in ask.pending]
+    asked += [(p, "From your last cleaning", "Keep this fix?") for p in ask.keep]
+    key = f"redo_{len(State.turns)}"  # a new key for each re-clean: no old answer is shown
+    error = None
+    slots.append(asking := st.empty())  # emptied by `busy`: a second click would stop the re-clean
+    with asking.container(key="approve_screen"):
+        with st.form(key, border=False):
+            for p, tag, question in asked:
+                with st.container(key=f"fix_{p.issue_id}", border=True):
+                    st.html(
+                        piece(
+                            "fix_head",
+                            tag=tag,
+                            title=fix_title(p.operation, p.impact),
+                            would=impact_line(p.operation, p.impact),
+                        )
+                    )
+                    if tag == "New":
+                        st.text(p.explanation)  # Qwen's words: plain text, never markdown
+                    else:
+                        st.html(piece("redo_note", line="The new plan leaves this out."))
+                    st.radio(
+                        question,
+                        ["Yes", "No"],
+                        index=None,
+                        horizontal=True,
+                        key=f"{key}_{p.issue_id}",
+                    )
+            yes = st.form_submit_button("Yes, redo the cleaning", type="primary")
+        no = st.button("No, keep what I have")
+        error = st.empty()
+    if yes:
+        answers = [State.get(f"{key}_{p.issue_id}") for p, _, _ in asked]
+        if None in answers:
+            error.error("Answer every fix first.")
+            return
+        decisions = [
+            Decision(issue_id=p.issue_id, approved=a == "Yes", source="you")
+            for (p, _, _), a in zip(asked, answers, strict=True)
+        ]
+    if yes or no:
+        busy()  # a re-clean is a run too
+        answer_redo(decisions if yes else False)
+        st.rerun()
 
 
 def show_turn(index: int, turn: dict, *, latest: bool) -> None:
@@ -303,15 +364,7 @@ def show_chat() -> None:
         show_turn(index, turn, latest=index == len(State.turns) - 1)
     if State.get("redo") is not None:
         asked_heading(State.redo_typed)
-        st.text("\n".join(redo_lines(State.redo)))
-        slots.append(asking := st.empty())  # emptied too: a second click would stop the re-clean
-        with asking.container(horizontal=True):
-            yes = st.button("Yes, redo the cleaning", type="primary")
-            no = st.button("No, keep what I have")
-        if yes or no:
-            busy()  # a re-clean is a run too
-            answer_redo(yes)
-            st.rerun()
+        show_redo(State.redo)
     pending = st.container()  # above the box: the new question and its spinner show here
     # st.chat_input: https://docs.streamlit.io/develop/api-reference/chat/st.chat_input
     message = st.chat_input("Ask a follow-up", disabled=State.get("redo") is not None)

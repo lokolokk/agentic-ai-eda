@@ -123,10 +123,12 @@ def test_a_reclean_asks_once_then_cleans_again_after_yes(
 ) -> None:
     at = start(tmp_path, monkeypatch, "chat_reclean")
     at = ask(finish_run(at, TINY), "which customers will leave?")
-    assert "This needs different cleaning:" in texts(at)
-    assert "new: drop rows where CustomerID is missing -> 2 rows (33.33%)" in texts(at)
+    assert "This needs different cleaning." in page(at)
+    assert "Drop rows where CustomerID is missing" in page(at)
+    assert "Would remove 2 rows (33.33%)" in page(at)
     assert len(at.chat_input) == 1 and at.chat_input[0].disabled  # one answer first
 
+    at.radio[0].set_value("Yes")
     at = button(at, "Yes, redo the cleaning").click().run()
 
     assert not at.exception
