@@ -53,3 +53,4 @@
   .stMainBlockContainer:has(.st-key-topbar) .stations { display: grid; grid-template-columns: repeat(4, 1fr); }
   .st-key-side .st-key-chat_card .stations { display: flex; }
 }
+.st-key-results [class*="st-key-chart_card_"] .lab h3 { margin-top: 0; }

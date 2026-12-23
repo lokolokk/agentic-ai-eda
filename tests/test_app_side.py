@@ -1,6 +1,8 @@
 """The right column (T27): the chat and the downloads, the "Chat width" slider, and the jump to the
 top after a re-clean."""
 
+import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -97,3 +99,22 @@ def test_the_redo_question_and_a_failed_message_scroll_the_chat_to_them(
     at = at.chat_input[0].set_value("and again").run()  # no saved reply: the message fails
     assert any(t.value.startswith("Error:") for t in at.text)
     assert scrolled(at)
+
+
+def test_a_sql_answer_in_the_report_says_the_values_came_from_the_query(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The saved chat_sql query returns ids only; this copy also asks for the id to be shown.
+    replies = tmp_path / "replies"
+    shutil.copytree(ROOT / "tests" / "replies" / "chat_sql", replies)
+    router = json.loads((replies / "router.1.json").read_text("utf-8"))
+    router["sql"] = router["sql"].replace(
+        "AS file_row_number FROM", "AS file_row_number, CustomerID AS show_CustomerID FROM"
+    )
+    (replies / "router.1.json").write_text(json.dumps(router), "utf-8")
+    at = done(tmp_path, monkeypatch, str(replies))
+    at = at.chat_input[0].set_value("which customers bought on more than one invoice?").run()
+    button(at, "Add to report").click().run()
+    report = next((tmp_path / "runs").glob("*/report.html")).read_text("utf-8")
+
+    assert "Code checked how many rows it lists, not what each row says." in report

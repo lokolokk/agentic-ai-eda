@@ -52,3 +52,13 @@ The app serves the three fonts from `app/static/` (`app/static/FONTS.md`). The r
 3. A chart is allowed to say "not enough data" instead of drawing something misleading (ADR-0018).
 4. The screen and the download are the same pieces (rule 15): the app-only file styles only Streamlit's frame and widgets (ADR-0020).
 5. Write words from the reader's side: "Send answers", "Only 2 days of data", not "Run pipeline" or "N/A".
+
+## `unslop` audit (2026-12-23, Upload, Approve, Results)
+
+No gradients, glows, emoji icons, badges or hype words. Fixed: the extra space above chart card headings. Suggestions, not done:
+
+- Each result chart says its title twice (card heading and plot title).
+- A wide empty gap sits above "Done." and above the Approve heading.
+- A claim can say `42845` where the chart says `42,845` (the AI's own words).
+- Headings use weight 600 to 700; `unslop` prefers at most 600. The Stitch design chose this.
+

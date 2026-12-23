@@ -4,26 +4,18 @@ Written 2026-12-23. Claims below may be stale: check the repo before relying on 
 
 ## Where things stand
 
-- M6 merged (PR #7). Phase 4, the Streamlit app, merged (PR #8, `785e562`, CI green on `main`).
-- Everything since is on local branches, **not pushed, no PR**: `claude/before-m7-list` (fixes from the user's play-testing, 977 tests at `2102213`), then `claude/ui-redesign-9911b7` on top of it (designs and plan, docs only). Keep building on that work.
-- Before a PR: `/verify` steps 3 to 3e were not rerun after the counts-table change, and no `/code-review` has run on these branches (one `/code-review medium` on `src/` and `app/`).
+- M6 merged (PR #7). Phase 4, the Streamlit app, merged (PR #8).
+- Everything since is on local branches, **not pushed, no PR**: `claude/before-m7-list`, then `claude/ui-redesign-9911b7` (designs and plan), then `claude/phase6-new-look-13482c` (Phase 6 built). Keep building on the last one.
+- Phase 6: T22 to T29 built and committed, except the chart color.
 
-## Now: Phase 6, the new look
+## Next
 
-- **Read first:** `plan.md` "Phase 6" (rules 20 to 27, the 5 design changes, what will differ from the pictures, tests that may change) and `todo.md` T22 to T29.
-- **Target:** `docs/design-stitch/`: `upload.html`, `approve.html`, `run-results.html` (made by Stitch, then edited by us with the user's changes; Stitch's own copies are older), `design-system.md`, `tailwind.config.js` (Stitch's own). The user likes the look and approved all three.
-- **To view them:** the HTML loads `../../tailwind.config.js`, Tailwind and Google fonts from the web. Serve a scratch copy laid out as `x/tailwind.config.js` + `x/screens/<name>/<file>.html` with `python -m http.server` on 127.0.0.1 and open it in the built-in browser at 1440 wide. A `file://` page has no network.
-- **Permission:** the user said "no coding without my permission". On 2026-12-23 they then asked for the code work to start in a fresh Sonnet session. That covers **T22 only**. Stop after it, and after every later task, and wait for their go.
-- **Told the user:** "Send answers" always works and says "Answer every fix first." if pressed early (the picture greys it out); the chat may scroll with the page (T22 decides); about 85% of the look is possible in Streamlit (an estimate).
-- **Ask before:** downloading the three fonts (T23: name, source, license, size), renaming the button in 8 test files (T25), the chart colors in `test_draw_look.py` (T26).
-- **Design skills:** `frontend-design` and `unslop` already checked the pictures; do not redesign while building. `dataviz` for charts and colors, `unslop` again in T29. Not Impeccable (`THIRD_PARTY.md`).
+1. Chart color blue to teal (`stages/draw.py`): needs the user's yes, because `tests/test_draw_look.py` holds the old color (todo T26).
+2. The user's click-through: Checkpoint D and the last line of T29 are still unticked. Run `EDA_AGENT_REPLIES=tests/replies/chat_sample uv run streamlit run app/main.py`, use the sample file, ask `units per day in the UK`.
+3. Push and PR when the user says so. `/code-review medium` on `src/` and `app/` ran on 2026-12-23; its three findings are fixed.
+4. M7 (below), then M8.
 
-Streamlit 1.68 facts read in the docs on 2026-12-23 (check again before use, and cite the URL in code):
-
-- `st.container(key="x")` gives the CSS class `st-key-x`. No sticky option in `st.container` or `st.columns`: only our own CSS could do it.
-- `st.columns` stacks at 640 px or narrower. `st.html` accepts a `pathlib.Path` to a `.css` file and wraps it in style tags; a style-only body takes no space.
-- `[theme]` in `config.toml` has `font`, `headingFont`, `codeFont`, `[[theme.fontFaces]]`, `baseRadius`, `buttonRadius`, `borderColor`, `secondaryBackgroundColor`. Own font files: `[server] enableStaticServing = true`, files in `static/` next to the app script, url `app/static/<file>`.
-- Inside `st.form`, clicks reach the code only on submit, so no live "0 of 2 answered".
+Look and behavior: `design.md`, ADR-0020, `plan.md` Phase 6. Streamlit selectors that depend on 1.68's page structure are listed in `plan.md`, T22 trial results.
 
 ### Stitch access
 

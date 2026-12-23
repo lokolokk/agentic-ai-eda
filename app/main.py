@@ -298,7 +298,8 @@ def show_chat() -> None:
     if State.get("redo") is not None:
         asked_heading(State.redo_typed)
         st.text("\n".join(redo_lines(State.redo)))
-        with st.container(horizontal=True):
+        slots.append(asking := st.empty())  # emptied too: a second click would stop the re-clean
+        with asking.container(horizontal=True):
             yes = st.button("Yes, redo the cleaning", type="primary")
             no = st.button("No, keep what I have")
         if yes or no:
