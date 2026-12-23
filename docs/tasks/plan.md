@@ -185,6 +185,7 @@ Stitch's words in "How this was made", the dropped claim and the chat are partly
 | "0 of 2 answered" counts live; the button is grey until all are answered | The button always works; pressing it early says "Answer every fix first." | Inside a Streamlit form, clicks reach the code only on submit. Without the form, every click reruns the page |
 | Chat stays put while you scroll | Works (T22): it stays put and has its own scroll; the question box sits at its bottom edge. Under 640 px it scrolls with the page | Our own CSS |
 | Icons from Google | Plain `✓` and numbers | Works offline, no download |
+| The chat column has one width | A "Chat width" slider, starting at 3:2 (the picture's 2:1 cut a chart title at 1024 px) | The user's choice, 2026-12-23: a normal Streamlit control, not a drag line |
 | Three separate screens | One page: the upload card folds to a "New file" row after Run | The card is hidden by CSS, not removed: a widget that is not drawn loses its value |
 
 ### T22 trial results (2026-12-23)
@@ -195,7 +196,7 @@ Scratch copy of `app/main.py` outside the repo, Streamlit 1.68.0, saved replies,
 |---|---|---|
 | Chat column stays put | Yes. `div:has(> .st-key-side)` gets `position: sticky` and a max height. Sticky on `.st-key-side` itself would do nothing: its wrapper is only as tall as it is | T27. If the selector breaks, the chat should just scroll with the page (expected, not tried) |
 | `st.chat_input` in a column | Drawn inline after the last answer, so below the fold once there is one. Sticky `bottom: 0` on its wrapper (uses `data-testid="stChatInput"`) keeps it in view | T27 |
-| Chart and table width | At 2:1 with Streamlit's side margins the column is 259 px at 1024: a chat chart's title is cut off. At 3:2 with 2rem margins: 354 px (1024, the same chart title fits), 520 px (1440) | The user picks the width. Longer titles may still be cut: T27 checks |
+| Chart and table width | At 2:1 with Streamlit's side margins the column is 259 px at 1024: a chat chart's title is cut off. At 3:2 with 2rem margins: 354 px (1024, the same chart title fits), 520 px (1440) | The user picked a width slider, starting at 3:2. Longer titles may still be cut: T27 checks |
 | 8-column, 10-row SQL table | Readable if cells do not wrap (363 px tall, scrolls sideways in its own box). Wrapped, it is 1023 px tall | T27: no wrap in the chat column |
 | Yes / No as two buttons | Yes: dark fill and `✓` before submit, nothing picked at first, Tab / Space / arrows work, focus ring, answers reach `plan.json` | T25. Uses `data-testid="stRadioOption"` |
 | Fold after Run, file kept | Yes: hidden by CSS during the run, the uploader keeps its file. No "New file" row until the run pauses or ends (with real Qwen maybe a minute); T24 decides whether to offer it mid-run, without drawing the same button twice. "New file" resets and gives the uploader a new key; a second file then ran with nothing carried over | T24 |
