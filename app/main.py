@@ -86,6 +86,17 @@ def _use_sample() -> None:
     _new_csv(SAMPLE)
 
 
+def scroll_to_map(slot: DeltaGenerator, tag: str) -> None:
+    """Bring the station map to the top of the screen. The script is fixed text; `tag` (code-made)
+    only makes each script new, or the browser would not run it twice.
+    https://docs.streamlit.io/develop/api-reference/text/st.html"""
+    slot.html(
+        f"<script>/* {tag} */ setTimeout(() => document.querySelector('.stations')"
+        "?.scrollIntoView({behavior: 'smooth', block: 'start'}), 300);</script>",
+        unsafe_allow_javascript=True,
+    )
+
+
 def advance(graph_input: object, mapbox: DeltaGenerator) -> None:
     """Run the graph until it ends or pauses for the user, lighting the stations as nodes finish."""
     run = {"configurable": {"thread_id": State.run_dir.name}}
@@ -220,6 +231,7 @@ def show_turn(index: int, turn: dict, *, latest: bool) -> None:
     elif turn.get("attempt"):
         attempt = turn["attempt"]
         st.text("\n".join(run_lines(attempt, attempt / "report.html", turn.get("question"))))
+        st.text("The new results are at the top of the page.")
     if turn.get("reply"):
         st.text(turn["reply"])  # code's line, or Qwen's reason: plain text
 
@@ -245,14 +257,23 @@ def show_chat() -> None:
         st.rerun()
 
 
-def show_results() -> None:
+def latest_cleaning() -> tuple[Path, dict]:
+    """The folder and state the results show: the first run's, or after a re-clean the newest
+    `attempt_<n>`, which the chat's state then holds."""
+    if "chat_graph" in State:
+        chat = chat_state(State.chat_graph, State.run_dir.name)
+        if chat.get("cleaned") and chat["cleaned"].parent != State.run_dir:
+            return chat["cleaned"].parent, chat
+    run = {"configurable": {"thread_id": State.run_dir.name}}
+    return State.run_dir, State.graph.get_state(run).values
+
+
+def show_results(folder: Path, values: dict) -> None:
     """The answer, trail, charts with their claims, before and after, downloads: the report's own
     parts (one view for both), with each chart drawn by `st.plotly_chart`. `st.html` would drop
     a chart's script (ADR-0019), so no chart goes through it."""
-    run = {"configurable": {"thread_id": State.run_dir.name}}
-    values = State.graph.get_state(run).values
     insights = SavedInsights.model_validate_json(
-        (State.run_dir / "insights.json").read_text(encoding="utf-8")
+        (folder / "insights.json").read_text(encoding="utf-8")
     )
     view = results_view(
         values["question"],
@@ -283,7 +304,13 @@ def show_results() -> None:
     st.html(
         piece(
             "before_after",
-            ba=before_after(State.run_dir, BEFORE_AFTER_ROWS, changed_only=True),
+            # An attempt folder has no data.parquet: the input stays with the first run.
+            ba=before_after(
+                folder,
+                BEFORE_AFTER_ROWS,
+                data=State.run_dir / "data.parquet",
+                changed_only=True,
+            ),
             rows_before=cleaning.rows_before,
             rows_after=cleaning.rows_after,
         )
@@ -297,7 +324,7 @@ def show_results() -> None:
         # https://docs.streamlit.io/develop/api-reference/widgets/st.download_button
         st.download_button(
             label,
-            (State.run_dir / name).read_bytes(),
+            (folder / name).read_bytes(),
             file_name=name,
             mime=mime,
             on_click="ignore",
@@ -313,6 +340,8 @@ State.setdefault("seen", [])
 top, preview_box = st.container(), st.container()
 mapbox = st.empty()  # one slot, replaced at every update (a container would stack them)
 working = st.empty()  # the spinner with its seconds, while the graph runs
+scroller = st.empty()  # the one script that scrolls to the map after Run
+just_ran = False
 form_box, result_box = st.container(), st.container()
 
 with top:
@@ -337,6 +366,10 @@ with top:
             State.config, State.send = config, send  # the chat continues with this same sender
             State.graph = build_graph(config, send)
             State.phase = "running"
+            # The map is below the preview, off the screen: draw it now and go there.
+            mapbox.html(piece("stations", stations=stations([])))
+            scroll_to_map(scroller, State.run_dir.name)
+            just_ran = True
             advance(
                 {"csv_path": csv_path, "run_dir": State.run_dir, "question": question or None},
                 mapbox,
@@ -405,7 +438,18 @@ if State.phase == "approve":
             st.rerun()
 
 if State.phase == "done":
-    result_box.text(f"Done. The report is {(State.run_dir / 'report.html').as_posix()}")
+    folder, values = latest_cleaning()
+    result_box.text(f"Done. The report is {(folder / 'report.html').as_posix()}")
+    if folder != State.run_dir:
+        result_box.text(
+            "These are the re-cleaned results. The first report is still in "
+            f"{(State.run_dir / 'report.html').as_posix()}"
+        )
     with result_box:
-        show_results()
+        show_results(folder, values)
         show_chat()
+
+# Again once the form or the results are under the map: the first scroll had a short page and
+# could not bring the map all the way up.
+if just_ran:
+    scroll_to_map(scroller, f"{State.run_dir.name} shown")
