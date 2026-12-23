@@ -21,7 +21,7 @@ Written 2026-12-23. Claims below may be stale: check the repo before relying on 
 - New direction, from Google Stitch, in `docs/design-stitch/`: `design-system.md` (the user's paste from Stitch: "Modern Analytical Minimalism", Space Grotesk / Geist / Geist Mono, slate teal), `run-results.html`, `upload.html`, `approve.html` (all three made by Stitch) and `tailwind.config.js` (Stitch's own). The HTML loads `../../tailwind.config.js`, Tailwind and Google fonts from the web: to view it, serve a copy laid out as `x/tailwind.config.js` + `x/screens/run-results/RunResults.html` over `http.server` on localhost (a `file://` preview has no network).
 - Seen by the user and by us: two columns (answer, numbers, chart, "How this was made" left; chat and downloads right), cards, sticky stepper. Much better than today.
 - Told the user: about **85%** of it can be done in Streamlit (estimate, not built). Hard: a chat panel that stays put, exact buttons, hover. 100% means replacing Streamlit with a custom front end; we advised against.
-- Upload and Approve were designed on 2026-12-23 with the app's real text and numbers; the user has not reviewed them yet.
+- Upload and Approve were designed on 2026-12-23 with the app's real text and numbers; the user likes the look. On Approve we changed two labels by hand ("AI suggests", "Send answers"); the copy in Stitch still has the old ones.
 - Not decided: whether to build it. Not designed yet: more than one chart, re-clean, SQL table states.
 - Stitch's mockup text is partly made up ("fixed malformed prices or missing IDs"; really 948 cells of trailing spaces). Use the app's real text and numbers.
 - Web fonts: the downloadable report must still read well offline.
@@ -39,7 +39,7 @@ Written 2026-12-23. Claims below may be stale: check the repo before relying on 
 
 ## Next
 
-1. Finish the design talk: the user reviews the Upload and Approve screens, then decides whether to build.
+1. Finish the design talk: all three screens are done; the user decides whether to build.
 2. If yes: record it (ADR, `design.md`), plan and todo, then build in Streamlit, test first, one step at a time.
 3. Push and PR for `claude/before-m7-list` when the user says so.
 4. M7 (below), then M8.
