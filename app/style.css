@@ -1,0 +1,8 @@
+/* Styles for the app's own frame and widgets (ADR-0020). report.html never gets this file.
+   Every selector names a container key (.st-key-...), so no rule restyles Streamlit at large. */
+.stMainBlockContainer:has(.st-key-topbar) { max-width: 1440px; padding: 4rem 2rem 3rem; }
+.st-key-topbar .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+  border-bottom: 1px solid #cbd5e1; padding-bottom: 12px; }
+.st-key-topbar .lab h1 { font-size: 20px; line-height: 26px; margin: 0; padding: 0; }
+.st-key-topbar .file { font-family: "Geist Mono", ui-monospace, monospace; font-size: 13px;
+  background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px 8px; }

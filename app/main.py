@@ -45,6 +45,7 @@ from eda_agent.steps import PREVIEW, add_followup_step, followup_rows, rows_text
 SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "online_retail_5k.csv"
 PREVIEW_ROWS = 10
 BEFORE_AFTER_ROWS = 10
+STYLE = Path(__file__).with_name("style.css")  # the app only: report.html never has it
 State = st.session_state
 
 
@@ -63,9 +64,10 @@ def _reset() -> None:
     State.phase, State.seen = "idle", []
 
 
-def _new_csv(path: Path) -> None:
+def _new_csv(path: Path, name: str) -> None:
     _reset()
     State.csv_path = path
+    State.csv_name = name  # the user's own name for it: an upload is saved as upload.csv
 
 
 def stage_upload(data: bytes) -> Path:
@@ -83,7 +85,7 @@ def _use_sample() -> None:
     """A callback, so it runs before the script: the upload box is then drawn with a new key,
     which empties it, and cannot go on naming a file the run will not use."""
     State.upload_key = State.get("upload_key", 0) + 1
-    _new_csv(SAMPLE)
+    _new_csv(SAMPLE, SAMPLE.name)
 
 
 def scroll_to_map(slot: DeltaGenerator, tag: str) -> None:
@@ -342,20 +344,21 @@ def show_results(folder: Path, values: dict) -> None:
         )
 
 
-st.set_page_config(page_title="Agentic EDA", layout="centered")
+st.set_page_config(page_title="Agentic EDA", layout="wide")
 st.html(piece("style"))
+st.html(STYLE)
 State.setdefault("phase", "idle")
 State.setdefault("seen", [])
 
-top, preview_box = st.container(), st.container()
+bar = st.container(key="topbar").empty()  # filled once an upload has named the file
 mapbox = st.empty()  # one slot, replaced at every update (a container would stack them)
 working = st.empty()  # the spinner with its seconds, while the graph runs
+top, preview_box = st.container(), st.container()
 scroller = st.empty()  # the one script that scrolls to the map after Run
 just_ran = False
 form_box, result_box = st.container(), st.container()
 
 with top:
-    st.html('<div class="lab"><h1>Agentic EDA</h1></div>')
     st.html(piece("mode", line=mode_line()))
     upload = st.file_uploader(
         "Choose a CSV", type="csv", key=f"upload_{State.get('upload_key', 0)}"
@@ -363,10 +366,11 @@ with top:
     # file_id, not name and size: a file added again, or edited, is a new upload.
     if upload is not None and State.get("uploaded") != upload.file_id:
         State.uploaded = upload.file_id
-        _new_csv(stage_upload(upload.getvalue()))
+        _new_csv(stage_upload(upload.getvalue()), upload.name)
     st.button("Use the sample file", on_click=_use_sample)
     question = st.text_input("Your question (optional)")
     csv_path = State.get("csv_path")
+    bar.html(piece("topbar", file=State.get("csv_name")))
     if st.button("Run", type="primary", disabled=csv_path is None or State.phase != "idle"):
         try:
             check_input(csv_path)
@@ -376,7 +380,7 @@ with top:
             State.config, State.send = config, send  # the chat continues with this same sender
             State.graph = build_graph(config, send)
             State.phase = "running"
-            # The map is below the preview, off the screen: draw it now and go there.
+            # Draw the map now and bring it to the top of the screen.
             mapbox.html(piece("stations", stations=stations([])))
             scroll_to_map(scroller, State.run_dir.name)
             just_ran = True
@@ -398,15 +402,14 @@ if csv_path is not None:
         preview_box.error("This file could not be read as a CSV.")
         preview_box.code(type(error).__name__)
 
-if State.phase != "idle":
-    mapbox.html(
-        piece(
-            "stations",
-            stations=stations(
-                State.seen, waiting=State.phase == "approve", finished=State.phase == "done"
-            ),
-        )
+mapbox.html(
+    piece(
+        "stations",
+        stations=stations(
+            State.seen, waiting=State.phase == "approve", finished=State.phase == "done"
+        ),
     )
+)
 
 if State.phase == "error":
     result_box.error("The run stopped.")

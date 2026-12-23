@@ -247,9 +247,9 @@ Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-20
 
 ### T23: Colors, fonts, top bar and steps (M)
 
-- [ ] ADR-0020 and a rewritten `design.md` (new palette, type, cards, tinted tags); the `dataviz` validator re-run on the new colors
-- [ ] Theme settings, fonts (ask before downloading), wide page, top bar with the file name, the 8 steps with numbers, `✓` and "Waiting for you"
-- [ ] The app-only style file exists and every rule in it sits under a container key (new test)
+- [x] ADR-0020 and a rewritten `design.md` (new palette, type, cards, tinted tags); the `dataviz` validator re-run on the new colors
+- [x] Theme settings, fonts (ask before downloading), wide page, top bar with the file name, the 8 steps with numbers, `✓` and "Waiting for you"
+- [x] The app-only style file exists and every rule in it sits under a container key (new test)
 - Check: existing station and scoped-CSS tests pass unchanged; `report.html` opens offline and reads well; screenshot
 - Files: `.streamlit/config.toml`, `app/main.py`, app style file, `templates/parts/style.html.j2`, `templates/parts/stations.html.j2`, `docs/design.md`, `docs/adr/0020-...md`
 - Depends on: T22
