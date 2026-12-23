@@ -258,7 +258,9 @@ Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-20
 
 - [ ] The "Choose a CSV" card with its one-line intro, the chosen file with its rows and columns ("5,000 rows, 8 columns", counted by DuckDB), question, Run, and "First 10 rows" with numbers on the right
 - [ ] After Run the card folds to a "New file" row; a second run still starts clean
-- Check: new test for the row and column count on `tiny.csv` (hand count); second-run test passes unchanged; screenshot
+- [ ] After Run the preview folds too, so the form or results sit right under the steps (since T23 the steps are above both)
+- [ ] The scroll after Run keeps the top bar visible (`test_app_scroll.py` needs `.stations` in the script, so `scroll-margin-top` is one way)
+- Check: new test for the row and column count on `tiny.csv` (hand count); second-run test passes unchanged; at 1024×768 the first fix is visible after Run without scrolling; screenshot
 - Files: `app/main.py`, `stages/preview.py`, `templates/parts/preview.html.j2`, new test file
 - Depends on: T23
 
