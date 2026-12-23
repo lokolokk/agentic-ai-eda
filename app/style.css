@@ -47,3 +47,9 @@
 @media (max-width: 640px) {
   .st-key-side .st-key-chat_width { display: none; }
 }
+/* A phone (T28): the eight steps sit in two rows of four. The short map under a chat answer
+   keeps its one row. */
+@media (max-width: 640px) {
+  .stMainBlockContainer:has(.st-key-topbar) .stations { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .st-key-side .st-key-chat_card .stations { display: flex; }
+}

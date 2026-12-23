@@ -296,7 +296,7 @@ Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-20
 
 ### T28: The states with no picture (M)
 
-- [ ] Working, error, no question asked, several charts, Redo and re-clean, a dropped claim, the saved-replies or real-Qwen line, and a narrow window (one column)
+- [x] Working, error, no question asked, several charts, Redo and re-clean, a dropped claim, the saved-replies or real-Qwen line, and a narrow window (one column)
 - Check: one screenshot of each; existing tests pass unchanged
 - Files: `app/main.py`, app style file, `templates/parts/*`
 - Depends on: T27

@@ -493,7 +493,7 @@ if csv_path is not None and State.phase == "idle":
             st.html(piece("preview", columns=columns, rows=rows, numeric=numbers))
         except Exception as error:  # a file DuckDB cannot read as CSV: say so, the run would too
             st.error("This file could not be read as a CSV.")
-            st.code(type(error).__name__)
+            st.code(type(error).__name__, language=None)
 
 mapbox.html(
     piece(
@@ -506,7 +506,7 @@ mapbox.html(
 
 if State.phase == "error":
     result_box.error("The run stopped.")
-    result_box.code(State.error)  # plain text: an error line can quote the data
+    result_box.code(State.error, language=None, wrap_lines=True)  # plain text: it can quote data
 
 if State.phase == "approve":
     paused = State.graph.get_state({"configurable": {"thread_id": State.run_dir.name}}).values
