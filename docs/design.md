@@ -1,6 +1,6 @@
 # Design: the Stitch look
 
-One look for the app and `report.html` (plan rules 20 to 27, [ADR-0020](adr/0020-the-stitch-look-and-an-app-only-style-file.md)). Target pictures: [`design-stitch/`](design-stitch/). Light only. Built task by task (todo T23 to T29): colors, fonts, tags, top bar and steps are in (T23); cards, buttons, chat column and chart colors are not yet.
+One look for the app and `report.html` (plan rules 20 to 27, [ADR-0020](adr/0020-the-stitch-look-and-an-app-only-style-file.md)). Target pictures: [`design-stitch/`](design-stitch/). Light only. Built task by task (todo T23 to T29): colors, fonts, tags, top bar and steps are in (T23), the Upload screen and its fold (T24); the Approve cards, result cards, chat column and chart colors are not yet.
 
 ## Colors
 
@@ -38,7 +38,8 @@ The app serves the three fonts from `app/static/` (`app/static/FONTS.md`). The r
 
 - Wide page, at most 1440px. Top bar: the name, then the file's own name.
 - The eight steps sit under it, always shown: `✓` done, a number in a circle for the rest, the lit one teal, Approve amber with "Waiting for you" while it waits.
-- Radius 8px on buttons and inputs, 6px on tags and chips. No shadows.
+- Radius 8px on buttons and inputs, 6px on tags and chips, 12px on cards. No shadows.
+- Upload: a white card (heading, one line, file box, chosen file with its size, question, Run), then a card with the first rows, numbers on the right. After Run both are hidden and "New file" appears at the right of the top bar, once the run pauses or ends.
 
 ## Principles
 

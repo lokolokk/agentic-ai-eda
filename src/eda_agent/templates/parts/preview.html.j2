@@ -1,6 +1,6 @@
-<div class="scroll"><table>
-<thead><tr>{% for c in columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+{% set right = numeric|default([]) %}<div class="scroll"><table>
+<thead><tr>{% for c in columns %}<th{% if loop.index0 in right %} class="num"{% endif %}>{{ c }}</th>{% endfor %}</tr></thead>
 <tbody>
-{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>
+{% for row in rows %}<tr>{% for cell in row %}<td{% if loop.index0 in right %} class="num"{% endif %}>{{ cell }}</td>{% endfor %}</tr>
 {% endfor %}</tbody>
 </table></div>

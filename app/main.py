@@ -36,7 +36,7 @@ from eda_agent.schemas import Decision, Pending, RedoAsk, SavedInsights
 from eda_agent.stages.before_after import before_after
 from eda_agent.stages.draw import PLOTLY_CONFIG, figure
 from eda_agent.stages.ingest import IngestError, check_input
-from eda_agent.stages.preview import preview
+from eda_agent.stages.preview import preview, shape
 from eda_agent.stages.report import TEMPLATES, followup_view, results_view
 from eda_agent.stages.stations import chat_stations, stations
 from eda_agent.stages.trail import chat_trail
@@ -45,6 +45,9 @@ from eda_agent.steps import PREVIEW, add_followup_step, followup_rows, rows_text
 SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "online_retail_5k.csv"
 PREVIEW_ROWS = 10
 BEFORE_AFTER_ROWS = 10
+# After Run the upload card and the preview are hidden, not removed: a widget that is not drawn
+# loses its value, and the file must stay.
+FOLD = "<style>.st-key-upload_card, .st-key-preview_card { display: none; }</style>"
 STYLE = Path(__file__).with_name("style.css")  # the app only: report.html never has it
 State = st.session_state
 
@@ -68,6 +71,15 @@ def _new_csv(path: Path, name: str) -> None:
     _reset()
     State.csv_path = path
     State.csv_name = name  # the user's own name for it: an upload is saved as upload.csv
+
+
+def _new_file() -> None:
+    """The "New file" button (a callback, so it runs before the script): nothing of the last file
+    stays, and a new key empties the upload box."""
+    State.upload_key = State.get("upload_key", 0) + 1
+    _reset()
+    for key in ("csv_path", "csv_name", "uploaded", "question"):
+        State.pop(key, None)
 
 
 def stage_upload(data: bytes) -> Path:
@@ -255,6 +267,7 @@ def show_chat() -> None:
         st.text("\n".join(redo_lines(State.redo)))
         yes, no = st.columns(2)
         if yes.button("Yes, redo the cleaning", type="primary"):
+            newfile.empty()  # a re-clean is a run too
             answer_redo(True)
             st.rerun()
         if no.button("No, keep what I have"):
@@ -350,7 +363,12 @@ st.html(STYLE)
 State.setdefault("phase", "idle")
 State.setdefault("seen", [])
 
-bar = st.container(key="topbar").empty()  # filled once an upload has named the file
+with st.container(key="topbar", horizontal=True, vertical_alignment="center"):
+    bar = st.empty()  # filled once an upload has named the file
+    newfile = st.empty()  # filled at the end of a run, so no click can cut a run short
+fold = st.empty()
+if State.phase != "idle":
+    fold.html(FOLD)
 mapbox = st.empty()  # one slot, replaced at every update (a container would stack them)
 working = st.empty()  # the spinner with its seconds, while the graph runs
 top, preview_box = st.container(), st.container()
@@ -360,18 +378,37 @@ form_box, result_box = st.container(), st.container()
 
 with top:
     st.html(piece("mode", line=mode_line()))
-    upload = st.file_uploader(
-        "Choose a CSV", type="csv", key=f"upload_{State.get('upload_key', 0)}"
-    )
-    # file_id, not name and size: a file added again, or edited, is a new upload.
-    if upload is not None and State.get("uploaded") != upload.file_id:
-        State.uploaded = upload.file_id
-        _new_csv(stage_upload(upload.getvalue()), upload.name)
-    st.button("Use the sample file", on_click=_use_sample)
-    question = st.text_input("Your question (optional)")
+    with st.container(key="upload_card", border=True):
+        st.html(piece("upload_head"))
+        upload = st.file_uploader(
+            "Choose a CSV",
+            type="csv",
+            key=f"upload_{State.get('upload_key', 0)}",
+            label_visibility="collapsed",
+        )
+        # file_id, not name and size: a file added again, or edited, is a new upload.
+        if upload is not None and State.get("uploaded") != upload.file_id:
+            State.uploaded = upload.file_id
+            _new_csv(stage_upload(upload.getvalue()), upload.name)
+        st.button("Use the sample file", on_click=_use_sample)
+        chosen = st.empty()
+        question = st.text_input("Your question (optional)", key="question")
+        run = st.empty()
     csv_path = State.get("csv_path")
     bar.html(piece("topbar", file=State.get("csv_name")))
-    if st.button("Run", type="primary", disabled=csv_path is None or State.phase != "idle"):
+    size = None
+    if csv_path is not None and State.phase == "idle":
+        try:
+            size = shape(csv_path)
+        except Exception:  # noqa: BLE001  the preview below says why
+            pass
+    if size:
+        chosen.html(
+            piece(
+                "chosen", file=State.get("csv_name", csv_path.name), rows=size[0], columns=size[1]
+            )
+        )
+    if run.button("Run", type="primary", disabled=csv_path is None or State.phase != "idle"):
         try:
             check_input(csv_path)
             config, send = backend()
@@ -380,7 +417,8 @@ with top:
             State.config, State.send = config, send  # the chat continues with this same sender
             State.graph = build_graph(config, send)
             State.phase = "running"
-            # Draw the map now and bring it to the top of the screen.
+            # Fold, draw the map and bring it to the top of the screen.
+            fold.html(FOLD)
             mapbox.html(piece("stations", stations=stations([])))
             scroll_to_map(scroller, State.run_dir.name)
             just_ran = True
@@ -390,17 +428,24 @@ with top:
             )
         except (IngestError, ConfigError, LLMError) as error:
             State.phase, State.error = "error", str(error)
+            fold.html(FOLD)
 
 if State.phase == "running":  # an earlier run of this script was stopped in the middle
     advance(None, mapbox)
 
-if csv_path is not None:
-    try:
-        columns, rows = preview(csv_path, PREVIEW_ROWS)
-        preview_box.html(piece("preview", columns=columns, rows=rows))
-    except Exception as error:  # a file DuckDB cannot read as CSV: say so, the run would too
-        preview_box.error("This file could not be read as a CSV.")
-        preview_box.code(type(error).__name__)
+if State.phase != "idle":
+    newfile.button("New file", on_click=_new_file)
+
+if csv_path is not None and State.phase == "idle":
+    with preview_box, st.container(key="preview_card", border=True):
+        try:
+            columns, rows = preview(csv_path, PREVIEW_ROWS)
+            st.html(piece("preview_head", count=len(rows)))
+            numbers = size[2] if size else []
+            st.html(piece("preview", columns=columns, rows=rows, numeric=numbers))
+        except Exception as error:  # a file DuckDB cannot read as CSV: say so, the run would too
+            st.error("This file could not be read as a CSV.")
+            st.code(type(error).__name__)
 
 mapbox.html(
     piece(
@@ -447,6 +492,7 @@ if State.phase == "approve":
             ]
             check_answers(State.pending, decisions)
             State.phase = "running"
+            newfile.empty()  # the button drawn above: a click now would drop the run
             advance(Command(resume=[d.model_dump() for d in decisions]), mapbox)
             st.rerun()
 
