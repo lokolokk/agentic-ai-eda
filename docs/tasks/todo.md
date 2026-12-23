@@ -286,6 +286,7 @@ Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-20
 ### T27: Chat and downloads, right side (M)
 
 - [ ] Chat and the two downloads in the right column, staying put only if T22 showed it works; answers with a chart, a SQL table and "Add to report" fit the column
+- [ ] After a re-clean the page jumps to the top, where the new results are (user, 2026-12-23)
 - Check: all `test_app_chat.py` and `test_app_reclean.py` checks pass with no change beyond T25's button name; screenshots of a chart answer and a SQL answer
 - Files: `app/main.py`, app style file, chat parts in `templates/parts/`
 - Depends on: T26
