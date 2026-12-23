@@ -33,3 +33,5 @@
 .st-key-approve_screen [data-testid="stRadioOption"]:has(input:checked) p { color: #ffffff; }
 .st-key-approve_screen [data-testid="stRadioOption"]:has(input:checked) p::before { content: "\2713\00a0"; }
 .st-key-approve_screen [data-testid="stRadioOption"]:has(input:focus-visible) { outline: 3px solid #004352; outline-offset: 2px; }
+/* Results (T26) */
+.st-key-results [class*="st-key-chart_card_"] { background: #ffffff; border-radius: 12px; }

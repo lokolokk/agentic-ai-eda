@@ -279,7 +279,7 @@ Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-20
 
 ### T26: Results, left side (M)
 
-- [ ] Answer card with its three numbers (rows before and after, cells changed, claims checked and dropped; from the saved results), chart cards with claims, "How this was made", before and after, dropped claims
+- [x] Answer card with its three numbers (rows before and after, cells changed, claims checked and dropped; from the saved results), chart cards with claims, "How this was made", before and after, dropped claims
 - [ ] Chart colors follow the new palette, in the app and the report (ask first: `test_draw_look.py`)
 - Check: new test for the three numbers on the sample (5,000 → 4,909 rows, 948 cells, claims counted by hand from the saved replies); report tests pass unchanged; the report opened offline; screenshot
 - Files: `app/main.py`, `templates/parts/*`, `templates/report.html.j2`, `stages/draw.py`, new test file

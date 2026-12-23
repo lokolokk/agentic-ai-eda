@@ -1,4 +1,5 @@
 {% import "parts/macros.html.j2" as m %}
+<div class="card">
 {% if insights %}
 {% for line in banners %}<p class="banner">{{ line }}</p>
 {% endfor %}
@@ -12,3 +13,5 @@
 {% else %}<p>No insights.</p>
 {% if question %}<p><strong>Your question:</strong> {{ question }} <em>(answered after cleaning, in a later milestone)</em></p>{% endif %}
 {% endif %}
+{% if numbers %}<dl class="nums">{% for label, value in numbers %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+{% endif %}</div>

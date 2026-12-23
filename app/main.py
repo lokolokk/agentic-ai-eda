@@ -43,7 +43,7 @@ from eda_agent.stages.before_after import before_after
 from eda_agent.stages.draw import PLOTLY_CONFIG, figure
 from eda_agent.stages.ingest import IngestError, check_input
 from eda_agent.stages.preview import preview, shape
-from eda_agent.stages.report import TEMPLATES, followup_view, results_view
+from eda_agent.stages.report import TEMPLATES, followup_view, numbers_view, results_view
 from eda_agent.stages.stations import chat_stations, stations
 from eda_agent.stages.trail import chat_trail
 from eda_agent.steps import PREVIEW, add_followup_step, followup_rows, rows_text
@@ -314,39 +314,40 @@ def show_results(folder: Path, values: dict) -> None:
         values["cleaning"],
         insights,
     )
-    st.html(piece("answer", question=values["question"], **view))
-    st.html(piece("trail", **view))
-    st.html(piece("charts_heading"))
-    for c in view["charts"]:
-        st.html(piece("chart_head", c=c))
-        if c["div"]:
-            st.plotly_chart(
-                figure(c["table"].spec, c["table"], c["form"]),
-                theme=None,
-                width="stretch",
-                key=f"chart_{c['n']}",
-                config=PLOTLY_CONFIG,
-            )
-        elif not c["note"]:
-            st.text("No rows to draw.")
-        st.html(piece("chart_foot", c=c))
-    st.html(piece("findings_tail", **view))
     cleaning = values["cleaning"]
-    st.html(
-        piece(
-            "before_after",
-            # An attempt folder has no data.parquet: the input stays with the first run.
-            ba=before_after(
-                folder,
-                BEFORE_AFTER_ROWS,
-                data=State.run_dir / "data.parquet",
-                changed_only=True,
-            ),
-            rows_before=cleaning.rows_before,
-            rows_after=cleaning.rows_after,
-        )
+    # An attempt folder has no data.parquet: the input stays with the first run.
+    changes = before_after(
+        folder, BEFORE_AFTER_ROWS, data=State.run_dir / "data.parquet", changed_only=True
     )
-    st.html(piece("dropped", **view))
+    numbers = numbers_view(cleaning, insights, changes.changed_cells)
+    with st.container(key="results"):
+        st.html(piece("answer", question=values["question"], numbers=numbers, **view))
+        st.html(piece("trail", **view))
+        st.html(piece("charts_heading"))
+        for c in view["charts"]:
+            with st.container(key=f"chart_card_{c['n']}", border=True):
+                st.html(piece("chart_head", c=c))
+                if c["div"]:
+                    st.plotly_chart(
+                        figure(c["table"].spec, c["table"], c["form"]),
+                        theme=None,
+                        width="stretch",
+                        key=f"chart_{c['n']}",
+                        config=PLOTLY_CONFIG,
+                    )
+                elif not c["note"]:
+                    st.text("No rows to draw.")
+                st.html(piece("chart_foot", c=c))
+        st.html(piece("findings_tail", **view))
+        st.html(
+            piece(
+                "before_after",
+                ba=changes,
+                rows_before=cleaning.rows_before,
+                rows_after=cleaning.rows_after,
+            )
+        )
+        st.html(piece("dropped", **view))
     for label, name, mime in (
         ("Download cleaned.csv", "cleaned.csv", "text/csv"),
         ("Download report.html", "report.html", "text/html"),

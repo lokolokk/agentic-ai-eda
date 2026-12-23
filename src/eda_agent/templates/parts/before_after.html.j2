@@ -1,7 +1,7 @@
-<h2>Before and after</h2>
+<div class="card"><h2>Before and after</h2>
 <p>{{ "{:,}".format(rows_before) }} rows → {{ "{:,}".format(rows_after) }} rows{% if ba.changed_cells or ba.removed_total %}. {{ "{:,}".format(ba.changed_cells) }} cells changed in {{ "{:,}".format(ba.changed_rows) }} rows; {{ "{:,}".format(ba.removed_total) }} rows removed.{% endif %}</p>
 {% if not ba.changed_cells and not ba.removed_total %}<p>No cell changed and no row was removed.</p>
-{% else %}{% if ba.rows %}<p class="muted">The first {{ ba.rows|length }} rows that changed. A changed cell is in blue, with what it was under it.</p>
+{% else %}{% if ba.rows %}<p class="muted">The first {{ ba.rows|length }} rows that changed. A changed cell is in bold, with what it was under it.</p>
 <div class="scroll"><table>
 <thead><tr><th>Row</th>{% for c in ba.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead>
 <tbody>
@@ -17,3 +17,4 @@
 </table></div>
 {% if ba.removed_total > ba.removed|length %}<p class="muted">and {{ "{:,}".format(ba.removed_total - ba.removed|length) }} more</p>{% endif %}
 {% endif %}{% endif %}
+</div>

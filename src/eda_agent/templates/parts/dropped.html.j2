@@ -1,7 +1,7 @@
 {% if dropped %}
-<h2>Dropped claims</h2>
+<div class="card"><h2>Dropped claims</h2>
 <p>Code could not confirm these numbers, so they are not findings.</p>
 <ul>
 {% for d in dropped %}<li>{{ d.text }}<br><small>Code found: {{ d.found }}</small></li>
-{% endfor %}</ul>
+{% endfor %}</ul></div>
 {% endif %}
