@@ -18,7 +18,7 @@ One look for the app and `report.html` (plan rules 20 to 27, [ADR-0020](adr/0020
 
 Tags (who did it) are tinted pills with their words inside: AI decided `#0c4a6e` on `#e0f2fe`, You decided `#78350f` on `#fef3c7`, Code checked `#14532d` on `#dcfce7` (all above 8:1).
 
-Charts still use `#1f5fbf`; T26 changes them.
+Charts draw their one series in the primary `#004352` (10.4:1 on canvas). `validate_palette.js` fails it as a categorical color (too dark and grey); that is accepted for a single series with its values written on it. A chart with a second series must pick new colors and run the validator.
 
 ## Color is never the only sign (dataviz `validate_palette.js`, light, surface `#f8f9fb`)
 

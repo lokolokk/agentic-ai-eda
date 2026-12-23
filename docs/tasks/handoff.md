@@ -6,14 +6,13 @@ Written 2026-12-23. Claims below may be stale: check the repo before relying on 
 
 - M6 merged (PR #7). Phase 4, the Streamlit app, merged (PR #8).
 - Everything since is on local branches, **not pushed, no PR**: `claude/before-m7-list`, then `claude/ui-redesign-9911b7` (designs and plan), then `claude/phase6-new-look-13482c` (Phase 6 built). Keep building on the last one.
-- Phase 6: T22 to T29 built and committed, except the chart color.
+- Phase 6: T22 to T29 built and committed.
 
 ## Next
 
-1. Chart color blue to teal (`stages/draw.py`): needs the user's yes, because `tests/test_draw_look.py` holds the old color (todo T26).
-2. The user's click-through: Checkpoint D and the last line of T29 are still unticked. Run `EDA_AGENT_REPLIES=tests/replies/chat_sample uv run streamlit run app/main.py`, use the sample file, ask `units per day in the UK`.
-3. Push and PR when the user says so. `/code-review medium` on `src/` and `app/` ran on 2026-12-23; its three findings are fixed.
-4. M7 (below), then M8.
+1. The user's click-through: Checkpoint D and the last line of T29 are still unticked. Run `EDA_AGENT_REPLIES=tests/replies/chat_sample uv run streamlit run app/main.py`, use the sample file, ask `units per day in the UK`.
+2. Push and PR when the user says so. `/code-review medium` on `src/` and `app/` ran on 2026-12-23; its three findings are fixed.
+3. M7 (below), then M8.
 
 Look and behavior: `design.md`, ADR-0020, `plan.md` Phase 6. Streamlit selectors that depend on 1.68's page structure are listed in `plan.md`, T22 trial results.
 
@@ -32,8 +31,8 @@ Look and behavior: `design.md`, ADR-0020, `plan.md` Phase 6. Streamlit selectors
 
 1. T22, the trial, on a scratch page outside the repo. Then stop and show the user.
 2. T23 to T29, one at a time, each on the user's go. Checkpoint D after T25.
-3. Push and PR when the user says so.
-4. M7 (below), then M8.
+2. Push and PR when the user says so.
+3. M7 (below), then M8.
 
 ## Open points
 

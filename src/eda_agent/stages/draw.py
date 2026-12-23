@@ -15,7 +15,7 @@ from plotly.offline import get_plotlyjs_version
 from eda_agent.schemas import ChartSpec, TotalsTable
 from eda_agent.stages.worth import drawn, measure_words, number, worth
 
-COLOR = "#1f5fbf"  # the design accent (docs/design.md)
+COLOR = "#004352"  # the design accent (docs/design.md)
 INK = "#1b1f24"
 MUTED = "#5b6470"
 HEIGHT = 420
