@@ -236,11 +236,18 @@ def show_turn(index: int, turn: dict, *, latest: bool) -> None:
         st.text(turn["reply"])  # code's line, or Qwen's reason: plain text
 
 
+def asked_heading(typed: str) -> None:
+    """A message not answered yet gets its own heading, or what follows it (the spinner, "Redo?")
+    reads as part of the answer above."""
+    st.html(piece("chat_head", typed=typed, stations=[]))
+
+
 def show_chat() -> None:
     st.html(piece("chat_heading"))
     for index, turn in enumerate(State.get("turns", [])):
         show_turn(index, turn, latest=index == len(State.turns) - 1)
     if State.get("redo") is not None:
+        asked_heading(State.redo_typed)
         st.text("\n".join(redo_lines(State.redo)))
         yes, no = st.columns(2)
         if yes.button("Yes, redo the cleaning", type="primary"):
@@ -253,6 +260,7 @@ def show_chat() -> None:
     message = st.chat_input("Ask a follow-up", disabled=State.get("redo") is not None)
     if message:
         State.added = ""
+        asked_heading(message.strip())  # shown while the answer is being made
         new_message(message.strip())
         st.rerun()
 
