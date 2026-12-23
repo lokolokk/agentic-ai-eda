@@ -207,6 +207,7 @@ def _followup_view(folder: Path, report_dir: Path) -> dict:
         "unconfirmed": len(lost) - hidden,
         "hidden": hidden,
         "note": "" if kept else saved.cannot_answer or "No checked answer.",
+        "rows_note": saved.rows_note,
         **_worth_view(table, key="worth", draw_it=drawn),
         "table": table,
         "csv": Path(os.path.relpath(rows, report_dir)).as_posix() if rows.is_file() else "",

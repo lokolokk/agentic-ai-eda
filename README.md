@@ -68,7 +68,7 @@ The report's Cleaning section shows planned vs actual for each fix. `⚠ more th
 uv run --env-file .env streamlit run app/main.py
 ```
 
-A one-page app: upload a CSV (or use the sample), see a preview, watch the stations light as the agent runs, answer the fixes in one form, then read the answer, the trail, the charts with their claims, what cleaning changed (the changed cells with what they were) and download `cleaned.csv` and `report.html`. A chat box under the results takes follow-ups (Chart, SQL, Re-clean with one `Redo?` question, "Add to report"). The top of the page says which mode it is in.
+A one-page app: upload a CSV (or use the sample) and see its size and first rows, watch eight numbered steps as the agent runs, answer one card for each risky fix (fixes that lose no data are listed beside them), then read the answer with its three numbers, the trail, the charts with their claims and what cleaning changed (the changed cells with what they were). The column on the right holds the follow-up chat (Chart, SQL, Re-clean with one `Redo?` question, "Add to report"), a "Chat width" slider, and the downloads of `cleaned.csv` and `report.html`. The page says which mode it is in under the steps.
 
 - **Real Qwen** (the default; the app reads the settings only if you pass `--env-file`): every run costs money, about 5 or 6 calls on the sample.
 - **Free demo on a real past run:** play the answers recorded from real Qwen (PowerShell):

@@ -303,6 +303,6 @@ Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-20
 
 ### T29: Final check (S)
 
-- [ ] `unslop` audit, `dataviz` check, `/verify` steps 1 to 3e, README and `architecture.md` screens and words up to date, one `/code-review medium` on `src/` and `app/`
+- [x] `unslop` audit, `dataviz` check, `/verify` steps 1 to 3e, README and `architecture.md` screens and words up to date, one `/code-review medium` on `src/` and `app/`
 - [ ] The user clicks through the whole app; push and PR only when they say so
 - Depends on: T28

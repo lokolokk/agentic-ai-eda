@@ -193,6 +193,7 @@ def _chat_failed(typed: str, error: Exception) -> None:
     else:
         line = f"Error: that message failed ({type(error).__name__}). The chat goes on."
     State.turns.append({"typed": typed, "tool": "", "error": line})
+    State.scroll_chat = True
 
 
 def _run_chat(typed: str, step) -> None:  # noqa: ANN001
@@ -206,6 +207,7 @@ def _run_chat(typed: str, step) -> None:  # noqa: ANN001
             if "__interrupt__" in result:  # a re-clean asks "Redo?" before it spends more calls
                 State.redo = RedoAsk.model_validate(result["__interrupt__"][0].value)
                 State.redo_typed = typed
+                State.scroll_chat = True  # "Redo?" must be seen
                 return
             State.redo = None
             _record(typed, result)  # inside: a rerun can stop the script as the spinner closes

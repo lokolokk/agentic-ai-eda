@@ -80,3 +80,20 @@ def test_saying_no_does_not_jump(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     at = button(at, "No, keep what I have").click().run()
 
     assert not jumps(at)
+
+
+def test_the_redo_question_and_a_failed_message_scroll_the_chat_to_them(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def scrolled(at: AppTest) -> bool:
+        return any("box.scrollTop" in str(e.proto.body) for e in at.get("html"))
+
+    tiny = ROOT / "tests" / "fixtures" / "tiny.csv"
+    at = done(tmp_path, monkeypatch, "chat_reclean", tiny)
+    at = at.chat_input[0].set_value("which customers will leave?").run()
+    assert scrolled(at)  # "Redo?" is open
+
+    at = button(at, "No, keep what I have").click().run()
+    at = at.chat_input[0].set_value("and again").run()  # no saved reply: the message fails
+    assert any(t.value.startswith("Error:") for t in at.text)
+    assert scrolled(at)
