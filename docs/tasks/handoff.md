@@ -18,10 +18,11 @@ Written 2026-12-23. Claims below may be stale: check the repo before relying on 
 ## Now: the UI redesign (the user finds the current look "horrible")
 
 - Old design: `docs/design.md` ("calm lab report", made with `frontend-design`, `dataviz`, `unslop`).
-- New direction, from Google Stitch, in `docs/design-stitch/`: `design-system.md` (the user's paste from Stitch: "Modern Analytical Minimalism", Space Grotesk / Geist / Geist Mono, slate teal), `run-results.html` (the one screen designed so far) and `tailwind.config.js` (rebuilt by us from the design system; Stitch's own was not downloaded). The HTML loads `../../tailwind.config.js`, Tailwind and Google fonts from the web: to view it, serve a copy laid out as `x/tailwind.config.js` + `x/screens/run-results/RunResults.html` over `http.server` on localhost (a `file://` preview has no network).
+- New direction, from Google Stitch, in `docs/design-stitch/`: `design-system.md` (the user's paste from Stitch: "Modern Analytical Minimalism", Space Grotesk / Geist / Geist Mono, slate teal), `run-results.html`, `upload.html`, `approve.html` (all three made by Stitch) and `tailwind.config.js` (Stitch's own). The HTML loads `../../tailwind.config.js`, Tailwind and Google fonts from the web: to view it, serve a copy laid out as `x/tailwind.config.js` + `x/screens/run-results/RunResults.html` over `http.server` on localhost (a `file://` preview has no network).
 - Seen by the user and by us: two columns (answer, numbers, chart, "How this was made" left; chat and downloads right), cards, sticky stepper. Much better than today.
 - Told the user: about **85%** of it can be done in Streamlit (estimate, not built). Hard: a chat panel that stays put, exact buttons, hover. 100% means replacing Streamlit with a custom front end; we advised against.
-- Not decided: whether to build it. Not designed yet: **Upload** and **Approve** screens, more than one chart, re-clean, SQL table states.
+- Upload and Approve were designed on 2026-12-23 with the app's real text and numbers; the user has not reviewed them yet.
+- Not decided: whether to build it. Not designed yet: more than one chart, re-clean, SQL table states.
 - Stitch's mockup text is partly made up ("fixed malformed prices or missing IDs"; really 948 cells of trailing spaces). Use the app's real text and numbers.
 - Web fonts: the downloadable report must still read well offline.
 
@@ -33,11 +34,12 @@ Written 2026-12-23. Claims below may be stale: check the repo before relying on 
 - Auth: the user's API key, typed by the user (never in chat, never read by us), for example through a small `.ps1` with `Read-Host -AsSecureString` run in a terminal tab. **No key is saved now.** If saved later with `stitch login --api-key`, remove it after (`stitch logout`).
 - Do **not** use `stitch login` (OAuth): it asks for the `cloud-platform` scope, the whole Google Cloud account.
 - Only the public sample data goes to Google.
-- Prompt ready for the two missing screens: "Using the same design system and layout style as the Run Results screen, design two more screens. A, Upload: drag-and-drop CSV, 'Use the sample file', optional question box, preview of the first 10 rows, primary 'Run'. B, Approve: 8-step progress with Approve waiting; 2 proposed fixes each with severity, short reason, rows or cells changed, Yes / No with nothing selected, optional note; one 'Approve fixes' button; make clear nothing changes without a yes."
+- On Windows the CLI can exit non-zero after a good reply: trust `"success": true` in its output, not the exit code. New screens: `stitch create message "<brief>" --project <id> --wait --json`.
+- First draft of the prompt for Upload and Approve (done, a longer one was used): "Using the same design system and layout style as the Run Results screen, design two more screens. A, Upload: drag-and-drop CSV, 'Use the sample file', optional question box, preview of the first 10 rows, primary 'Run'. B, Approve: 8-step progress with Approve waiting; 2 proposed fixes each with severity, short reason, rows or cells changed, Yes / No with nothing selected, optional note; one 'Approve fixes' button; make clear nothing changes without a yes."
 
 ## Next
 
-1. Finish the design talk: generate or get the Upload and Approve screens, then the user decides.
+1. Finish the design talk: the user reviews the Upload and Approve screens, then decides whether to build.
 2. If yes: record it (ADR, `design.md`), plan and todo, then build in Streamlit, test first, one step at a time.
 3. Push and PR for `claude/before-m7-list` when the user says so.
 4. M7 (below), then M8.

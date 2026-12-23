@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Upload — Agentic EDA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+    <div class="max-w-[1440px] mx-auto px-page-margin py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span>
+          </div>
+          <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Agentic EDA</span>
+        </div>
+
+        <span class="text-light-outline-variant" aria-hidden="true">/</span>
+
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant">
+          <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant" aria-hidden="true">table_chart</span>
+          <span class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">online_retail_5k.csv</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8-Step Progress Stepper: Upload (current), Issues..Report (all later) -->
+    <nav aria-label="Analysis pipeline progress" class="bg-light-surface-container-low border-t border-light-outline-variant">
+      <div class="max-w-[1440px] mx-auto px-page-margin py-gutter-sm">
+        <ol class="grid grid-cols-4 md:grid-cols-8 gap-gutter-sm items-center">
+          <li class="flex items-center gap-gutter-xs" aria-current="step">
+            <span class="w-5 h-5 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">1</span>
+            </span>
+            <span class="font-label text-label-md text-light-primary" data-design-text-token="label-md">Upload</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">2</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Issues</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">3</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Plan</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">4</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Approve</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">5</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Clean</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">6</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Charts</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">7</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Claims</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">8</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Report</span>
+          </li>
+        </ol>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1440px] w-full mx-auto px-page-margin py-gutter-lg flex-1 flex flex-col gap-gutter-lg">
+
+    <!-- Main Card: Choose a CSV -->
+    <section aria-labelledby="choose-csv-heading">
+      <!-- COMPONENT: card-outlined -->
+      <article
+        data-component-id="card-outlined"
+        data-component-type="card"
+        data-component-variant="outlined"
+        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg"
+      >
+        <header>
+          <h1 id="choose-csv-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+            Choose a CSV
+          </h1>
+        </header>
+
+        <!-- Drag-and-drop area + Secondary button -->
+        <div class="border border-dashed border-light-outline-variant bg-light-surface-container-low rounded-md p-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-10 h-10 rounded bg-light-surface-container-lowest border border-light-outline-variant flex items-center justify-center text-light-primary shrink-0">
+              <span class="material-symbols-outlined text-[20px]" aria-hidden="true">upload_file</span>
+            </div>
+            <p class="font-body text-body-lg text-light-on-surface" data-design-text-token="body-lg">
+              Drop a CSV here, or browse
+            </p>
+          </div>
+
+          <!-- COMPONENT: button-secondary -->
+          <button
+            data-component-id="button-secondary"
+            data-component-type="button"
+            data-component-variant="secondary"
+            type="button"
+            class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+          >
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Use the sample file</span>
+          </button>
+        </div>
+
+        <!-- Chosen file row -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">check_circle</span>
+            <span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">online_retail_5k.csv</span>
+          </div>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">5,000 rows, 8 columns</span>
+        </div>
+
+        <!-- Question Input -->
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="question-input" class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">
+            Your question (optional)
+          </label>
+          <input
+            id="question-input"
+            type="text"
+            value="Which countries buy the most?"
+            class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+          />
+        </div>
+
+        <!-- Primary Action Row -->
+        <div class="flex flex-wrap items-center gap-gutter-md">
+          <!-- COMPONENT: button-primary -->
+          <button
+            data-component-id="button-primary"
+            data-component-type="button"
+            data-component-variant="primary"
+            type="button"
+            class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+          >
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Run</span>
+          </button>
+
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            You approve fixes before anything risky is changed.
+          </p>
+        </div>
+      </article>
+    </section>
+
+    <!-- Full-Width Card: First 10 rows -->
+    <section aria-labelledby="preview-heading">
+      <!-- COMPONENT: card-outlined -->
+      <article
+        data-component-id="card-outlined"
+        data-component-type="card"
+        data-component-variant="outlined"
+        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <header>
+          <h2 id="preview-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+            First 10 rows
+          </h2>
+        </header>
+
+        <!-- COMPONENT: table-compact -->
+        <div
+          data-component-id="table-compact"
+          data-component-type="table"
+          data-component-variant="compact"
+          class="border border-light-outline-variant rounded overflow-x-auto bg-light-surface-container-lowest"
+        >
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+              <tr>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">InvoiceNo</span>
+                </th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-light-on-surface-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">StockCode</span>
+                </th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-light-on-surface-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Description</span>
+                </th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Quantity</span>
+                </th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-light-on-surface-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">InvoiceDate</span>
+                </th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">UnitPrice</span>
+                </th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">CustomerID</span>
+                </th>
+                <th scope="col" class="px-gutter-md py-gutter-sm text-light-on-surface-variant">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Country</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-light-outline-variant">
+              <tr>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">536365</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">85123A</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">WHITE HANGING HEART T-LIGHT HOLDER</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2010-12-01 08:26:00</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2.55</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">17850</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">United Kingdom</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">536365</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">71053</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">WHITE METAL LANTERN</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2010-12-01 08:26:00</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">3.39</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">17850</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">United Kingdom</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">536365</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">84406B</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">CREAM CUPID HEARTS COAT HANGER</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">8</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2010-12-01 08:26:00</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2.75</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">17850</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">United Kingdom</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">536365</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">84029G</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">KNITTED UNION FLAG HOT WATER BOTTLE</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2010-12-01 08:26:00</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">3.39</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">17850</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">United Kingdom</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">536365</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">84029E</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">RED WOOLLY HOTTIE WHITE HEART.</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2010-12-01 08:26:00</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">3.39</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">17850</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">United Kingdom</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">536365</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">22752</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">SET 7 BABUSHKA NESTING BOXES</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2010-12-01 08:26:00</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">7.65</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">17850</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">United Kingdom</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">536365</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">21730</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">GLASS STAR FROSTED T-LIGHT HOLDER</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2010-12-01 08:26:00</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">4.25</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">17850</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">United Kingdom</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">536366</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">22633</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">HAND WARMER UNION JACK</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2010-12-01 08:28:00</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">1.85</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">17850</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">United Kingdom</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">536366</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">22632</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">HAND WARMER RED POLKA DOT</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2010-12-01 08:28:00</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">1.85</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">17850</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">United Kingdom</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">536367</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">84879</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">ASSORTED COLOUR BIRD ORNAMENT</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">32</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">2010-12-01 08:34:00</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">1.69</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                  <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">13047</span>
+                </td>
+                <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                  <span class="font-body text-body-sm" data-design-text-token="body-sm">United Kingdom</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+
+  </main>
+
+</body>
+</html>

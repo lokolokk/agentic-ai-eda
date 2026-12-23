@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Approve — Agentic EDA</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+    <div class="max-w-[1440px] mx-auto px-page-margin py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span>
+          </div>
+          <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Agentic EDA</span>
+        </div>
+
+        <span class="text-light-outline-variant" aria-hidden="true">/</span>
+
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant">
+          <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant" aria-hidden="true">table_chart</span>
+          <span class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">online_retail_5k.csv</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8-Step Progress Stepper: Upload, Issues, Plan done; Approve waiting ("Waiting for you"); Clean..Report later -->
+    <nav aria-label="Analysis pipeline progress" class="bg-light-surface-container-low border-t border-light-outline-variant">
+      <div class="max-w-[1440px] mx-auto px-page-margin py-gutter-sm">
+        <ol class="grid grid-cols-4 md:grid-cols-8 gap-gutter-sm items-center">
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-verified-container text-on-verified-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Upload</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-verified-container text-on-verified-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Issues</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-verified-container text-on-verified-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Plan</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs" aria-current="step">
+            <span class="w-5 h-5 rounded-full bg-user-tag text-on-user-tag flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">4</span>
+            </span>
+            <div class="flex flex-col">
+              <span class="font-label text-label-md text-on-user-tag-container" data-design-text-token="label-md">Approve</span>
+              <span class="font-label text-label-sm text-user-tag" data-design-text-token="label-sm">Waiting for you</span>
+            </div>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">5</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Clean</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">6</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Charts</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">7</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Claims</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant flex items-center justify-center shrink-0">
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">8</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Report</span>
+          </li>
+        </ol>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-[1440px] w-full mx-auto px-page-margin py-gutter-lg flex-1 grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+    <!-- Left 8 Columns: Two Fix Cards + Approve Action -->
+    <div class="lg:col-span-8 flex flex-col gap-gutter-lg">
+
+      <header class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">
+          2 fixes need your answer
+        </h1>
+        <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+          A fix is never applied without a yes.
+        </p>
+      </header>
+
+      <!-- Fix Card 1 -->
+      <!-- COMPONENT: card-outlined -->
+      <article
+        data-component-id="card-outlined"
+        data-component-type="card"
+        data-component-variant="outlined"
+        data-fix-card="1"
+        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <!-- Severity badge -->
+            <span
+              data-component-id="badge-you-decided"
+              data-component-type="badge"
+              data-component-variant="warning"
+              role="status"
+              class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-user-tag-container text-on-user-tag-container"
+            >
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">MEDIUM</span>
+            </span>
+
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+              Drop 79 duplicate rows
+            </h2>
+          </div>
+
+          <span class="font-mono text-mono-md text-light-on-surface tabular-nums bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant" data-design-text-token="mono-md">
+            79 rows removed (1.58%)
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <!-- COMPONENT: badge-ai-decided -->
+          <span
+            data-component-id="badge-ai-decided"
+            data-component-type="badge"
+            data-component-variant="status"
+            role="status"
+            class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-ai-tag-container text-on-ai-tag-container shrink-0"
+          >
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">smart_toy</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">AI decided</span>
+          </span>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+            79 repeated rows inflate totals and counts if not genuine repeat purchases.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md pt-gutter-sm border-t border-light-outline-variant items-center">
+          <div class="md:col-span-5 flex items-center gap-gutter-sm" role="group" aria-label="Decision for Drop 79 duplicate rows">
+            <button
+              type="button"
+              data-choice="yes"
+              aria-pressed="false"
+              class="flex-1 inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
+            >
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Yes</span>
+            </button>
+            <button
+              type="button"
+              data-choice="no"
+              aria-pressed="false"
+              class="flex-1 inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
+            >
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">No</span>
+            </button>
+          </div>
+
+          <div class="md:col-span-7">
+            <label for="note-1" class="sr-only">Note (optional)</label>
+            <input
+              id="note-1"
+              type="text"
+              placeholder="Note (optional)"
+              class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+            />
+          </div>
+        </div>
+      </article>
+
+      <!-- Fix Card 2 -->
+      <!-- COMPONENT: card-outlined -->
+      <article
+        data-component-id="card-outlined"
+        data-component-type="card"
+        data-component-variant="outlined"
+        data-fix-card="2"
+        class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <!-- Severity badge -->
+            <span
+              data-component-id="badge-you-decided"
+              data-component-type="badge"
+              data-component-variant="warning"
+              role="status"
+              class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-sm bg-user-tag-container text-on-user-tag-container"
+            >
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">MEDIUM</span>
+            </span>
+
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+              Drop rows where UnitPrice is 0
+            </h2>
+          </div>
+
+          <span class="font-mono text-mono-md text-light-on-surface tabular-nums bg-light-surface-container-low px-gutter-sm py-gutter-xs rounded-sm border border-light-outline-variant" data-design-text-token="mono-md">
+            12 rows removed (0.24%)
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <!-- COMPONENT: badge-ai-decided -->
+          <span
+            data-component-id="badge-ai-decided"
+            data-component-type="badge"
+            data-component-variant="status"
+            role="status"
+            class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-ai-tag-container text-on-ai-tag-container shrink-0"
+          >
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">smart_toy</span>
+            <span class="font-label text-label-sm" data-design-text-token="label-sm">AI decided</span>
+          </span>
+          <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+            12 zero prices understate revenue and distort average price calculations.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md pt-gutter-sm border-t border-light-outline-variant items-center">
+          <div class="md:col-span-5 flex items-center gap-gutter-sm" role="group" aria-label="Decision for Drop rows where UnitPrice is 0">
+            <button
+              type="button"
+              data-choice="yes"
+              aria-pressed="false"
+              class="flex-1 inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
+            >
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Yes</span>
+            </button>
+            <button
+              type="button"
+              data-choice="no"
+              aria-pressed="false"
+              class="flex-1 inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
+            >
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">No</span>
+            </button>
+          </div>
+
+          <div class="md:col-span-7">
+            <label for="note-2" class="sr-only">Note (optional)</label>
+            <input
+              id="note-2"
+              type="text"
+              placeholder="Note (optional)"
+              class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+            />
+          </div>
+        </div>
+      </article>
+
+      <!-- Bottom Action Row -->
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm">
+        <span id="answered-count" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums" data-design-text-token="mono-md">
+          0 of 2 answered
+        </span>
+
+        <!-- COMPONENT: button-primary -->
+        <button
+          id="approve-btn"
+          data-component-id="button-primary"
+          data-component-type="button"
+          data-component-variant="primary"
+          type="button"
+          disabled
+          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-surface-container text-light-on-surface-variant border border-light-outline-variant cursor-not-allowed transition-colors duration-state-change ease-state-change"
+        >
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">Approve fixes</span>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Right 4 Columns: Quiet Side Card "Runs by itself" -->
+    <aside class="lg:col-span-4 flex flex-col gap-gutter-lg">
+      <!-- COMPONENT: card-filled -->
+      <article
+        data-component-id="card-filled"
+        data-component-type="card"
+        data-component-variant="filled"
+        class="bg-light-surface-container-low border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+      >
+        <header>
+          <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+            Runs by itself
+          </h2>
+        </header>
+
+        <div class="bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs">
+          <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+            Trim extra spaces in Description
+          </p>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
+            962 cells changed
+          </span>
+        </div>
+
+        <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+          Safe fixes that lose no data do not need your answer.
+        </p>
+      </article>
+    </aside>
+
+  </main>
+
+  <script>
+    (function () {
+      const decisions = { 1: null, 2: null };
+      const countEl = document.getElementById('answered-count');
+      const approveBtn = document.getElementById('approve-btn');
+
+      document.querySelectorAll('[data-fix-card]').forEach(function (card) {
+        const cardId = card.getAttribute('data-fix-card');
+        const buttons = card.querySelectorAll('button[data-choice]');
+
+        buttons.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const choice = btn.getAttribute('data-choice');
+            decisions[cardId] = choice;
+
+            buttons.forEach(function (b) {
+              const selected = b.getAttribute('data-choice') === choice;
+              b.setAttribute('aria-pressed', selected ? 'true' : 'false');
+              if (selected) {
+                b.className = 'flex-1 inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-secondary-container text-light-on-secondary-container border border-light-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change';
+              } else {
+                b.className = 'flex-1 inline-flex items-center justify-center px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change';
+              }
+            });
+
+            const answered = (decisions[1] ? 1 : 0) + (decisions[2] ? 1 : 0);
+            countEl.textContent = answered + ' of 2 answered';
+
+            if (answered === 2) {
+              approveBtn.disabled = false;
+              approveBtn.className = 'inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change';
+            }
+          });
+        });
+      });
+    })();
+  </script>
+
+</body>
+</html>
