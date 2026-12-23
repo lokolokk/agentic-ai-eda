@@ -164,7 +164,7 @@ Only the look changes. How the app cleans, checks and answers stays the same, an
 | 24 | Keep Streamlit's real widgets and restyle them. Yes / No stays `st.radio` with nothing picked, made to look like two buttons. Qwen's words stay in `st.text`. | Existing tests and safety: Qwen's text is never HTML or markdown |
 | 25 | Keep headings, `class="answer"`, `class="claim"`, the station classes and the download labels. | Fewer existing tests to touch |
 | 26 | `AppTest` cannot see styles. Every task is checked by pytest and by a screenshot on saved replies next to the Stitch picture. | A green test can hide a broken page |
-| 27 | Style-heavy work goes to a Sonnet subagent with a full brief; the main session checks the result. | User, 2026-12-23 |
+| 27 | Code is written on Sonnet: in a Sonnet session directly, or by a Sonnet subagent if the main session runs Opus. | User, 2026-12-23 |
 
 ### Design check before coding (2026-12-23)
 

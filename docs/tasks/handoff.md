@@ -1,30 +1,29 @@
-# Handoff: before-M7 fixes done, UI redesign under discussion
+# Handoff: building the new look (Phase 6), starting with the trial T22
 
 Written 2026-12-23. Claims below may be stale: check the repo before relying on them. Earlier hand-overs are in git history (`git log -p docs/tasks/handoff.md`).
 
 ## Where things stand
 
 - M6 merged (PR #7). Phase 4, the Streamlit app, merged (PR #8, `785e562`, CI green on `main`).
-- Branch `claude/before-m7-list`, from `origin/main`: **not pushed, no PR.** Asked the user; no answer yet.
-- That branch holds the fixes from the user's own play-testing, all done (977 tests at `2102213`):
-  - a re-clean's results, downloads and "Done" line replace the old ones at the top of the page;
-  - Run scrolls to the station map;
-  - a message still waiting (working, or "Redo?") has its own heading;
-  - "which ... more than once" lists each thing and its count (`show_` columns beside `file_row_number`, `prompts/router_v2.txt`, `stages/sql.py` `shown_rows`); the 3 recorded demo router replies were re-recorded;
-  - no "Can't answer" line above a SQL table that lists rows.
-- `/verify` steps 3 to 3e were not rerun after the counts-table change; run them before a PR.
-- No `/code-review` yet on this branch (rule: one `/code-review medium` on `src/` and `app/` before a PR).
+- Everything since is on local branches, **not pushed, no PR**: `claude/before-m7-list` (fixes from the user's play-testing, 977 tests at `2102213`), then `claude/ui-redesign-9911b7` on top of it (designs and plan, docs only). Keep building on that work.
+- Before a PR: `/verify` steps 3 to 3e were not rerun after the counts-table change, and no `/code-review` has run on these branches (one `/code-review medium` on `src/` and `app/`).
 
-## Now: the UI redesign (the user finds the current look "horrible")
+## Now: Phase 6, the new look
 
-- Old design: `docs/design.md` ("calm lab report", made with `frontend-design`, `dataviz`, `unslop`).
-- New direction, from Google Stitch, in `docs/design-stitch/`: `design-system.md` (the user's paste from Stitch: "Modern Analytical Minimalism", Space Grotesk / Geist / Geist Mono, slate teal), `run-results.html`, `upload.html`, `approve.html` (all three made by Stitch) and `tailwind.config.js` (Stitch's own). The HTML loads `../../tailwind.config.js`, Tailwind and Google fonts from the web: to view it, serve a copy laid out as `x/tailwind.config.js` + `x/screens/run-results/RunResults.html` over `http.server` on localhost (a `file://` preview has no network).
-- Seen by the user and by us: two columns (answer, numbers, chart, "How this was made" left; chat and downloads right), cards, sticky stepper. Much better than today.
-- Told the user: about **85%** of it can be done in Streamlit (estimate, not built). Hard: a chat panel that stays put, exact buttons, hover. 100% means replacing Streamlit with a custom front end; we advised against.
-- Upload and Approve were designed on 2026-12-23 with the app's real text and numbers; the user likes the look. On Approve we changed two labels by hand ("AI suggests", "Send answers"); the copy in Stitch still has the old ones.
-- Not decided: whether to build it. Not designed yet: more than one chart, re-clean, SQL table states.
-- Stitch's mockup text is partly made up ("fixed malformed prices or missing IDs"; really 948 cells of trailing spaces). Use the app's real text and numbers.
-- Web fonts: the downloadable report must still read well offline.
+- **Read first:** `plan.md` "Phase 6" (rules 20 to 27, the 5 design changes, what will differ from the pictures, tests that may change) and `todo.md` T22 to T29.
+- **Target:** `docs/design-stitch/`: `upload.html`, `approve.html`, `run-results.html` (made by Stitch, then edited by us with the user's changes; Stitch's own copies are older), `design-system.md`, `tailwind.config.js` (Stitch's own). The user likes the look and approved all three.
+- **To view them:** the HTML loads `../../tailwind.config.js`, Tailwind and Google fonts from the web. Serve a scratch copy laid out as `x/tailwind.config.js` + `x/screens/<name>/<file>.html` with `python -m http.server` on 127.0.0.1 and open it in the built-in browser at 1440 wide. A `file://` page has no network.
+- **Permission:** the user said "no coding without my permission". On 2026-12-23 they then asked for the code work to start in a fresh Sonnet session. That covers **T22 only**. Stop after it, and after every later task, and wait for their go.
+- **Told the user:** "Send answers" always works and says "Answer every fix first." if pressed early (the picture greys it out); the chat may scroll with the page (T22 decides); about 85% of the look is possible in Streamlit (an estimate).
+- **Ask before:** downloading the three fonts (T23: name, source, license, size), renaming the button in 8 test files (T25), the chart colors in `test_draw_look.py` (T26).
+- **Design skills:** `frontend-design` and `unslop` already checked the pictures; do not redesign while building. `dataviz` for charts and colors, `unslop` again in T29. Not Impeccable (`THIRD_PARTY.md`).
+
+Streamlit 1.68 facts read in the docs on 2026-12-23 (check again before use, and cite the URL in code):
+
+- `st.container(key="x")` gives the CSS class `st-key-x`. No sticky option in `st.container` or `st.columns`: only our own CSS could do it.
+- `st.columns` stacks at 640 px or narrower. `st.html` accepts a `pathlib.Path` to a `.css` file and wraps it in style tags; a style-only body takes no space.
+- `[theme]` in `config.toml` has `font`, `headingFont`, `codeFont`, `[[theme.fontFaces]]`, `baseRadius`, `buttonRadius`, `borderColor`, `secondaryBackgroundColor`. Own font files: `[server] enableStaticServing = true`, files in `static/` next to the app script, url `app/static/<file>`.
+- Inside `st.form`, clicks reach the code only on submit, so no live "0 of 2 answered".
 
 ### Stitch access
 
@@ -39,9 +38,9 @@ Written 2026-12-23. Claims below may be stale: check the repo before relying on 
 
 ## Next
 
-1. Finish the design talk: done. The user said yes to planning the build (2026-12-23): Phase 6 in `plan.md` and `todo.md`, T22 to T29, waiting for their go on T22. The user said: **no coding without their permission**. A design check gave 5 changes, all taken and saved in `docs/design-stitch/`.
-2. If yes: record it (ADR, `design.md`), plan and todo, then build in Streamlit, test first, one step at a time.
-3. Push and PR for `claude/before-m7-list` when the user says so.
+1. T22, the trial, on a scratch page outside the repo. Then stop and show the user.
+2. T23 to T29, one at a time, each on the user's go. Checkpoint D after T25.
+3. Push and PR when the user says so.
 4. M7 (below), then M8.
 
 ## Open points
