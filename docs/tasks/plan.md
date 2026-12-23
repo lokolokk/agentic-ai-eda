@@ -146,3 +146,63 @@ None needed. Optional at Checkpoint C, with the user's OK: one real run of the a
 | A chart change reaches a prompt and recordings go stale | Med | Rule 13; recorded tests in every chart task's check |
 | The approval pause and `st.rerun()` lose state between reruns | Med | One form, one resume (the pause already takes the whole list); `AppTest` covers it |
 | The sample has only 2 days, so the line rule is never seen on it | Low | T15 adds a small generated file with more days in `tests/fixtures/` |
+
+## Phase 6: the new look (planned 2026-12-23)
+
+Source: the user's pick of the Stitch designs, [`docs/design-stitch/`](../design-stitch/) (`upload.html`, `approve.html`, `run-results.html`, `design-system.md`). Tasks: [todo.md](todo.md) T22 to T29. Nothing is built until the user says go, one task at a time.
+
+Only the look changes. How the app cleans, checks and answers stays the same, and nothing new reaches Qwen (rule 13).
+
+### Build rules
+
+| # | Rule | Why |
+|---|---|---|
+| 20 | The Stitch files are the target for look, not for words. Text and numbers come from the app. | Stitch made some text up |
+| 21 | Rule 17's "calm lab report" look and `design.md` are replaced by the Stitch look: cards, tinted tags, slate teal, mono for numbers. ADR-0020 records it and amends ADR-0019. Light only stays. | The user's choice, 2026-12-23 |
+| 22 | Two style files. Shared parts stay in `style.html.j2`, every rule under `.lab` (a test checks it). Styles for Streamlit's own widgets go in an app-only file, each rule under a container key (`.st-key-...`). | `report.html` must not carry app styles; ADR-0019 |
+| 23 | `report.html` gets the same new look in one column. It must read well offline, so it falls back to system fonts. | App and download share parts (rule 15) |
+| 24 | Keep Streamlit's real widgets and restyle them. Yes / No stays `st.radio` with nothing picked, made to look like two buttons. Qwen's words stay in `st.text`. | Existing tests and safety: Qwen's text is never HTML or markdown |
+| 25 | Keep headings, `class="answer"`, `class="claim"`, the station classes and the download labels. | Fewer existing tests to touch |
+| 26 | `AppTest` cannot see styles. Every task is checked by pytest and by a screenshot on saved replies next to the Stitch picture. | A green test can hide a broken page |
+| 27 | Style-heavy work goes to a Sonnet subagent with a full brief; the main session checks the result. | User, 2026-12-23 |
+
+### What will differ from the pictures
+
+| Picture | App | Why |
+|---|---|---|
+| "0 of 2 answered" counts live; the button is grey until all are answered | The button always works; pressing it early says "Answer every fix first." | Inside a Streamlit form, clicks reach the code only on submit. Without the form, every click reruns the page |
+| Chat stays put while you scroll | Tried in T22; if it is fragile, the chat scrolls with the page | Streamlit has no setting for it, only our own CSS |
+| Icons from Google | Plain `✓` and numbers | Works offline, no download |
+| Three separate screens | One page: the upload card folds to a "New file" row after Run | Upload widgets must stay on the page, or Streamlit forgets the file |
+
+### Task order
+
+```
+T22 trial (thrown away) ─► T23 colors, fonts, top bar, steps ─► T24 Upload ─► T25 Approve
+   ─► Checkpoint D (user looks) ─► T26 Results ─► T27 chat and downloads column
+   ─► T28 the states with no picture ─► T29 final check ─► PR when the user says so
+```
+
+### Tests that may change (needs your OK, task by task)
+
+| Test | Why |
+|---|---|
+| `test_app.py`, `test_app_chat.py`, `test_app_clarity.py`, `test_app_reclean.py`, `test_app_redo_heading.py`, `test_app_review.py`, `test_chart_toolbar.py`, `test_counts_table.py`, and `/verify`'s own steps | T25: the button they press is renamed from "Approve fixes" to "Send answers" |
+| `test_draw_look.py` | T26: it holds the old chart colors |
+
+### Downloads (needs your OK in T23)
+
+Three free fonts, Space Grotesk, Geist and Geist Mono, saved in the repo so the app needs no internet. Source, license and size are shown before downloading.
+
+### Paid Qwen calls
+
+None. Everything is built and checked on saved replies.
+
+### Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Our CSS depends on Streamlit's inner page structure, which can change | Med | Streamlit is pinned to 1.68.0; use `.st-key-...` and theme settings first; few inner selectors |
+| Folding the upload card loses the file or the second run | Med | T22 tries it; existing second-run test in `test_app.py` |
+| The right column is too narrow for a chart or SQL table | Med | T22 tries both; tables scroll sideways |
+| New colors fail for color-blind readers | Med | T23 re-runs the `dataviz` validator; a tag always has words |

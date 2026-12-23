@@ -233,3 +233,72 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 
 - [x] (2026-12-23: `show_` columns beside `file_row_number`, `router_v2.txt`) **"Which ... more than once?" answers should show the thing asked about and its count** (for example customer and number of receipts), not one example row per group. Universal, not tied to the sample CSV. Keep the checked `✓` claim: today code can only check a claim on rows taken from the file (ADR-0017), so this needs a short design step first.
 - [x] (2026-12-23: the top of the page and the downloads switch to the newest cleaning) **A re-clean shows its results on the page.** Today it prints three lines of file paths; the page above still shows the old results, and the Download buttons give the first run's files. Show the new answer, charts and claims, and give the new `cleaned.csv` and `report.html`.
+
+# Phase 6: the new look
+
+Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-2026-12-23). Same routine: test first, `/verify`, one commit, stop for the user's go. Every task also needs a screenshot on saved replies (rule 26).
+
+### T22: Trial, thrown away (S)
+
+- [ ] A scratch Streamlit page (outside the repo) tries the unknowns: a chat column that stays put, a chart and a SQL table at that width, `st.radio` drawn as two buttons, the upload card folding after Run with the file kept, fonts served by the app
+- [ ] The answers go into the plan ("What will differ"); the user sees one picture and picks where there is a choice
+- Check: screenshots at 1440 and 1024 px wide; no change in `app/` or `src/`
+- Depends on: nothing
+
+### T23: Colors, fonts, top bar and steps (M)
+
+- [ ] ADR-0020 and a rewritten `design.md` (new palette, type, cards, tinted tags); the `dataviz` validator re-run on the new colors
+- [ ] Theme settings, fonts (ask before downloading), wide page, top bar with the file name, the 8 steps with numbers, `✓` and "Waiting for you"
+- [ ] The app-only style file exists and every rule in it sits under a container key (new test)
+- Check: existing station and scoped-CSS tests pass unchanged; `report.html` opens offline and reads well; screenshot
+- Files: `.streamlit/config.toml`, `app/main.py`, app style file, `templates/parts/style.html.j2`, `templates/parts/stations.html.j2`, `docs/design.md`, `docs/adr/0020-...md`
+- Depends on: T22
+
+### T24: Upload screen (M)
+
+- [ ] The "Choose a CSV" card, the chosen file with its rows and columns ("5,000 rows, 8 columns", counted by DuckDB), question, Run, and "First 10 rows" with numbers on the right
+- [ ] After Run the card folds to a "New file" row; a second run still starts clean
+- Check: new test for the row and column count on `tiny.csv` (hand count); second-run test passes unchanged; screenshot
+- Files: `app/main.py`, `stages/preview.py`, `templates/parts/preview.html.j2`, new test file
+- Depends on: T23
+
+### T25: Approve screen (M)
+
+- [ ] One card per fix: severity, action, rows or cells changed, "AI suggests" and the reason, Yes / No with nothing picked, note; "Send answers"
+- [ ] A "Restore and apply?" card for an issue the AI set aside (no picture exists; same card)
+- [ ] The "Runs by itself" side card lists the fixes that need no answer, from the paused run's own plan and counts, computed by code. If the paused state does not hold them, stop and ask
+- Check: new test that the side card names the automatic fix and its count; renamed button in the listed tests (ask first); evil-text test passes unchanged; screenshot
+- Files: `app/main.py`, `approval.py`, app style file, new test file, the 8 listed tests, `verify/SKILL.md`
+- Depends on: T23
+
+### Checkpoint D (after T25)
+
+- [ ] ruff, pytest and `/verify` pass; the user clicks through Upload and Approve and says go on, change, or stop
+
+### T26: Results, left side (M)
+
+- [ ] Answer card with its three numbers (rows, cells, rows removed, from the cleaning record), chart cards with claims, "How this was made", before and after, dropped claims
+- [ ] Chart colors follow the new palette, in the app and the report (ask first: `test_draw_look.py`)
+- Check: new test for the three numbers on the sample (5,000 → 4,909, 948, 91); report tests pass unchanged; the report opened offline; screenshot
+- Files: `app/main.py`, `templates/parts/*`, `templates/report.html.j2`, `stages/draw.py`, new test file
+- Depends on: T25
+
+### T27: Chat and downloads, right side (M)
+
+- [ ] Chat and the two downloads in the right column, staying put only if T22 showed it works; answers with a chart, a SQL table and "Add to report" fit the column
+- Check: all `test_app_chat.py` and `test_app_reclean.py` checks pass with no change beyond T25's button name; screenshots of a chart answer and a SQL answer
+- Files: `app/main.py`, app style file, chat parts in `templates/parts/`
+- Depends on: T26
+
+### T28: The states with no picture (M)
+
+- [ ] Working, error, no question asked, several charts, Redo and re-clean, a dropped claim, the saved-replies or real-Qwen line, and a narrow window (one column)
+- Check: one screenshot of each; existing tests pass unchanged
+- Files: `app/main.py`, app style file, `templates/parts/*`
+- Depends on: T27
+
+### T29: Final check (S)
+
+- [ ] `unslop` audit, `dataviz` check, `/verify` steps 1 to 3e, README and `architecture.md` screens and words up to date, one `/code-review medium` on `src/` and `app/`
+- [ ] The user clicks through the whole app; push and PR only when they say so
+- Depends on: T28
