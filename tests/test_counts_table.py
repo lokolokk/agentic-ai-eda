@@ -88,3 +88,29 @@ def test_the_app_shows_customers_with_their_invoices(
     assert "<th>CustomerID</th><th>invoices</th></tr>" in body
     assert "33 customers bought on two or more invoices." in body
     assert any(NOTE in t.value for t in at.text)
+
+
+def cannot(value: str, text: str) -> str:
+    """The insight reply for a "which ones" question: Qwen never sees the rows, so says it can't
+    name them, and still writes the count."""
+    reply = json.loads(total_claim(value, text))
+    reply["claims"][0]["answer"] = False  # an answer and "cannot answer" together is refused
+    return json.dumps({**reply, "cannot_answer": "The products cannot be named."})
+
+
+@pytest.mark.parametrize("query", [PER_PRODUCT, "SELECT file_row_number FROM data"])
+def test_no_cannot_answer_line_above_a_table_that_answers(tmp_path: Path, query: str) -> None:
+    chat = Chat(tmp_path, FakeSend(sql(query), cannot("99", "99 products.")))  # even if dropped
+
+    chat.say("which products were sold?")
+
+    assert saved(tmp_path / "followups" / "1").cannot_answer == ""
+
+
+def test_the_cannot_answer_line_stays_when_the_table_is_empty(tmp_path: Path) -> None:
+    query = "SELECT file_row_number FROM data WHERE Quantity > 1000"
+    chat = Chat(tmp_path, FakeSend(sql(query), cannot("0", "No rows.")))
+
+    chat.say("which lines are huge?")
+
+    assert saved(tmp_path / "followups" / "1").cannot_answer == "The products cannot be named."

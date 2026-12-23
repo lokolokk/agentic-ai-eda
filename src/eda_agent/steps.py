@@ -388,11 +388,16 @@ def sql_tool_step(state: ChatState, *, config: Config, send: Sender) -> dict:
             send=send,
             extra_notes=[SQL_NOTE],
         )
+        path = out_dir / "insights.json"
+        saved = SavedInsights.model_validate_json(path.read_text(encoding="utf-8"))
+        changes = {}
         if columns != found.columns:
-            path = out_dir / "insights.json"
-            saved = SavedInsights.model_validate_json(path.read_text(encoding="utf-8"))
-            noted = saved.model_copy(update={"rows_note": COUNTS_NOTE})
-            path.write_text(noted.model_dump_json(indent=2), encoding="utf-8")
+            changes["rows_note"] = COUNTS_NOTE
+        # Qwen never sees the rows, so it may say it cannot name them: the table does that.
+        if rows:
+            changes["cannot_answer"] = ""
+        noted = saved.model_copy(update=changes)
+        path.write_text(noted.model_dump_json(indent=2), encoding="utf-8")
     _write_csv(out_dir / "result.csv", columns, rows[:MAX_ROWS])
     # No row goes into the chat state: they are in result.csv, and `followup_rows` reads them.
     return {"picked": picked, "followup": out_dir, "reply": "", "history": _kept(state, picked)}
