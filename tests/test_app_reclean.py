@@ -41,14 +41,14 @@ def redo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answer: str) -> tuple[
     at = button(at, "Send answers").click().run()
     at.chat_input[0].set_value("which customers will leave?")
     at = at.run()
-    at.radio[0].set_value("Yes")  # the one new fix's card; "No, keep what I have" ignores it
+    at.radio[0].set_value("Yes")  # the one new fix's card; "Cancel" ignores it
     return button(at, answer).click().run(), files
 
 
 def test_a_re_clean_replaces_the_results_and_the_downloads(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    at, files = redo(tmp_path, monkeypatch, "Yes, redo the cleaning")
+    at, files = redo(tmp_path, monkeypatch, "Send answers")
 
     assert not at.exception
     assert "6 rows → 3 rows" in page(at) and "6 rows → 5 rows" not in page(at)
@@ -61,7 +61,7 @@ def test_a_re_clean_replaces_the_results_and_the_downloads(
 
 
 def test_saying_no_keeps_the_first_results(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    at, files = redo(tmp_path, monkeypatch, "No, keep what I have")
+    at, files = redo(tmp_path, monkeypatch, "Cancel")
 
     run = next(Path("runs").iterdir())
     assert "6 rows → 5 rows" in page(at)

@@ -287,8 +287,8 @@ def show_redo(ask: RedoAsk) -> None:
                         horizontal=True,
                         key=f"{key}_{p.issue_id}",
                     )
-            yes = st.form_submit_button("Yes, redo the cleaning", type="primary")
-        no = st.button("No, keep what I have")
+            yes = st.form_submit_button("Send answers", type="primary")
+        no = st.button("Cancel", type="tertiary")
         error = st.empty()
     if yes:
         answers = [State.get(f"{key}_{p.issue_id}") for p, _, _ in asked]

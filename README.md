@@ -77,7 +77,7 @@ A one-page app: upload a CSV (or use the sample) and see its size and first rows
   $env:EDA_AGENT_REPLIES = "tests/replies/recorded/sample_chat"; uv run streamlit run app/main.py
   ```
 
-  Pick the sample file, Run, answer the one fix `Yes`, then ask `which countries buy the most?`, `which customers bought on more than one invoice?` and `which customers will leave?` (on the `Redo?` cards answer `Yes`, then "Yes, redo the cleaning"). Only those three messages are recorded. Afterwards `Remove-Item Env:EDA_AGENT_REPLIES`. The hand-written folders (`tests/replies/sample`, `chat_sample`, ...) are for tests: their numbers are made up and one claim is wrong on purpose.
+  Pick the sample file, Run, answer the one fix `Yes`, then ask `which countries buy the most?`, `which customers bought on more than one invoice?` and `which customers will leave?` (on the `Redo?` cards answer `Yes`, then "Send answers"). Only those three messages are recorded. Afterwards `Remove-Item Env:EDA_AGENT_REPLIES`. The hand-written folders (`tests/replies/sample`, `chat_sample`, ...) are for tests: their numbers are made up and one claim is wrong on purpose.
 
 ## Docs
 

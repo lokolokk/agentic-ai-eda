@@ -129,7 +129,7 @@ def test_a_reclean_asks_once_then_cleans_again_after_yes(
     assert len(at.chat_input) == 1 and at.chat_input[0].disabled  # one answer first
 
     at.radio[0].set_value("Yes")
-    at = button(at, "Yes, redo the cleaning").click().run()
+    at = button(at, "Send answers").click().run()
 
     assert not at.exception
     out = texts(at)
@@ -147,7 +147,7 @@ def test_a_reclean_after_no_changes_nothing(
         finish_run(start(tmp_path, monkeypatch, "chat_reclean"), TINY),
         "which customers will leave?",
     )
-    at = button(at, "No, keep what I have").click().run()
+    at = button(at, "Cancel").click().run()
     assert "Nothing was redone. Your cleaning and report stay as they were." in texts(at)
     run = next((tmp_path / "runs").iterdir())
     assert not (run / "attempt_1").exists()

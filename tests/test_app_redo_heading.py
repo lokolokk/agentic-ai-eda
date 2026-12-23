@@ -35,5 +35,5 @@ def test_the_redo_question_has_its_own_heading_once(
     at = at.run()
 
     assert headings(at) == 1  # waiting for yes or no
-    at = button(at, "No, keep what I have").click().run()
+    at = button(at, "Cancel").click().run()
     assert headings(at) == 1  # answered: the turn's own heading, not a second one

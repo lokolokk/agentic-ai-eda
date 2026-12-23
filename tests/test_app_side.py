@@ -68,7 +68,7 @@ def test_a_re_clean_jumps_to_the_top_once(tmp_path: Path, monkeypatch: pytest.Mo
     assert not jumps(at)  # "Redo?" is still open
 
     at.radio[0].set_value("Yes")
-    at = button(at, "Yes, redo the cleaning").click().run()
+    at = button(at, "Send answers").click().run()
     assert len(jumps(at)) == 1
 
     at.run()
@@ -80,7 +80,7 @@ def test_saying_no_does_not_jump(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     at = done(tmp_path, monkeypatch, "chat_reclean", tiny)
     at = at.chat_input[0].set_value("which customers will leave?").run()
 
-    at = button(at, "No, keep what I have").click().run()
+    at = button(at, "Cancel").click().run()
 
     assert not jumps(at)
 
@@ -96,7 +96,7 @@ def test_the_redo_question_and_a_failed_message_scroll_the_chat_to_them(
     at = at.chat_input[0].set_value("which customers will leave?").run()
     assert scrolled(at)  # "Redo?" is open
 
-    at = button(at, "No, keep what I have").click().run()
+    at = button(at, "Cancel").click().run()
     at = at.chat_input[0].set_value("and again").run()  # no saved reply: the message fails
     assert any(t.value.startswith("Error:") for t in at.text)
     assert scrolled(at)

@@ -88,7 +88,7 @@ def test_after_a_re_clean_the_numbers_are_the_new_ones(
     at = button(at, "Send answers").click().run()
     at.chat_input[0].set_value("which customers will leave?").run()
     at.radio[0].set_value("Yes")
-    at = button(at, "Yes, redo the cleaning").click().run()
+    at = button(at, "Send answers").click().run()
     report = next((tmp_path / "runs").glob("*/attempt_1/report.html")).read_text("utf-8")
 
     assert "<dt>Rows</dt><dd>6 → 3</dd>" in page(at)

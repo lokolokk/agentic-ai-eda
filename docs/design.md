@@ -43,7 +43,7 @@ The app serves the three fonts from `app/static/` (`app/static/FONTS.md`). The r
 - Results: white cards. The answer card carries three numbers (rows before and after, cells changed, claims checked and dropped), in the app and in `report.html`; then How this was made, one card per chart with its claims, before and after, dropped claims.
 - Right column: a "Chat width" slider (30 to 55%, starts at 40), the chat card, the two downloads. It stays put and scrolls on its own, the chat box at its bottom; under 640 px it scrolls with the page. While an answer is being made the slider, "New file" and "Add to report" are gone, because a click would cut it short. After a re-clean the page jumps to the top.
 - On a phone (640 px or narrower) everything is one column and the steps sit in two rows of four. An error is a red line "The run stopped." with the reason under it, wrapped.
-- Re-clean in the chat column: the same cards, tagged "New" or "From your last cleaning", a "Stays the same" line above them, then "Yes, redo the cleaning" and "No, keep what I have".
+- Re-clean in the chat column: the same cards, tagged "New" or "From your last cleaning", a "Stays the same" line above them, then "Send answers" and "Cancel".
 - Approve: one white card per fix (grey severity tag, what it does, what it would touch, "AI suggests" and the reason, Yes / No as two buttons with the picked one dark and a ✓, note). A fix the AI set aside says so and asks "Restore and apply?". Fixes that need no answer are listed in a "Runs by itself" card on the right.
 
 ## Principles

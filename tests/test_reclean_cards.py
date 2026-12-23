@@ -170,7 +170,7 @@ def test_the_app_asks_card_by_card_with_nothing_picked(
     assert "Drop rows where CustomerID is missing" in page
     assert "Stays the same" in page and "drop duplicate rows" in page
 
-    at = button(at, "Yes, redo the cleaning").click().run()
+    at = button(at, "Send answers").click().run()
 
     assert [e.value for e in at.error] == ["Answer every fix first."]
     assert not list((tmp_path / "runs").glob("*/attempt_1"))
@@ -182,7 +182,7 @@ def test_the_apps_yes_on_a_card_redoes_the_cleaning(
     at = app_at_redo(tmp_path, monkeypatch)
     at.radio[0].set_value("Yes")
 
-    at = button(at, "Yes, redo the cleaning").click().run()
+    at = button(at, "Send answers").click().run()
 
     assert not at.exception
     assert list((tmp_path / "runs").glob("*/attempt_1/report.html"))
@@ -194,7 +194,7 @@ def test_the_apps_no_on_the_only_card_redoes_nothing(
     at = app_at_redo(tmp_path, monkeypatch)
     at.radio[0].set_value("No")
 
-    at = button(at, "Yes, redo the cleaning").click().run()
+    at = button(at, "Send answers").click().run()
 
     assert any("Nothing was redone" in t.value for t in at.text)
     assert not list((tmp_path / "runs").glob("*/attempt_1"))
