@@ -240,8 +240,8 @@ Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-20
 
 ### T22: Trial, thrown away (S)
 
-- [ ] A scratch Streamlit page (outside the repo) tries the unknowns: a chat column that stays put, a chart and a SQL table at that width, `st.radio` drawn as two buttons, the upload card folding after Run with the file kept, fonts served by the app
-- [ ] The answers go into the plan ("What will differ"); the user sees one picture and picks where there is a choice
+- [x] A scratch Streamlit page (outside the repo) tries the unknowns: a chat column that stays put, a chart and a SQL table at that width, `st.radio` drawn as two buttons, the upload card folding after Run with the file kept, fonts served by the app
+- [x] The answers go into the plan ("What will differ"); the user sees one picture and picks where there is a choice
 - Check: screenshots at 1440 and 1024 px wide; no change in `app/` or `src/`
 - Depends on: nothing
 
