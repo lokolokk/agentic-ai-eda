@@ -35,3 +35,15 @@
 .st-key-approve_screen [data-testid="stRadioOption"]:has(input:focus-visible) { outline: 3px solid #004352; outline-offset: 2px; }
 /* Results (T26) */
 .st-key-results [class*="st-key-chart_card_"] { background: #ffffff; border-radius: 12px; }
+/* The right column (T27): it stays put and scrolls on its own, the chat box at its bottom (tried in
+   T22). Under 640 px the columns stack and it scrolls with the page. */
+.st-key-side .st-key-chat_card { background: #ffffff; border-radius: 12px; }
+.st-key-side .lab h2 { margin-top: 0; padding-top: 0; border-top: 0; }
+.st-key-side .lab td, .st-key-side .lab th { white-space: nowrap; }
+@media (min-width: 641px) {
+  div:has(> .st-key-side) { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+  .st-key-side div:has(> [data-testid="stChatInput"]) { position: sticky; bottom: 0; z-index: 5; background: #ffffff; }
+}
+@media (max-width: 640px) {
+  .st-key-side .st-key-chat_width { display: none; }
+}

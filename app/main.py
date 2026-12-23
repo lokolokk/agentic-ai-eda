@@ -51,6 +51,7 @@ from eda_agent.steps import PREVIEW, add_followup_step, followup_rows, rows_text
 SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "online_retail_5k.csv"
 PREVIEW_ROWS = 10
 BEFORE_AFTER_ROWS = 10
+CHAT_WIDTH = 40  # percent of the results' row; the slider changes it
 # After Run the upload card and the preview are hidden, not removed: a widget that is not drawn
 # loses its value, and the file must stay.
 FOLD = "<style>.st-key-upload_card, .st-key-preview_card { display: none; }</style>"
@@ -77,6 +78,26 @@ def _new_csv(path: Path, name: str) -> None:
     _reset()
     State.csv_path = path
     State.csv_name = name  # the user's own name for it: an upload is saved as upload.csv
+
+
+def busy() -> None:
+    """Take away what a click could stop a working answer with: any widget click reruns the script.
+    The next rerun draws them again."""
+    for slot in [newfile, *slots]:
+        slot.empty()
+
+
+def scroll_chat(slot: DeltaGenerator, tag: str) -> None:
+    """Bring the newest question to the top of the chat column, which has its own scroll. Not
+    scrollIntoView: that would move the whole page. Fixed text; `tag` only makes it new."""
+    slot.html(
+        f"<script>/* {tag} */ setTimeout(() => {{ const box = document"
+        ".querySelector('.st-key-side')"
+        "?.parentElement; const asked = box && [...box.querySelectorAll('h3')].pop(); if (asked) "
+        "box.scrollTop += asked.getBoundingClientRect().top - box.getBoundingClientRect().top - 8; "
+        "}, 300);</script>",
+        unsafe_allow_javascript=True,
+    )
 
 
 def _new_file() -> None:
@@ -188,6 +209,9 @@ def _run_chat(typed: str, step) -> None:  # noqa: ANN001
                 return
             State.redo = None
             _record(typed, result)  # inside: a rerun can stop the script as the spinner closes
+            State.scroll_chat = True
+            if result.get("attempt"):  # new results at the top of the page
+                State.jump = result["attempt"].name
     except Exception as error:  # noqa: BLE001  a failed message never ends the chat
         State.redo = None
         _chat_failed(typed, error)
@@ -247,7 +271,8 @@ def show_turn(index: int, turn: dict, *, latest: bool) -> None:
         if latest:
             # A callback runs before the script, so the report's download below reads the new
             # file in the same run (on_click docs: https://docs.streamlit.io/develop/api-reference/widgets/st.button).
-            st.button("Add to report", key=f"add_{index}", on_click=_add, args=(folder,))
+            slots.append(slot := st.empty())
+            slot.button("Add to report", key=f"add_{index}", on_click=_add, args=(folder,))
         if latest and State.get("added"):
             st.text(State.added)
     elif turn.get("attempt"):
@@ -271,21 +296,49 @@ def show_chat() -> None:
     if State.get("redo") is not None:
         asked_heading(State.redo_typed)
         st.text("\n".join(redo_lines(State.redo)))
-        yes, no = st.columns(2)
-        if yes.button("Yes, redo the cleaning", type="primary"):
-            newfile.empty()  # a re-clean is a run too
-            answer_redo(True)
+        with st.container(horizontal=True):
+            yes = st.button("Yes, redo the cleaning", type="primary")
+            no = st.button("No, keep what I have")
+        if yes or no:
+            busy()  # a re-clean is a run too
+            answer_redo(yes)
             st.rerun()
-        if no.button("No, keep what I have"):
-            answer_redo(False)
-            st.rerun()
+    pending = st.container()  # above the box: the new question and its spinner show here
     # st.chat_input: https://docs.streamlit.io/develop/api-reference/chat/st.chat_input
     message = st.chat_input("Ask a follow-up", disabled=State.get("redo") is not None)
     if message:
         State.added = ""
-        asked_heading(message.strip())  # shown while the answer is being made
-        new_message(message.strip())
+        busy()
+        with pending:
+            asked_heading(message.strip())  # shown while the answer is being made
+            new_message(message.strip())
         st.rerun()
+
+
+def show_side(folder: Path) -> None:
+    """The right column: the width slider, the chat and the two downloads."""
+    with st.container(key="side"):
+        slots.append(slot := st.empty())
+        if "chat_width" not in State:  # a widget that was not drawn has lost its value
+            State.chat_width = State.get("width", CHAT_WIDTH)
+        State.width = slot.slider("Chat width", 30, 55, step=5, format="%d%%", key="chat_width")
+        with st.container(key="chat_card", border=True):
+            show_chat()
+        for label, name, mime in (
+            ("Download cleaned.csv", "cleaned.csv", "text/csv"),
+            ("Download report.html", "report.html", "text/html"),
+        ):
+            # on_click="ignore": a click must not rerun the script. Streamlit 1.68:
+            # https://docs.streamlit.io/develop/api-reference/widgets/st.download_button
+            st.download_button(
+                label,
+                (folder / name).read_bytes(),
+                file_name=name,
+                mime=mime,
+                on_click="ignore",
+                key=f"download_{name}",
+                width="stretch",
+            )
 
 
 def latest_cleaning() -> tuple[Path, dict]:
@@ -348,20 +401,6 @@ def show_results(folder: Path, values: dict) -> None:
             )
         )
         st.html(piece("dropped", **view))
-    for label, name, mime in (
-        ("Download cleaned.csv", "cleaned.csv", "text/csv"),
-        ("Download report.html", "report.html", "text/html"),
-    ):
-        # on_click="ignore": a click must not rerun the script. Streamlit 1.68:
-        # https://docs.streamlit.io/develop/api-reference/widgets/st.download_button
-        st.download_button(
-            label,
-            (folder / name).read_bytes(),
-            file_name=name,
-            mime=mime,
-            on_click="ignore",
-            key=f"download_{name}",
-        )
 
 
 st.set_page_config(page_title="Agentic EDA", layout="wide")
@@ -380,8 +419,10 @@ mapbox = st.empty()  # one slot, replaced at every update (a container would sta
 working = st.empty()  # the spinner with its seconds, while the graph runs
 top, preview_box = st.container(), st.container()
 scroller = st.empty()  # the one script that scrolls to the map after Run
+chat_scroller = st.empty()  # and the one that scrolls the chat column to the newest question
 just_ran = False
 form_box, result_box = st.container(), st.container()
+slots: list[DeltaGenerator] = []  # filled by the right column, emptied by `busy`
 
 with top:
     st.html(piece("mode", line=mode_line()))
@@ -525,7 +566,7 @@ if State.phase == "approve":
             ]
             check_answers(State.pending, decisions)
             State.phase = "running"
-            newfile.empty()  # the button drawn above: a click now would drop the run
+            busy()  # the button drawn above: a click now would drop the run
             advance(Command(resume=[d.model_dump() for d in decisions]), mapbox)
             st.rerun()
 
@@ -538,8 +579,16 @@ if State.phase == "done":
             f"{(State.run_dir / 'report.html').as_posix()}"
         )
     with result_box:
-        show_results(folder, values)
-        show_chat()
+        width = State.get("chat_width", State.get("width", CHAT_WIDTH))
+        left, right = st.columns([100 - width, width], gap="medium")
+        with left:
+            show_results(folder, values)
+        with right:
+            show_side(folder)
+    if State.pop("scroll_chat", False):
+        scroll_chat(chat_scroller, f"{State.run_dir.name} {len(State.get('turns', []))}")
+    if jump := State.pop("jump", None):
+        scroll_to_map(scroller, f"{State.run_dir.name} {jump}")
 
 # Again once the form or the results are under the map: the first scroll had a short page and
 # could not bring the map all the way up.
