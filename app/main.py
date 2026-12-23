@@ -19,7 +19,13 @@ import streamlit as st
 from langgraph.types import Command
 from streamlit.delta_generator import DeltaGenerator
 
-from eda_agent.approval import action_text, check_answers, redo_lines
+from eda_agent.approval import (
+    check_answers,
+    fix_title,
+    impact_line,
+    redo_lines,
+    runs_alone,
+)
 from eda_agent.backend import backend, mode_line
 from eda_agent.config import ConfigError
 from eda_agent.graph import (
@@ -461,21 +467,47 @@ if State.phase == "error":
     result_box.code(State.error)  # plain text: an error line can quote the data
 
 if State.phase == "approve":
-    with form_box.form("approve", border=False):
-        st.text("These fixes need your answer. A fix is never applied without a yes.")
-        for p in State.pending:
-            heading = f"{p.issue_id} dismissed" if p.restore else f"{p.issue_id} {p.severity}"
-            st.text(f"{heading}: {p.explanation}")  # Qwen's words: plain text, never markdown
-            st.text(action_text(p))
-            st.radio(
-                "Restore and apply?" if p.restore else "Apply this fix?",
-                ["Yes", "No"],
-                index=None,
-                horizontal=True,
-                key=f"answer_{p.issue_id}",
-            )
-            st.text_input("Note (optional)", key=f"note_{p.issue_id}")
-        submitted = st.form_submit_button("Approve fixes", type="primary")
+    paused = State.graph.get_state({"configurable": {"thread_id": State.run_dir.name}}).values
+    alone = runs_alone(paused["plan"], paused["impacts"], paused["inspected"])
+    with form_box.container(key="approve_screen"):
+        left, side = st.columns([3, 1], gap="medium") if alone else (st.container(), None)
+        if side is not None:
+            with side, st.container(key="alone", border=True):
+                st.html(piece("alone", items=alone))
+        with left, st.form("approve", border=False):
+            st.html(piece("approve_head", count=len(State.pending)))
+            for p in State.pending:
+                with st.container(key=f"fix_{p.issue_id}", border=True):
+                    tag = "" if p.restore else f"{p.severity.capitalize()} issue"
+                    st.html(
+                        piece(
+                            "fix_head",
+                            tag=tag,
+                            title=fix_title(p.operation, p.impact),
+                            would=impact_line(p.operation, p.impact),
+                        )
+                    )
+                    label = "AI set this aside" if p.restore else "AI suggests"
+                    st.html(piece("fix_why", label=label))
+                    st.text(p.explanation)  # Qwen's words: plain text, never markdown
+                    with st.container(horizontal=True, vertical_alignment="bottom"):
+                        st.radio(
+                            "Restore and apply?" if p.restore else "Apply this fix?",
+                            ["Yes", "No"],
+                            index=None,
+                            horizontal=True,
+                            key=f"answer_{p.issue_id}",
+                            label_visibility="visible" if p.restore else "collapsed",
+                            width="content",
+                        )
+                        st.text_input(
+                            "Note (optional)",
+                            key=f"note_{p.issue_id}",
+                            label_visibility="collapsed",
+                            placeholder="Note (optional)",
+                        )
+            with st.container(horizontal=True, horizontal_alignment="right"):
+                submitted = st.form_submit_button("Send answers", type="primary")
     if submitted:
         answers = [State.get(f"answer_{p.issue_id}") for p in State.pending]
         if None in answers:

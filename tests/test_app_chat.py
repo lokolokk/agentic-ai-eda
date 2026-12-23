@@ -33,7 +33,7 @@ def finish_run(at: AppTest, csv: Path | None = None) -> AppTest:
     at = button(at, "Run").click().run()
     for r in at.radio:
         r.set_value("No" if r.label == "Restore and apply?" else "Yes")
-    return button(at, "Approve fixes").click().run()
+    return button(at, "Send answers").click().run()
 
 
 def ask(at: AppTest, message: str) -> AppTest:

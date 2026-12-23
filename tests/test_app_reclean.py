@@ -38,7 +38,7 @@ def redo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answer: str) -> tuple[
     at = button(at, "Run").click().run()
     for r in at.radio:
         r.set_value("No" if r.label == "Restore and apply?" else "Yes")
-    at = button(at, "Approve fixes").click().run()
+    at = button(at, "Send answers").click().run()
     at.chat_input[0].set_value("which customers will leave?")
     at = at.run()
     return button(at, answer).click().run(), files

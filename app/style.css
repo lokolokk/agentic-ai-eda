@@ -11,3 +11,25 @@
 .st-key-upload_card, .st-key-preview_card { background: #ffffff; border-radius: 12px; }
 /* the scroll after Run stops below the top bar, so it stays in view */
 .stMainBlockContainer:has(.st-key-topbar) .stations { scroll-margin-top: 130px; }
+/* The Approve screen (T25) */
+.st-key-approve_screen [class*="st-key-fix_"], .st-key-approve_screen .st-key-alone { background: #ffffff; border-radius: 12px; }
+.st-key-approve_screen .fix-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.st-key-approve_screen .fix-head strong { flex: 1; font: 600 18px/26px "Space Grotesk", system-ui, sans-serif; }
+.st-key-approve_screen .would { font: 500 13px/20px "Geist Mono", ui-monospace, monospace; background: #f2f4f5;
+  border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px 8px; }
+.st-key-approve_screen .chip { display: inline-block; font-size: 12px; line-height: 20px; font-weight: 600; padding: 1px 8px;
+  border-radius: 6px; background: #e7e8ea; color: #40484b; }
+.st-key-approve_screen .chip.ai { background: #e0f2fe; color: #0c4a6e; }
+.st-key-approve_screen .alone { display: flex; flex-direction: column; border: 1px solid #cbd5e1; border-radius: 8px;
+  padding: 8px 12px; margin: 8px 0; }
+.st-key-approve_screen .alone span { font: 500 13px/20px "Geist Mono", ui-monospace, monospace; }
+/* Yes / No: two equal buttons; the picked one is dark with a check mark (tried in T22) */
+.st-key-approve_screen [role="radiogroup"] { display: flex; gap: 8px; width: 240px; }
+.st-key-approve_screen [role="radiogroup"] > div { flex: 1 1 0; }
+.st-key-approve_screen [data-testid="stRadioOption"] { display: flex; justify-content: center; width: 100%; margin: 0; padding: 8px 0;
+  border: 1px solid #c0c8cc; border-radius: 8px; background: #ffffff; cursor: pointer; }
+.st-key-approve_screen [data-testid="stRadioOption"] > div > div:first-child:not([data-testid]) { display: none; }
+.st-key-approve_screen [data-testid="stRadioOption"]:has(input:checked) { background: #004352; border-color: #004352; }
+.st-key-approve_screen [data-testid="stRadioOption"]:has(input:checked) p { color: #ffffff; }
+.st-key-approve_screen [data-testid="stRadioOption"]:has(input:checked) p::before { content: "\2713\00a0"; }
+.st-key-approve_screen [data-testid="stRadioOption"]:has(input:focus-visible) { outline: 3px solid #004352; outline-offset: 2px; }

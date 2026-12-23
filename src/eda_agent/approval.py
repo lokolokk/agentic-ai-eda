@@ -66,6 +66,45 @@ def action_text(p: Pending) -> str:
     return f"{action}   -> {describe_impact(p.impact)}"
 
 
+_VERBS = {
+    "drop_duplicates": "remove",
+    "drop_rows_where": "remove",
+    "trim_whitespace": "trim",
+    "blank_to_missing": "blank",
+    "parse_type": "convert",
+    "fill_missing": "fill",
+    "merge_categories": "merge",
+    "cap_outliers": "cap",
+}
+
+
+def fix_title(operation: Operation, impact: Impact) -> str:
+    """The app's heading for one fix: 'Drop 79 duplicate rows'."""
+    words = describe(operation)
+    if operation.op == "drop_duplicates":
+        words = f"drop {impact.count} duplicate rows"
+    return words[0].upper() + words[1:]  # not capitalize(): that would lower the column names
+
+
+def impact_line(operation: Operation, impact: Impact, *, by_itself: bool = False) -> str:
+    """'Would remove 79 rows (1.58%)' before the answer; 'Will ...' for a fix nobody is asked."""
+    return f"{'Will' if by_itself else 'Would'} {_VERBS[operation.op]} {describe_impact(impact)}"
+
+
+def runs_alone(
+    plan: CleaningPlan, impacts: list[Impact], inspected: InspectorResult
+) -> list[tuple[str, str]]:
+    """(title, what it touches) for each fix that needs no answer, in plan order."""
+    _, auto = sort_operations(plan, impacts, inspected)
+    wanted = {d.issue_id for d in auto}
+    by_id = {i.issue_id: i for i in impacts}
+    return [
+        (fix_title(o, by_id[o.issue_id]), impact_line(o, by_id[o.issue_id], by_itself=True))
+        for o in plan.operations
+        if o.issue_id in wanted
+    ]
+
+
 def redo_lines(ask: RedoAsk) -> list[str]:
     """What `y` would change, in code's words: the steps to approve, the ones that run alone, and
     the ones no longer planned (the rows they dropped before are kept)."""

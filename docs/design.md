@@ -1,6 +1,6 @@
 # Design: the Stitch look
 
-One look for the app and `report.html` (plan rules 20 to 27, [ADR-0020](adr/0020-the-stitch-look-and-an-app-only-style-file.md)). Target pictures: [`design-stitch/`](design-stitch/). Light only. Built task by task (todo T23 to T29): colors, fonts, tags, top bar and steps are in (T23), the Upload screen and its fold (T24); the Approve cards, result cards, chat column and chart colors are not yet.
+One look for the app and `report.html` (plan rules 20 to 27, [ADR-0020](adr/0020-the-stitch-look-and-an-app-only-style-file.md)). Target pictures: [`design-stitch/`](design-stitch/). Light only. Built task by task (todo T23 to T29): colors, fonts, tags, top bar and steps are in (T23), the Upload screen and its fold (T24), the Approve cards (T25); result cards, chat column and chart colors are not yet.
 
 ## Colors
 
@@ -40,6 +40,7 @@ The app serves the three fonts from `app/static/` (`app/static/FONTS.md`). The r
 - The eight steps sit under it, always shown: `✓` done, a number in a circle for the rest, the lit one teal, Approve amber with "Waiting for you" while it waits.
 - Radius 8px on buttons and inputs, 6px on tags and chips, 12px on cards. No shadows.
 - Upload: a white card (heading, one line, file box, chosen file with its size, question, Run), then a card with the first rows, numbers on the right. After Run both are hidden and "New file" appears at the right of the top bar, once the run pauses or ends.
+- Approve: one white card per fix (grey severity tag, what it does, what it would touch, "AI suggests" and the reason, Yes / No as two buttons with the picked one dark and a ✓, note). A fix the AI set aside says so and asks "Restore and apply?". Fixes that need no answer are listed in a "Runs by itself" card on the right.
 
 ## Principles
 
@@ -47,4 +48,4 @@ The app serves the three fonts from `app/static/` (`app/static/FONTS.md`). The r
 2. Color means one thing each, and every color is next to a word.
 3. A chart is allowed to say "not enough data" instead of drawing something misleading (ADR-0018).
 4. The screen and the download are the same pieces (rule 15): the app-only file styles only Streamlit's frame and widgets (ADR-0020).
-5. Write words from the reader's side: "Approve fixes", "Only 2 days of data", not "Run pipeline" or "N/A".
+5. Write words from the reader's side: "Send answers", "Only 2 days of data", not "Run pipeline" or "N/A".

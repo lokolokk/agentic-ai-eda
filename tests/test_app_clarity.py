@@ -42,7 +42,7 @@ def test_the_trail_names_the_fix_that_ran_without_asking(app: AppTest) -> None:
     at = button(at, "Run").click().run()
     for r in at.radio:
         r.set_value("No" if r.label == "Restore and apply?" else "Yes")
-    at = button(at, "Approve fixes").click().run()
+    at = button(at, "Send answers").click().run()
 
     page = "\n".join(str(e.proto.body) for e in at.get("html"))
     assert "1 ran without asking: it loses nothing" in page

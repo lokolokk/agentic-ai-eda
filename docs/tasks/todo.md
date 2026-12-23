@@ -266,9 +266,9 @@ Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-20
 
 ### T25: Approve screen (M)
 
-- [ ] One card per fix: "Medium issue", action, "Would remove 79 rows (1.58%)", "AI suggests" and the reason, Yes / No with nothing picked and the picked one dark with a `✓`, note; "Send answers"
-- [ ] A "Restore and apply?" card for an issue the AI set aside (no picture exists; same card)
-- [ ] The "Runs by itself" side card lists the fixes that need no answer, from the paused run's own plan and counts, computed by code. If the paused state does not hold them, stop and ask
+- [x] One card per fix: "Medium issue", action, "Would remove 79 rows (1.58%)", "AI suggests" and the reason, Yes / No with nothing picked and the picked one dark with a `✓`, note; "Send answers"
+- [x] A "Restore and apply?" card for an issue the AI set aside (no picture exists; same card)
+- [x] The "Runs by itself" side card lists the fixes that need no answer, from the paused run's own plan and counts, computed by code. If the paused state does not hold them, stop and ask
 - Check: new test that the side card names the automatic fix and its count; renamed button in the listed tests (ask first); evil-text test passes unchanged; screenshot
 - Files: `app/main.py`, `approval.py`, app style file, new test file, the 8 listed tests, `verify/SKILL.md`
 - Depends on: T23

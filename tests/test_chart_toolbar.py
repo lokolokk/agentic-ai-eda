@@ -55,7 +55,7 @@ def test_no_chart_in_the_app_has_a_toolbar(tmp_path: Path, monkeypatch: pytest.M
     at = button(at, "Run").click().run()
     for r in at.radio:
         r.set_value("No" if r.label == "Restore and apply?" else "Yes")
-    at = button(at, "Approve fixes").click().run()
+    at = button(at, "Send answers").click().run()
     at.chat_input[0].set_value("units per day in the UK")
     at = at.run()
 

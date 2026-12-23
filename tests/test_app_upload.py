@@ -94,7 +94,7 @@ def test_after_run_the_upload_folds_and_a_new_file_starts_clean(
     assert folded(at) and "New file" in labels(at)  # waiting at Approve
     for r in at.radio:
         r.set_value("Yes")
-    at = button(at, "Approve fixes").click().run()
+    at = button(at, "Send answers").click().run()
     assert folded(at) and "New file" in labels(at)  # done
 
     at = button(at, "New file").click().run()

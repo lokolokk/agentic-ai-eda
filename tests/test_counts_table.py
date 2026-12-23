@@ -80,7 +80,7 @@ def test_the_app_shows_customers_with_their_invoices(
     at = button(at, "Run").click().run()
     for r in at.radio:
         r.set_value("No" if r.label == "Restore and apply?" else "Yes")
-    at = button(at, "Approve fixes").click().run()
+    at = button(at, "Send answers").click().run()
     at.chat_input[0].set_value("which customers bought on more than one invoice?")
     at = at.run()
 
