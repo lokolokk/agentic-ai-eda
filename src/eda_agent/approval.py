@@ -82,13 +82,16 @@ def fix_title(operation: Operation, impact: Impact) -> str:
     """The app's heading for one fix: 'Drop 79 duplicate rows'."""
     words = describe(operation)
     if operation.op == "drop_duplicates":
-        words = f"drop {impact.count} duplicate rows"
+        words = f"drop {impact.count} duplicate row{'' if impact.count == 1 else 's'}"
     return words[0].upper() + words[1:]  # not capitalize(): that would lower the column names
 
 
 def impact_line(operation: Operation, impact: Impact, *, by_itself: bool = False) -> str:
     """'Would remove 79 rows (1.58%)' before the answer; 'Will ...' for a fix nobody is asked."""
-    return f"{'Will' if by_itself else 'Would'} {_VERBS[operation.op]} {describe_impact(impact)}"
+    size = describe_impact(impact)
+    if impact.count == 1:
+        size = size.replace(f"1 {impact.unit} ", f"1 {impact.unit.removesuffix('s')} ", 1)
+    return f"{'Will' if by_itself else 'Would'} {_VERBS[operation.op]} {size}"
 
 
 def runs_alone(

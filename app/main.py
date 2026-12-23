@@ -13,6 +13,7 @@ https://docs.langchain.com/oss/python/langgraph/checkpointers (resume with None,
 import tempfile
 from datetime import datetime
 from pathlib import Path
+from textwrap import wrap
 from uuid import uuid4
 
 import streamlit as st
@@ -52,6 +53,7 @@ SAMPLE = Path(__file__).resolve().parent.parent / "samples" / "online_retail_5k.
 PREVIEW_ROWS = 10
 BEFORE_AFTER_ROWS = 10
 CHAT_WIDTH = 40  # percent of the results' row; the slider changes it
+TITLE_CHARS = 30  # a chat chart's title wraps here, or the narrow column cuts it off
 # After Run the upload card and the preview are hidden, not removed: a widget that is not drawn
 # loses its value, and the file must stay.
 FOLD = "<style>.st-key-upload_card, .st-key-preview_card { display: none; }</style>"
@@ -105,8 +107,9 @@ def _new_file() -> None:
     stays, and a new key empties the upload box."""
     State.upload_key = State.get("upload_key", 0) + 1
     _reset()
-    for key in ("csv_path", "csv_name", "uploaded", "question"):
+    for key in ("csv_path", "csv_name", "uploaded"):
         State.pop(key, None)
+    State.question = ""  # set, not removed: the browser would keep showing the old text
 
 
 def stage_upload(data: bytes) -> Path:
@@ -256,8 +259,11 @@ def show_turn(index: int, turn: dict, *, latest: bool) -> None:
         saved = SavedInsights.model_validate_json((folder / "insights.json").read_text("utf-8"))
         st.html(piece("chat_claims", **view))
         if tool == "chart" and view["div"]:
+            chart = figure(view["table"].spec, view["table"], view["form"])
+            title = chart.layout.title.text or ""
+            chart.update_layout(title_text="<br>".join(wrap(title, TITLE_CHARS)))
             st.plotly_chart(
-                figure(view["table"].spec, view["table"], view["form"]),
+                chart,
                 theme=None,
                 width="stretch",
                 key=f"chat_chart_{index}",

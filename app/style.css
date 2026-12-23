@@ -14,7 +14,7 @@
 /* The Approve screen (T25) */
 .st-key-approve_screen [class*="st-key-fix_"], .st-key-approve_screen .st-key-alone { background: #ffffff; border-radius: 12px; }
 .st-key-approve_screen .fix-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
-.st-key-approve_screen .fix-head strong { flex: 1; font: 600 18px/26px "Space Grotesk", system-ui, sans-serif; }
+.st-key-approve_screen .fix-head strong { flex: 1 1 240px; font: 600 18px/26px "Space Grotesk", system-ui, sans-serif; }
 .st-key-approve_screen .would { font: 500 13px/20px "Geist Mono", ui-monospace, monospace; background: #f2f4f5;
   border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px 8px; }
 .st-key-approve_screen .chip { display: inline-block; font-size: 12px; line-height: 20px; font-weight: 600; padding: 1px 8px;
@@ -54,3 +54,4 @@
   .st-key-side .st-key-chat_card .stations { display: flex; }
 }
 .st-key-results [class*="st-key-chart_card_"] .lab h3 { margin-top: 0; }
+.st-key-approve_screen [data-testid="InputInstructions"] { display: none; }

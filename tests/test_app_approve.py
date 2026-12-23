@@ -149,3 +149,14 @@ def test_the_sample_shows_three_cards_and_the_fix_that_runs_alone(
     assert [r.label for r in at.radio].count("Restore and apply?") == 1
     assert all(r.value is None for r in at.radio)
     assert [b.label for b in at.button if b.label == "Send answers"] == ["Send answers"]
+
+
+def test_one_row_is_not_called_rows() -> None:
+    drop = operation("drop_duplicates")
+
+    assert fix_title(drop, impact(1, "rows", 1)) == "Drop 1 duplicate row"
+    assert impact_line(drop, impact(1, "rows", 16.67)) == "Would remove 1 row (16.67%)"
+    assert impact_line(operation("trim_whitespace"), impact(1, "cells", 1)) == (
+        "Would trim 1 cell (1.00%)"
+    )
+    assert impact_line(drop, impact(21, "rows", 2)) == "Would remove 21 rows (2.00%)"
