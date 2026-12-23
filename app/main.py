@@ -220,6 +220,8 @@ def show_turn(index: int, turn: dict, *, latest: bool) -> None:
         if tool == "sql":  # the rows are read from the file, never kept in the state
             columns, rows, count = followup_rows(folder)
             st.text(rows_text(columns, [], count, folder / "result.csv").splitlines()[0])
+            if saved.rows_note:
+                st.text(saved.rows_note)
             st.html(piece("preview", columns=columns, rows=rows[:PREVIEW]))
         st.html(piece("trail_lines", trail=chat_trail(tool, saved)))
         if latest:

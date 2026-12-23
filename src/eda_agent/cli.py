@@ -166,6 +166,11 @@ def _chat(state: dict, config: Config, send: Sender | None, run_dir: Path) -> in
             if result["picked"].tool == "sql":  # the rows are in result.csv, not in the state
                 folder = result["followup"]
                 text = rows_text(*followup_rows(folder), folder / "result.csv")
+                saved = SavedInsights.model_validate_json(
+                    (folder / "insights.json").read_text(encoding="utf-8")
+                )
+                if saved.rows_note:
+                    print(saved.rows_note)
                 print(_plain(text))
         if result["reply"]:  # a Can't do line, or the AI's answer to a re-clean
             print(_plain(result["reply"]))

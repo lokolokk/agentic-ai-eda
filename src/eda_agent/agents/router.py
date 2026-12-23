@@ -50,7 +50,7 @@ def route(
             f"{clean(problem, DETAIL_MAX)}</sql_failed>"
         )
     picked = ask(
-        load_prompt("router_v1"),
+        load_prompt("router_v2"),
         data,
         RouterReply,
         config=config,

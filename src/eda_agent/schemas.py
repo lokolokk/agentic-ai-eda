@@ -570,3 +570,4 @@ class SavedInsights(BaseModel):
     tables: list[TotalsTable]
     claims: list[CheckedClaim]  # kept and dropped, each with what code found
     cannot_answer: str = ""
+    rows_note: str = ""  # said above a SQL answer's rows

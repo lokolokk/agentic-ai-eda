@@ -54,6 +54,7 @@ from eda_agent.stages.sql import (
     picked_rows,
     row_ids,
     run_sql,
+    shown_rows,
     sql_table,
 )
 from eda_agent.stages.tables import totals
@@ -328,6 +329,10 @@ SQL_NOTE = (
 # A SQL answer's cells are read back from result.csv, and a cell may pass csv's 131,072 limit.
 # The largest value every platform takes: https://docs.python.org/3/library/csv.html#csv.field_size_limit
 csv.field_size_limit(2**31 - 1)
+COUNTS_NOTE = (
+    "The values in this table come from the AI's query. Code checked how many rows it lists, "
+    "not what each row says."
+)
 PREVIEW = 10  # rows of a SQL result printed for the user; all of them go to result.csv
 
 
@@ -366,6 +371,10 @@ def sql_tool_step(state: ChatState, *, config: Config, send: Sender) -> dict:
     else:
         found = picked_rows(cleaned, ids, MAX_ROWS)
         columns, rows, in_all = found.columns, found.rows, found.count
+        shown = shown_rows(result)
+        # One line for each row code found, or the rows themselves (an id that is no row).
+        if shown and len(shown[1]) == in_all:
+            columns, rows = shown
         step: dict = {
             **state,
             "question": state["message"],
@@ -379,6 +388,11 @@ def sql_tool_step(state: ChatState, *, config: Config, send: Sender) -> dict:
             send=send,
             extra_notes=[SQL_NOTE],
         )
+        if columns != found.columns:
+            path = out_dir / "insights.json"
+            saved = SavedInsights.model_validate_json(path.read_text(encoding="utf-8"))
+            noted = saved.model_copy(update={"rows_note": COUNTS_NOTE})
+            path.write_text(noted.model_dump_json(indent=2), encoding="utf-8")
     _write_csv(out_dir / "result.csv", columns, rows[:MAX_ROWS])
     # No row goes into the chat state: they are in result.csv, and `followup_rows` reads them.
     return {"picked": picked, "followup": out_dir, "reply": "", "history": _kept(state, picked)}

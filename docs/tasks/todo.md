@@ -231,5 +231,5 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 
 - [x] (2026-12-23) **Pressing Run scrolls to the station map**, so a first-time user sees that it is working.
 
-- [ ] **"Which ... more than once?" answers should show the thing asked about and its count** (for example customer and number of receipts), not one example row per group. Universal, not tied to the sample CSV. Keep the checked `✓` claim: today code can only check a claim on rows taken from the file (ADR-0017), so this needs a short design step first.
+- [x] (2026-12-23: `show_` columns beside `file_row_number`, `router_v2.txt`) **"Which ... more than once?" answers should show the thing asked about and its count** (for example customer and number of receipts), not one example row per group. Universal, not tied to the sample CSV. Keep the checked `✓` claim: today code can only check a claim on rows taken from the file (ADR-0017), so this needs a short design step first.
 - [x] (2026-12-23: the top of the page and the downloads switch to the newest cleaning) **A re-clean shows its results on the page.** Today it prints three lines of file paths; the page above still shows the old results, and the Download buttons give the first run's files. Show the new answer, charts and claims, and give the new `cleaned.csv` and `report.html`.
