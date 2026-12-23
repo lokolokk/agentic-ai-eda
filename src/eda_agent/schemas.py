@@ -506,6 +506,10 @@ class RedoAsk(BaseModel):
     pending: list[Pending] = Field(default_factory=list)
     also_runs: list[Operation] = Field(default_factory=list)
     dropped: list[Operation] = Field(default_factory=list)
+    # For the app's cards. `keep`: left-out fixes the user can keep, under new ids (K1, ...), with
+    # the counts of the first time. `stays`: approved fixes the new plan still has, in words.
+    keep: list[Pending] = Field(default_factory=list)
+    stays: list[str] = Field(default_factory=list)
 
     @property
     def empty(self) -> bool:
@@ -523,6 +527,7 @@ class Redo(BaseModel):
     pending: list[Pending]  # destructive changes, and dismissed issues a step would restore
     ask: RedoAsk
     yes: bool | None = None  # the user's answer; None until asked
+    answers: list[Decision] | None = None  # one for each card; None for a plain y/n
 
 
 class AskReply(Reply):
@@ -570,3 +575,4 @@ class SavedInsights(BaseModel):
     tables: list[TotalsTable]
     claims: list[CheckedClaim]  # kept and dropped, each with what code found
     cannot_answer: str = ""
+    rows_note: str = ""  # said above a SQL answer's rows

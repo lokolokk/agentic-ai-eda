@@ -204,7 +204,7 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 ### T20: App: results, before and after, downloads (M)
 
 - [x] The answer, the trail, the charts with their claims and notes, the dropped claims (the T13 pick), the before and after data (T17), downloads of `cleaned.csv` and `report.html`
-- [ ] Optional, not built in T20: a cost meter (Qwen calls and tokens from `llm_log.jsonl`)
+- Dropped (user, 2026-12-23): a cost meter. The user runs on Alibaba's free quota with stop-on-exhaust, so runs cost nothing.
 - Check: `AppTest` finds the ✓ answer, the 3 tags and both download buttons; screenshot
 - Files: `app/main.py`, `tests/test_app.py`
 
@@ -217,12 +217,92 @@ Each task waits for the user's go. Test first, `/verify`, commit, `/code-review 
 ### Checkpoint C (after T21)
 
 - [x] (audit done 2026-12-22: 3 chart fixes made; left as they are: no thousands commas in Qwen's claim text, the `⚠` glyph in banners, no table twin behind each chart) `unslop` audit and `dataviz` check on the app; ruff, pytest, `/verify` pass; screenshots; the 5-minute walkthrough on the sample on saved replies; review with the user (optional paid run with OK)
-- [ ] **Reminder for the user (asked 2026-12-22): test the app by hand.** Free, saved replies: `$env:EDA_AGENT_REPLIES = "tests/replies/sample"; uv run streamlit run app/main.py`, then `Remove-Item Env:EDA_AGENT_REPLIES`. The user's own manual test will use real Qwen on purpose (paid, about 5 or 6 calls on the sample; the user knows and accepts this): no replies variable set, and pass the settings file: `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env streamlit run app/main.py` from the worktree (the app does not read `.env` by itself). The page now says which mode it is in (done 2026-12-22); the free demo on real recorded answers is in the README ("The app").
-- [ ] Final review (plan rule 19): one fresh session, one `/code-review medium` on `src/` and `app/` only; no `review-2axis`, no subagents; the plan check against this file is done here
+- [x] **Reminder for the user (asked 2026-12-22): test the app by hand.** Free, saved replies: `$env:EDA_AGENT_REPLIES = "tests/replies/sample"; uv run streamlit run app/main.py`, then `Remove-Item Env:EDA_AGENT_REPLIES`. The user's own manual test will use real Qwen on purpose (paid, about 5 or 6 calls on the sample; the user knows and accepts this): no replies variable set, and pass the settings file: `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env streamlit run app/main.py` from the worktree (the app does not read `.env` by itself). The page now says which mode it is in (done 2026-12-22); the free demo on real recorded answers is in the README ("The app"). (done 2026-12-22, real Qwen)
+- [x] Final review (plan rule 19): one fresh session, one `/code-review medium` on `src/` and `app/` only; no `review-2axis`, no subagents; the plan check against this file is done here (done 2026-12-22: 5 findings, all fixed)
 
 ## Phase 5: wrap up
 
 - [x] `architecture.md` "Built so far" (milestone 6), README (the chat tools, a saved-reply example, the local-model note), glossary (one Tool entry; Router, Turn, Follow-up, Picked rows, Re-clean attempt, Redo)
 - [x] `handoff.md` (M6 → M7)
 - [x] Review the branch: `no-mistakes` not installed (see the handoff); a fresh read-only session ran `/code-review` and `review-2axis` (17 findings). Fixed with new tests: a crash in one chat message, terminal escape codes, formula cells in `result.csv`, typing `y/n` at the approval prompt, the "10 seconds" wording. The rest is listed in the handoff
-- [ ] PR without Claude attribution; CI green; the user merges
+- [x] PR without Claude attribution; CI green; the user merges (done: PR #7 for M6, PR #8 for the app)
+
+## Before M7: improvements from the user's play-testing
+
+- [x] (2026-12-23) **Pressing Run scrolls to the station map**, so a first-time user sees that it is working.
+
+- [x] (2026-12-23: `show_` columns beside `file_row_number`, `router_v2.txt`) **"Which ... more than once?" answers should show the thing asked about and its count** (for example customer and number of receipts), not one example row per group. Universal, not tied to the sample CSV. Keep the checked `✓` claim: today code can only check a claim on rows taken from the file (ADR-0017), so this needs a short design step first.
+- [x] (2026-12-23: the top of the page and the downloads switch to the newest cleaning) **A re-clean shows its results on the page.** Today it prints three lines of file paths; the page above still shows the old results, and the Download buttons give the first run's files. Show the new answer, charts and claims, and give the new `cleaned.csv` and `report.html`.
+
+# Phase 6: the new look
+
+Plan and build rules 20 to 27: [plan.md](plan.md#phase-6-the-new-look-planned-2026-12-23). Same routine: test first, `/verify`, one commit, stop for the user's go. Every task also needs a screenshot on saved replies (rule 26).
+
+### T22: Trial, thrown away (S)
+
+- [x] A scratch Streamlit page (outside the repo) tries the unknowns: a chat column that stays put, a chart and a SQL table at that width, `st.radio` drawn as two buttons, the upload card folding after Run with the file kept, fonts served by the app
+- [x] The answers go into the plan ("What will differ"); the user sees one picture and picks where there is a choice
+- Check: screenshots at 1440 and 1024 px wide; no change in `app/` or `src/`
+- Depends on: nothing
+
+### T23: Colors, fonts, top bar and steps (M)
+
+- [x] ADR-0020 and a rewritten `design.md` (new palette, type, cards, tinted tags); the `dataviz` validator re-run on the new colors
+- [x] Theme settings, fonts (ask before downloading), wide page, top bar with the file name, the 8 steps with numbers, `✓` and "Waiting for you"
+- [x] The app-only style file exists and every rule in it sits under a container key (new test)
+- Check: existing station and scoped-CSS tests pass unchanged; `report.html` opens offline and reads well; screenshot
+- Files: `.streamlit/config.toml`, `app/main.py`, app style file, `templates/parts/style.html.j2`, `templates/parts/stations.html.j2`, `docs/design.md`, `docs/adr/0020-...md`
+- Depends on: T22
+
+### T24: Upload screen (M)
+
+- [x] The "Choose a CSV" card with its one-line intro, the chosen file with its rows and columns ("5,000 rows, 8 columns", counted by DuckDB), question, Run, and "First 10 rows" with numbers on the right
+- [x] After Run the card folds to a "New file" row; a second run still starts clean
+- [x] After Run the preview folds too, so the form or results sit right under the steps (since T23 the steps are above both)
+- [x] The scroll after Run keeps the top bar visible (`test_app_scroll.py` needs `.stations` in the script, so `scroll-margin-top` is one way)
+- Check: new test for the row and column count on `tiny.csv` (hand count); second-run test passes unchanged; at 1024×768 the first fix is visible after Run without scrolling; screenshot
+- Files: `app/main.py`, `stages/preview.py`, `templates/parts/preview.html.j2`, new test file
+- Depends on: T23
+
+### T25: Approve screen (M)
+
+- [x] One card per fix: "Medium issue", action, "Would remove 79 rows (1.58%)", "AI suggests" and the reason, Yes / No with nothing picked and the picked one dark with a `✓`, note; "Send answers"
+- [x] A "Restore and apply?" card for an issue the AI set aside (no picture exists; same card)
+- [x] The "Runs by itself" side card lists the fixes that need no answer, from the paused run's own plan and counts, computed by code. If the paused state does not hold them, stop and ask
+- Check: new test that the side card names the automatic fix and its count; renamed button in the listed tests (ask first); evil-text test passes unchanged; screenshot
+- Files: `app/main.py`, `approval.py`, app style file, new test file, the 8 listed tests, `verify/SKILL.md`
+- Depends on: T23
+
+### Checkpoint D (after T25)
+
+- [ ] ruff, pytest and `/verify` pass; the user clicks through Upload and Approve and says go on, change, or stop
+
+### T26: Results, left side (M)
+
+- [x] Answer card with its three numbers (rows before and after, cells changed, claims checked and dropped; from the saved results), chart cards with claims, "How this was made", before and after, dropped claims
+- [x] Chart colors follow the new palette, in the app and the report (ask first: `test_draw_look.py`)
+- Check: new test for the three numbers on the sample (5,000 → 4,909 rows, 948 cells, claims counted by hand from the saved replies); report tests pass unchanged; the report opened offline; screenshot
+- Files: `app/main.py`, `templates/parts/*`, `templates/report.html.j2`, `stages/draw.py`, new test file
+- Depends on: T25
+
+### T27: Chat and downloads, right side (M)
+
+- [x] Chat and the two downloads in the right column, staying put only if T22 showed it works; answers with a chart, a SQL table and "Add to report" fit the column
+- [x] After a re-clean the page jumps to the top, where the new results are (user, 2026-12-23)
+- [x] A "Chat width" slider sets how wide the right column is; it starts at the wider 3:2 (user, 2026-12-23; not tried in T22)
+- Check: all `test_app_chat.py` and `test_app_reclean.py` checks pass with no change beyond T25's button name; screenshots of a chart answer and a SQL answer
+- Files: `app/main.py`, app style file, chat parts in `templates/parts/`
+- Depends on: T26
+
+### T28: The states with no picture (M)
+
+- [x] Working, error, no question asked, several charts, Redo and re-clean, a dropped claim, the saved-replies or real-Qwen line, and a narrow window (one column)
+- Check: one screenshot of each; existing tests pass unchanged
+- Files: `app/main.py`, app style file, `templates/parts/*`
+- Depends on: T27
+
+### T29: Final check (S)
+
+- [x] `unslop` audit, `dataviz` check, `/verify` steps 1 to 3e, README and `architecture.md` screens and words up to date, one `/code-review medium` on `src/` and `app/`
+- [ ] The user clicks through the whole app; push and PR only when they say so
+- Depends on: T28

@@ -1,0 +1,5 @@
+<p><strong>This needs different cleaning.</strong> It starts again from your file.</p>
+{% if stays %}<p class="muted">Stays the same: {{ stays|join(", ") }}</p>
+{% endif %}{% for line in also %}<p class="muted">Also, by itself: {{ line }}</p>
+{% endfor %}{% for line in replaced %}<p class="muted">Replaced by a new fix: {{ line }}. If you say No to the new one, neither runs.</p>
+{% endfor %}

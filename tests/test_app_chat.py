@@ -33,7 +33,7 @@ def finish_run(at: AppTest, csv: Path | None = None) -> AppTest:
     at = button(at, "Run").click().run()
     for r in at.radio:
         r.set_value("No" if r.label == "Restore and apply?" else "Yes")
-    return button(at, "Approve fixes").click().run()
+    return button(at, "Send answers").click().run()
 
 
 def ask(at: AppTest, message: str) -> AppTest:
@@ -123,11 +123,13 @@ def test_a_reclean_asks_once_then_cleans_again_after_yes(
 ) -> None:
     at = start(tmp_path, monkeypatch, "chat_reclean")
     at = ask(finish_run(at, TINY), "which customers will leave?")
-    assert "This needs different cleaning:" in texts(at)
-    assert "new: drop rows where CustomerID is missing -> 2 rows (33.33%)" in texts(at)
+    assert "This needs different cleaning." in page(at)
+    assert "Drop rows where CustomerID is missing" in page(at)
+    assert "Would remove 2 rows (33.33%)" in page(at)
     assert len(at.chat_input) == 1 and at.chat_input[0].disabled  # one answer first
 
-    at = button(at, "Yes, redo the cleaning").click().run()
+    at.radio[0].set_value("Yes")
+    at = button(at, "Send answers").click().run()
 
     assert not at.exception
     out = texts(at)
@@ -145,7 +147,7 @@ def test_a_reclean_after_no_changes_nothing(
         finish_run(start(tmp_path, monkeypatch, "chat_reclean"), TINY),
         "which customers will leave?",
     )
-    at = button(at, "No, keep what I have").click().run()
+    at = button(at, "Cancel").click().run()
     assert "Nothing was redone. Your cleaning and report stay as they were." in texts(at)
     run = next((tmp_path / "runs").iterdir())
     assert not (run / "attempt_1").exists()

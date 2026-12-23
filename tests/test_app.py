@@ -49,14 +49,14 @@ def test_a_run_pauses_at_one_form_with_a_question_for_each_waiting_fix(app: AppT
     assert len(labels) == 3  # two to apply, one dismissed issue to restore
     assert labels.count("Restore and apply?") == 1 and labels.count("Apply this fix?") == 2
     assert all(r.value is None for r in at.radio)  # nothing is approved by default
-    assert [b.label for b in at.button if b.label == "Approve fixes"] == ["Approve fixes"]
+    assert [b.label for b in at.button if b.label == "Send answers"] == ["Send answers"]
     assert len(list(Path("runs").iterdir())) == 1
 
 
 def test_submitting_with_a_fix_unanswered_asks_again_and_does_not_resume(app: AppTest) -> None:
     at = run_sample(app)
     at.radio[0].set_value("Yes")
-    button(at, "Approve fixes").click().run()
+    button(at, "Send answers").click().run()
     assert [e.value for e in at.error] == ["Answer every fix first."]
     run = next(Path("runs").iterdir())
     assert not (run / "plan.json").exists()  # the graph is still paused
@@ -71,7 +71,7 @@ def test_the_answers_reach_plan_json_as_you_with_their_notes(app: AppTest) -> No
     for r in at.radio:
         r.set_value("No" if r.key.endswith(restore) else "Yes")
     next(t for t in at.text_input if t.key == f"note_{restore}").set_value("returns are real")
-    button(at, "Approve fixes").click().run()  # a form commits its widgets on submit only
+    button(at, "Send answers").click().run()  # a form commits its widgets on submit only
 
     assert not at.exception
     run = next(Path("runs").iterdir())
@@ -122,7 +122,7 @@ def test_a_second_run_in_the_same_session_starts_with_every_radio_empty(app: App
     for r in at.radio:
         r.set_value("Yes")
     next(t for t in at.text_input if (t.key or "").startswith("note_")).set_value("old note")
-    button(at, "Approve fixes").click().run()
+    button(at, "Send answers").click().run()
     assert any("Done." in t.value for t in at.text)
 
     at = run_sample(at)  # same browser session, same issue ids
@@ -139,7 +139,7 @@ def finished(at: AppTest, question: str = "which countries buy the most?") -> Ap
     at = run_sample(at, question)
     for r in at.radio:
         r.set_value("No" if r.label == "Restore and apply?" else "Yes")
-    return button(at, "Approve fixes").click().run()
+    return button(at, "Send answers").click().run()
 
 
 def html_bodies(at: AppTest) -> str:

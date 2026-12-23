@@ -32,7 +32,7 @@ Settled in the interview and grill (2026-12-17). Rules that follow from them:
 | 6 | One chat message = one graph invoke: `router → tool → END`. Memory lives in the checkpointer under the chat's `thread_id`. | ADR-0016 |
 | 7 | A counting wrapper around the sender stops a message at 8 Qwen calls: "This took too many steps. Try a simpler question." | Grill Q11 |
 | 8 | Can't do saves what was typed and the reason to `<run>/cant_do.jsonl`. | Grill Q3 |
-| 9 | Re-clean: inspector and planner run again with the new question; code compares the new plan with the decisions already made. Same operation (kind, column, settings, and the number code computes for a fill or a cap) keeps its decision; new or changed destructive ones go to the approval pause; dropped ones are listed. Then clean from the input into a new attempt folder, chart, totals, insight, report. The terminal asks one `Redo? [y/n]` that lists the changes; only `y` or `yes` is a yes, and `y` approves what was proposed and restores nothing (T9, user, 2026-12-19). | Grill Q1 |
+| 9 | Re-clean: inspector and planner run again with the new question; code compares the new plan with the decisions already made. Same operation (kind, column, settings, and the number code computes for a fill or a cap) keeps its decision; new or changed destructive ones go to the approval pause; dropped ones are listed. Then clean from the input into a new attempt folder, chart, totals, insight, report. The terminal asks one `Redo? [y/n]` that lists the changes; only `y` or `yes` is a yes, and `y` approves what was proposed and restores nothing (T9, user, 2026-12-19). The app asks card by card instead (user, 2026-12-23): each new fix gets Yes / No, and each fix that ran before but the new plan left out gets "Keep this fix?" (with the first run's count, under a new id `K<n>`; not offered when the new plan replaces it on the same column). Answers that change nothing redo nothing and spend no Qwen call. | Grill Q1 |
 | 10 | SQL locks per ADR-0017: only the cleaned table, no file access, read-only, one statement, 10 seconds (most queries: see ADR-0017, "Known limit"). Settings are checked against the DuckDB 2.0 docs, never taken from memory. Threat tests use a temp file, never `.env`. | ADR-0017 |
 | 11 | Terminal chat is a flag, `eda-agent <csv> --chat`, not a subcommand: a subcommand would break `eda-agent sample.csv`. (Changes the PRD's `eda-agent chat <csv>`.) Inside: `add`, `quit`, y/n approvals; charts are saved as HTML files and their path printed. | Grill Q7; `test_cli` |
 | 12 | Default `pytest` stays free: hand-written saved replies for the router; the `/verify` skill gets a scripted terminal-chat step. | CLAUDE.md |
@@ -146,3 +146,94 @@ None needed. Optional at Checkpoint C, with the user's OK: one real run of the a
 | A chart change reaches a prompt and recordings go stale | Med | Rule 13; recorded tests in every chart task's check |
 | The approval pause and `st.rerun()` lose state between reruns | Med | One form, one resume (the pause already takes the whole list); `AppTest` covers it |
 | The sample has only 2 days, so the line rule is never seen on it | Low | T15 adds a small generated file with more days in `tests/fixtures/` |
+
+## Phase 6: the new look (planned 2026-12-23)
+
+Source: the user's pick of the Stitch designs, [`docs/design-stitch/`](../design-stitch/) (`upload.html`, `approve.html`, `run-results.html`, `design-system.md`). Tasks: [todo.md](todo.md) T22 to T29. Nothing is built until the user says go, one task at a time.
+
+Only the look changes. How the app cleans, checks and answers stays the same, and nothing new reaches Qwen (rule 13).
+
+### Build rules
+
+| # | Rule | Why |
+|---|---|---|
+| 20 | The Stitch files are the target for look, not for words. Text and numbers come from the app. | Stitch made some text up |
+| 21 | Rule 17's "calm lab report" look and `design.md` are replaced by the Stitch look: cards, tinted tags, slate teal, mono for numbers. ADR-0020 records it and amends ADR-0019. Light only stays. | The user's choice, 2026-12-23 |
+| 22 | Two style files. Shared parts stay in `style.html.j2`, every rule under `.lab` (a test checks it). Styles for Streamlit's own widgets go in an app-only file, each rule under a container key (`.st-key-...`). | `report.html` must not carry app styles; ADR-0019 |
+| 23 | `report.html` gets the same new look in one column. It must read well offline, so it falls back to system fonts. | App and download share parts (rule 15) |
+| 24 | Keep Streamlit's real widgets and restyle them. Yes / No stays `st.radio` with nothing picked, made to look like two buttons. Qwen's words stay in `st.text`. | Existing tests and safety: Qwen's text is never HTML or markdown |
+| 25 | Keep headings, `class="answer"`, `class="claim"`, the station classes and the download labels. | Fewer existing tests to touch |
+| 26 | `AppTest` cannot see styles. Every task is checked by pytest and by a screenshot on saved replies next to the Stitch picture. | A green test can hide a broken page |
+| 27 | Code is written on Sonnet: in a Sonnet session directly, or by a Sonnet subagent if the main session runs Opus. | User, 2026-12-23 |
+
+### Design check before coding (2026-12-23)
+
+`frontend-design` and `unslop` criteria on the three pictures; the user took all 5 changes, and they are in the saved designs:
+
+1. Approve: the picked Yes or No gets a dark fill and a `✓`.
+2. Approve: severity reads "Medium issue" on a grey tag; amber only means "You decided" or "waiting for you".
+3. Approve: impact in the future, "Would remove 79 rows (1.58%)", "Will trim 962 cells". The 962 is counted before duplicates are removed; Results says 948, after.
+4. Results: the three numbers are "Rows 5,000 → 4,921", "Cells trimmed 948", "Claims 1 checked, 1 dropped".
+5. Upload: under the heading, "AI suggests fixes. You approve the risky ones. Code checks the numbers."
+
+Stitch's words in "How this was made", the dropped claim and the chat are partly wrong: use the app's own lines (rule 20). A SQL table keeps the app's note that code checked how many rows it lists, not each value. `unslop` runs again on the real app in T29; Impeccable stays out (`THIRD_PARTY.md`).
+
+### What will differ from the pictures
+
+| Picture | App | Why |
+|---|---|---|
+| "0 of 2 answered" counts live; the button is grey until all are answered | The button always works; pressing it early says "Answer every fix first." | Inside a Streamlit form, clicks reach the code only on submit. Without the form, every click reruns the page |
+| Chat stays put while you scroll | Works (T22): it stays put and has its own scroll; the question box sits at its bottom edge. Under 640 px it scrolls with the page | Our own CSS |
+| Icons from Google | Plain `✓` and numbers | Works offline, no download |
+| The chat column has one width | A "Chat width" slider, starting at 3:2 (the picture's 2:1 cut a chart title at 1024 px) | The user's choice, 2026-12-23: a normal Streamlit control, not a drag line |
+| Three separate screens | One page: the upload card folds to a "New file" row after Run | The card is hidden by CSS, not removed: a widget that is not drawn loses its value |
+
+### T22 trial results (2026-12-23)
+
+Scratch copy of `app/main.py` outside the repo, Streamlit 1.68.0, saved replies, 1440 and 1024 px wide.
+
+| Question | Answer | What the build does |
+|---|---|---|
+| Chat column stays put | Yes. `div:has(> .st-key-side)` gets `position: sticky` and a max height. Sticky on `.st-key-side` itself would do nothing: its wrapper is only as tall as it is | T27. If the selector breaks, the chat should just scroll with the page (expected, not tried) |
+| `st.chat_input` in a column | Drawn inline after the last answer, so below the fold once there is one. Sticky `bottom: 0` on its wrapper (uses `data-testid="stChatInput"`) keeps it in view | T27 |
+| Chart and table width | At 2:1 with Streamlit's side margins the column is 259 px at 1024: a chat chart's title is cut off. At 3:2 with 2rem margins: 354 px (1024, the same chart title fits), 520 px (1440) | The user picked a width slider, starting at 3:2. Longer titles may still be cut: T27 checks |
+| 8-column, 10-row SQL table | Readable if cells do not wrap (363 px tall, scrolls sideways in its own box). Wrapped, it is 1023 px tall | T27: no wrap in the chat column |
+| Yes / No as two buttons | Yes: dark fill and `✓` before submit, nothing picked at first, Tab / Space / arrows work, focus ring, answers reach `plan.json` | T25. Uses `data-testid="stRadioOption"` |
+| Fold after Run, file kept | Yes: hidden by CSS during the run, the uploader keeps its file. No "New file" while a run or a re-clean is working (with real Qwen maybe a minute); it comes back when it pauses or ends. So a click cannot cut a paid run short. A chat answer hides it too (T27), with the width slider and "Add to report". The button sits at the right of the top bar, as in the picture. "New file" resets and gives the uploader a new key; a second file then ran with nothing carried over | T24 |
+| Own fonts | Yes: `static/` next to `app/main.py`, `enableStaticServing`, `[[theme.fontFaces]]`, tried with a Windows `.ttf` | T23. `.lab` sets its own `font-family`, so `style.html.j2` must name the fonts too; `headingFont` does not reach the app's current headings, which are `.lab` HTML |
+
+Selectors that depend on Streamlit's page structure (pinned 1.68.0): `div:has(> .st-key-side)`, the `stChatInput` wrapper, `stRadioOption` and the rule that hides its dot, `.stMainBlockContainer`. The last is not under a container key, which rule 22 asks for: write it as `.stMainBlockContainer:has(.st-key-...)` (tried, works).
+
+Docs read: <https://docs.streamlit.io/develop/api-reference/chat/st.chat_input>, <https://docs.streamlit.io/develop/concepts/configuration/serving-static-files> (other file types than the ones it knows are sent as plain bytes; a `.ttf` still loaded), <https://docs.streamlit.io/develop/concepts/architecture/widget-behavior>. The site shows 1.69.0; the repo pins 1.68.0.
+
+### Task order
+
+```
+T22 trial (thrown away) ─► T23 colors, fonts, top bar, steps ─► T24 Upload ─► T25 Approve
+   ─► Checkpoint D (user looks) ─► T26 Results ─► T27 chat and downloads column
+   ─► T28 the states with no picture ─► T29 final check ─► PR when the user says so
+```
+
+### Tests that may change (needs your OK, task by task)
+
+| Test | Why |
+|---|---|
+| `test_app.py`, `test_app_chat.py`, `test_app_clarity.py`, `test_app_reclean.py`, `test_app_redo_heading.py`, `test_app_review.py`, `test_chart_toolbar.py`, `test_counts_table.py`, and `/verify`'s own steps | T25: the button they press is renamed from "Approve fixes" to "Send answers" |
+| `test_draw_look.py` | T26: it holds the old chart colors |
+
+### Downloads (needs your OK in T23)
+
+Three free fonts, Space Grotesk, Geist and Geist Mono, saved in the repo so the app needs no internet. Source, license and size are shown before downloading.
+
+### Paid Qwen calls
+
+None. Everything is built and checked on saved replies.
+
+### Risks
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Our CSS depends on Streamlit's inner page structure, which can change | Med | Streamlit is pinned to 1.68.0; use `.st-key-...` and theme settings first; few inner selectors |
+| Folding the upload card loses the file or the second run | Med | T22 tries it; existing second-run test in `test_app.py` |
+| The right column is too narrow for a chart or SQL table | Med | T22 tries both; tables scroll sideways |
+| New colors fail for color-blind readers | Med | T23 re-runs the `dataviz` validator; a tag always has words |

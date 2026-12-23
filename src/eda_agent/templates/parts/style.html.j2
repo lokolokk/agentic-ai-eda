@@ -1,51 +1,72 @@
 <style>
-  /* docs/design.md: a calm lab report. Every rule is scoped under .lab (ADR-0019): the same
+  /* docs/design.md, ADR-0020: cards, tinted tags, slate teal. Every rule is scoped under .lab (ADR-0019): the same
      pieces are shown in the app, where unscoped CSS would restyle Streamlit itself. */
-  .lab { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1b1f24;
+  .lab { font-family: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif; color: #191c1d;
          font-size: 15px; line-height: 22px; max-width: 880px; margin: 0 auto; padding: 32px 24px 48px; }
-  .lab h1 { font-size: 28px; line-height: 36px; font-weight: 500; margin: 0 0 4px; }
-  .lab h2 { font-size: 18px; line-height: 24px; font-weight: 500; margin: 48px 0 12px;
-            padding-top: 16px; border-top: 1px solid #d9dde2; }
-  .lab h3 { font-size: 15px; line-height: 22px; font-weight: 500; margin: 24px 0 8px; }
+  .lab h1, .lab h2, .lab h3, .lab .answer { font-family: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: -0.25px; }
+  .lab h1 { font-size: 28px; line-height: 36px; font-weight: 700; margin: 0 0 4px; }
+  .lab h2 { font-size: 20px; line-height: 26px; font-weight: 600; margin: 48px 0 12px;
+            padding-top: 16px; border-top: 1px solid #cbd5e1; }
+  .lab h3 { font-size: 16px; line-height: 22px; font-weight: 600; margin: 24px 0 8px; }
   .lab p { margin: 0 0 12px; }
-  .lab small, .lab .muted { font-size: 13px; line-height: 20px; color: #5b6470; }
-  .lab a { color: #1f5fbf; }
+  .lab small, .lab .muted { font-size: 13px; line-height: 20px; color: #40484b; }
+  .lab a { color: #004352; }
   .lab .muted > br:first-child { display: none; }
-  .lab .meta { color: #5b6470; }
-  .lab .answer { font-size: 24px; line-height: 32px; font-weight: 500; margin: 16px 0 12px; }
-  .lab .answer::first-letter, .lab .claim::first-letter { color: #006c10; }
-  .lab .banner { color: #5b6470; border-top: 1px solid #d9dde2; border-bottom: 1px solid #d9dde2;
+  .lab .meta { color: #40484b; }
+  .lab .answer { font-size: 26px; line-height: 32px; font-weight: 700; margin: 16px 0 12px; }
+  .lab .answer::first-letter, .lab .claim::first-letter { color: #15803d; }
+  .lab .banner { color: #40484b; border-top: 1px solid #cbd5e1; border-bottom: 1px solid #cbd5e1;
                  padding: 8px 0; }
   .lab .claim { margin: 8px 0 0; }
-  .lab .claim.dropped, .lab .claim.dropped::first-letter { color: #5b6470; }
-  .lab .claim.dropped::first-letter { color: #e0555a; }
+  .lab .claim.dropped, .lab .claim.dropped::first-letter { color: #40484b; }
+  .lab .claim.dropped::first-letter { color: #ba1a1a; }
   .lab .trail { margin: 0 0 12px; }
-  .lab .trail details { border-top: 1px solid #d9dde2; padding: 8px 0; }
-  .lab .trail details:last-child { border-bottom: 1px solid #d9dde2; }
+  .lab .trail details { border-top: 1px solid #cbd5e1; padding: 8px 0; }
+  .lab .trail details:last-child { border-bottom: 1px solid #cbd5e1; }
   .lab .trail summary { cursor: pointer; }
-  .lab .tag { display: inline-flex; align-items: center; gap: 6px; min-width: 124px; }
-  .lab .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-  .lab .dot.ai { background: #6a4ce2; }
-  .lab .dot.you { background: #c77700; }
-  .lab .dot.code { background: #00978a; }
-  .lab .trail ul { margin: 8px 0 0 144px; padding: 0; list-style: none; font-size: 13px; color: #5b6470; }
+  .lab .tag { display: inline-block; min-width: 108px; margin-right: 8px; padding: 1px 8px; border-radius: 6px;
+              font-size: 12px; line-height: 20px; font-weight: 600; text-align: center; }
+  .lab .tag:has(.dot.ai) { background: #e0f2fe; color: #0c4a6e; }
+  .lab .tag:has(.dot.you) { background: #fef3c7; color: #78350f; }
+  .lab .tag:has(.dot.code) { background: #dcfce7; color: #14532d; }
+  .lab .trail ul { margin: 8px 0 0 144px; padding: 0; list-style: none; font-size: 13px; color: #40484b; }
   .lab .scroll { overflow-x: auto; }
   .lab table { border-collapse: collapse; width: 100%; font-size: 14px; line-height: 20px; }
-  .lab th, .lab td { border-bottom: 1px solid #d9dde2; padding: 6px 12px 6px 0; text-align: left;
+  .lab th, .lab td { border-bottom: 1px solid #cbd5e1; padding: 6px 12px 6px 0; text-align: left;
                      vertical-align: top; font-variant-numeric: tabular-nums; }
-  .lab thead th { color: #5b6470; font-weight: 400; }
-  .lab tr.undone td { color: #b3261e; }
+  .lab thead th { color: #40484b; font-weight: 500; }
+  .lab tr.undone td { color: #ba1a1a; }
   .lab table.extra { width: auto; font-size: 13px; }
-  .lab details.fold > summary { cursor: pointer; color: #1f5fbf; margin: 0 0 8px; }
+  .lab details.fold > summary { cursor: pointer; color: #004352; margin: 0 0 8px; }
   .lab ul { padding-left: 20px; margin: 0 0 12px; }
-  .lab .stations { display: flex; gap: 4px; margin: 0 0 16px; }
-  .lab .station { flex: 1; text-align: center; font-size: 13px; padding: 6px 0;
-                  border-bottom: 2px solid #d9dde2; color: #6b7480; transition: color 150ms; }
-  .lab .station.done { color: #1b1f24; border-color: #1b1f24; }
-  .lab .station.lit { color: #1f5fbf; border-color: #1f5fbf; font-weight: 500; }
-  .lab .station.waiting { color: #8a4b00; border-color: #c77700; font-weight: 500; }
+  .lab .stations { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 16px; counter-reset: station; }
+  .lab .station { flex: 1; counter-increment: station; text-align: center; font-size: 13px; padding: 6px 0;
+                  border-bottom: 2px solid #cbd5e1; color: #5b6366; transition: color 100ms; }
+  .lab .station:not(.done)::before { content: counter(station); display: inline-block; min-width: 20px;
+                  margin-right: 6px; border-radius: 9999px; background: #e7e8ea; color: #40484b;
+                  font: 500 12px/20px "Geist Mono", ui-monospace, Consolas, monospace; }
+  .lab .station.done { color: #15803d; border-color: #15803d; }
+  .lab .station.lit { color: #004352; border-color: #004352; font-weight: 600; }
+  .lab .station.lit::before { background: #004352; color: #ffffff; }
+  .lab .station.waiting { color: #92400e; border-color: #b45309; font-weight: 600; }
+  .lab .station.waiting::before { background: #b45309; color: #ffffff; }
+  .lab .station small { display: block; font-size: 12px; line-height: 16px; color: #92400e; }
   .lab.part { padding: 0; max-width: none; margin: 0; }
-  .lab td.changed { color: #1f5fbf; }
-  .lab td small { display: block; color: #5b6470; white-space: pre-wrap; }
+  .lab .card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 16px 20px; margin: 0 0 16px; }
+  .lab div.card > h2:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .lab div.card > h3:first-child { margin-top: 0; }
+  .lab .card > :last-child { margin-bottom: 0; }
+  .lab dl.nums { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 0; }
+  .lab dl.nums > div { flex: 1 1 160px; background: #f2f4f5; border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; }
+  .lab dl.nums dt { font-size: 13px; color: #40484b; }
+  .lab dl.nums dd { margin: 0; font: 500 18px/26px "Geist Mono", ui-monospace, Consolas, monospace; }
+  .lab .wide td, .lab .wide th { white-space: nowrap; }
+  .lab th.num, .lab td.num { text-align: right; }
+  .lab h3.card-title { margin: 0 0 4px; }
+  .lab .chosen { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+                 font: 500 13px/20px "Geist Mono", ui-monospace, Consolas, monospace;
+                 background: #f2f4f5; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 12px; }
+  .lab td.changed { color: #004352; font-weight: 600; }
+  .lab td small { display: block; font-weight: 400; color: #40484b; white-space: pre-wrap; }
   .lab.part h2 { margin-top: 32px; }
 </style>

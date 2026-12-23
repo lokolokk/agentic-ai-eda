@@ -93,7 +93,7 @@ def test_a_failed_add_to_report_is_one_short_line(
     at = button(at, "Run").click().run()
     for r in at.radio:
         r.set_value("No" if r.label == "Restore and apply?" else "Yes")
-    at = button(at, "Approve fixes").click().run()
+    at = button(at, "Send answers").click().run()
     at.chat_input[0].set_value("units per day in the UK")
     at = at.run()
 

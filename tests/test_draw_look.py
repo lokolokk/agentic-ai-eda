@@ -45,13 +45,13 @@ def test_the_figure_is_a_plotly_figure_and_the_report_div_draws_it() -> None:
     html = draw(s, t)  # the report's div carries the figure's text, so both share one drawing
     assert "1,234" in html
     assert "tozero" in html
-    assert "#1f5fbf" in html
+    assert "#004352" in html
 
 
 def test_the_bar_colour_is_the_design_accent() -> None:
     s = spec()
-    assert COLOR == "#1f5fbf"
-    assert figure(s, table(s, ("A", 1, "group"))).data[0].marker.color == "#1f5fbf"
+    assert COLOR == "#004352"
+    assert figure(s, table(s, ("A", 1, "group"))).data[0].marker.color == "#004352"
 
 
 def test_value_axis_starts_at_zero() -> None:

@@ -29,6 +29,7 @@ from eda_agent.schemas import MAX_TOP, ChartSpec, TotalsRow, TotalsTable
 TIMEOUT_S = 10
 MAX_ROWS = 10_000
 ID = "file_row_number"  # DuckDB's own name for the column; see the module docstring
+SHOW = "show_"  # a column beside the id that the user reads and Qwen never does
 BIGGEST_ID = 2**63 - 1  # a BIGINT: a bigger number names no row, and DuckDB refuses to bind it
 CANNOT_COUNT = "The AI did not see this result: code cannot count the rows behind it."
 MEMORY_LIMIT = "1GB"
@@ -105,6 +106,11 @@ def _locked(parquet_path: Path, *, empty: bool = False) -> duckdb.DuckDBPyConnec
     return con
 
 
+def _picks_rows(columns: list[str]) -> bool:
+    """The id first, then only columns meant for the user (`show_...`)."""
+    return columns[:1] == [ID] and all(column.startswith(SHOW) for column in columns[1:])
+
+
 def _check(con: duckdb.DuckDBPyConnection, sql: str) -> None:
     """Refuse what is not one SELECT, and explain mistakes. `con` holds no rows."""
     try:
@@ -131,7 +137,7 @@ def _run(con: duckdb.DuckDBPyConnection, sql: str, timeout: float) -> SqlResult:
         con.execute(sql)
         columns = [column[0] for column in con.description]
         # Ids may be as many as the table has rows. More means a row came back twice.
-        limit = table_rows if columns == [ID] else MAX_ROWS
+        limit = table_rows if _picks_rows(columns) else MAX_ROWS
         rows = con.fetchmany(limit + 1)
     except duckdb.InterruptException:
         unit = "second" if timeout == 1 else "seconds"
@@ -147,7 +153,7 @@ def _run(con: duckdb.DuckDBPyConnection, sql: str, timeout: float) -> SqlResult:
     finally:
         timer.cancel()
     if len(rows) > limit:
-        if columns == [ID]:
+        if _picks_rows(columns):
             raise SqlError(f"the query returns more than {limit:,} row ids; return each id once")
         raise SqlError(f"the query returns more than {MAX_ROWS:,} rows; total or filter first")
     return SqlResult(columns, rows)
@@ -156,12 +162,25 @@ def _run(con: duckdb.DuckDBPyConnection, sql: str, timeout: float) -> SqlResult:
 def row_ids(result: SqlResult) -> list[int] | None:
     """The distinct ids of a result that only picks rows, else None (not a list of rows). Ids no
     row can have (negative, past a BIGINT) are left out: they come from Qwen, so none may crash."""
-    if result.columns != [ID]:
+    if not _picks_rows(result.columns):
         return None
     ids = [row[0] for row in result.rows if row[0] is not None]
     if not all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
         return None
     return sorted({i for i in ids if 0 <= i <= BIGGEST_ID})
+
+
+def shown_rows(result: SqlResult) -> tuple[list[str], list[tuple]] | None:
+    """What a list of rows has to show for each pick: its `show_` columns, without the prefix, one
+    line per id in the query's order. None without such columns. The values are the query's own:
+    they are for the user, and never go to Qwen."""
+    if not _picks_rows(result.columns) or len(result.columns) == 1:
+        return None
+    lines: dict[int, tuple] = {}
+    for row_id, *values in result.rows:
+        if row_id is not None and 0 <= row_id <= BIGGEST_ID:
+            lines.setdefault(row_id, tuple(values))
+    return [column.removeprefix(SHOW) for column in result.columns[1:]], list(lines.values())
 
 
 def picked_rows(parquet_path: Path, ids: list[int], limit: int = MAX_ROWS) -> Picked:

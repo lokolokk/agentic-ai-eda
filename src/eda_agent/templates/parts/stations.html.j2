@@ -1,1 +1,1 @@
-<div class="stations">{% for s in stations %}<span class="station {{ s.state }}">{% if s.state == "done" %}✓ {% endif %}{{ s.name }}</span>{% endfor %}</div>
+<div class="stations">{% for s in stations %}<span class="station {{ s.state }}">{% if s.state == "done" %}✓ {% endif %}{{ s.name }}{% if s.state == "waiting" %}<small>Waiting for you</small>{% endif %}</span>{% endfor %}</div>

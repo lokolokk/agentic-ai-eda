@@ -1,29 +1,45 @@
-# Handoff: Phase 4 built → Checkpoint C (final review, then the PR)
+# Handoff: building the new look (Phase 6), starting with the trial T22
 
-Written 2026-12-22. Claims below may be stale: check the repo before relying on them. Earlier hand-overs are in git history (M6 → M7: see `git log -p docs/tasks/handoff.md`).
+Written 2026-12-23. Claims below may be stale: check the repo before relying on them. Earlier hand-overs are in git history (`git log -p docs/tasks/handoff.md`).
 
 ## Where things stand
 
-- Branch `claude/phase4-build-25ded0` (worktree `.claude/worktrees/phase4-build-25ded0`). **Nothing is pushed.** Compare against `origin/main`, never local `main`.
-- T11 to T21 are built and committed (the report restyle, the Streamlit app `app/main.py`, the chat in the app). Plan and ticks: `todo.md`. Design: `docs/design.md`; decisions: ADR-0018, ADR-0019.
-- After T21: a mode line on the page ("Saved replies ... free" or "Real Qwen ... costs money"), a free demo on `tests/replies/recorded/sample_chat` (README, "The app"), 3 chart fixes from the `unslop`/`dataviz` audit (bars always linear from 0, histogram axis "Rows", no labels on empty bins), and a fix for a run left half-done by a Streamlit rerun (`durability="sync"` + resume with `advance(None)`).
-- 958 tests passed at `bdc51f0`; `/verify` steps 1 to 3f passed during the work.
-- Real-Qwen manual test through the app passed end to end on 2026-12-22 (about 14 calls), on the user's request. The DuckDB recheck of its numbers matched.
+- M6 merged (PR #7). Phase 4, the Streamlit app, merged (PR #8).
+- Everything since is on local branches, **not pushed, no PR**: `claude/before-m7-list`, then `claude/ui-redesign-9911b7` (designs and plan), then `claude/phase6-new-look-13482c` (Phase 6 built). Keep building on the last one.
+- Phase 6: T22 to T29 built and committed.
 
-## Next, in this order
+## Next
 
-1. **(Done 2026-12-22)** The Plotly toolbar covered the end of some chart titles; the user chose to hide it (`PLOTLY_CONFIG` in `stages/draw.py`, `tests/test_chart_toolbar.py`).
-2. **(Done 2026-12-22)** Final review: 5 findings, all fixed (`64ff52f`); 965 tests and `/verify` 3 to 3e passed.
-3. **(Done 2026-12-22)** Free click-through of the app, then one paid run (9 Qwen calls, about 23k input and 3k output tokens); the DuckDB recheck of its numbers matched.
-- Later the same day: two confusing spots fixed (`627eab9`, 967 tests), then a full click test with real Qwen through the whole app (15 calls, about 39k input and 5k output tokens, numbers matched DuckDB). Seen, not fixed: the histogram's x labels are cut off at the bottom.
-4. Ask before `git push`; open the PR; no Claude attribution anywhere; merge is the user's, without squash.
+1. The user's click-through: Checkpoint D and the last line of T29 are still unticked. Run `EDA_AGENT_REPLIES=tests/replies/chat_sample uv run streamlit run app/main.py`, use the sample file, ask `units per day in the UK`.
+2. Push and PR when the user says so. `/code-review medium` on `src/` and `app/` ran on 2026-12-23; its three findings are fixed.
+3. M7 (below), then M8.
 
-## Open points to tell the user
+Look and behavior: `design.md`, ADR-0020, `plan.md` Phase 6. Streamlit selectors that depend on 1.68's page structure are listed in `plan.md`, T22 trial results.
 
-- **(Done 2026-12-22)** The app now listens on this computer only (`.streamlit/config.toml`, `[server] address`). A public demo (M8) must change it. The final review's other 4 findings are fixed too (`tests/test_app_review.py`).
-- Known limits: after a re-clean the Download buttons give the first run's files; claim text has no thousands commas; `⚠` glyph in banners; no table view behind each chart; no cost meter (optional in T20).
-- A real run needs `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env streamlit run app/main.py` (the app does not read `.env` itself). Never read `.env`; no paid calls without the user's OK.
-- The in-app browser: do not click the Download buttons (they open a save dialog for the user).
+### Stitch access
+
+- The user said (2026-12-23): use the Stitch MCP and skills freely, "you are in control". Told the user: the CLI is enough, so no MCP server added and no skills installed (read them with `gh api repos/google-labs-code/stitch-skills/...` when useful). App code changes still wait for their go.
+- CLI: `@google/stitch@0.14.2` (npm, Google's maintainers, Apache-2.0), installed with `--ignore-scripts` in a throwaway folder; reinstall if gone. Set `DISABLE_TELEMETRY=1`, `DO_NOT_TRACK=1`.
+- Project "Agentic EDA Dashboard", ID `5813847476077138565`; screen file `screens/run-results/RunResults.html` (`stitch get file <path> --project <id> --out <file>`).
+- Auth: the user's API key, typed by the user (never in chat, never read by us), for example through a small `.ps1` with `Read-Host -AsSecureString` run in a terminal tab. **No key is saved now.** If saved later with `stitch login --api-key`, remove it after (`stitch logout`).
+- Do **not** use `stitch login` (OAuth): it asks for the `cloud-platform` scope, the whole Google Cloud account.
+- Only the public sample data goes to Google.
+- On Windows the CLI can exit non-zero after a good reply: trust `"success": true` in its output, not the exit code. New screens: `stitch create message "<brief>" --project <id> --wait --json`.
+- First draft of the prompt for Upload and Approve (done, a longer one was used): "Using the same design system and layout style as the Run Results screen, design two more screens. A, Upload: drag-and-drop CSV, 'Use the sample file', optional question box, preview of the first 10 rows, primary 'Run'. B, Approve: 8-step progress with Approve waiting; 2 proposed fixes each with severity, short reason, rows or cells changed, Yes / No with nothing selected, optional note; one 'Approve fixes' button; make clear nothing changes without a yes."
+
+## Next
+
+1. T22, the trial, on a scratch page outside the repo. Then stop and show the user.
+2. T23 to T29, one at a time, each on the user's go. Checkpoint D after T25.
+2. Push and PR when the user says so.
+3. M7 (below), then M8.
+
+## Open points
+
+- Runs are free for the user: Alibaba free quota with stop-on-exhaust (2026-12-23). The cost meter is dropped. The app still prints "costs money"; left on purpose.
+- Proposed, not answered: add to the M7 list that which `Quantity` fix gets proposed varies run to run (3 of 8 real runs). M7 measures it; a likely fix is code deciding which issues are always shown.
+- Seen, not fixed: histogram x labels cut off; no thousands commas in claim text.
+- Run the app: `uv run --env-file C:/Users/User/Documents/agentic-ai-eda/.env streamlit run app/main.py`. It listens on localhost only. Do not click its Download buttons in the in-app browser.
 
 ## What M6 left (Phase 5, 2026-12-20)
 
@@ -38,7 +54,7 @@ Written 2026-12-22. Claims below may be stale: check the repo before relying on 
 
 ## M7: what it is
 
-The eval (ADR-0011): `eval/` injects known errors (seeded, each logged) into clean tables, runs the pipeline, and scores detection, repair and collateral damage against two baselines (rules-only, LLM writes free code), with Raha hospital and beers as a real-error control and an InfiAgent-DABench slice for the analysis layer. Results are mean ± std over 3 seeds, per error type. PRD: it is the headline result. Also in M7 (PRD "Out of scope" list): **ranking words** ("the smallest country shown", "next largest", "most", "highest") pass the claim check today, because code checks numbers, not words. Real Qwen runs are paid (the user allowed as many as needed, 2026-12-19: say what a run does, report calls and tokens).
+The eval (ADR-0011): `eval/` injects known errors (seeded, each logged) into clean tables, runs the pipeline, and scores detection, repair and collateral damage against two baselines (rules-only, LLM writes free code), with Raha hospital and beers as a real-error control and an InfiAgent-DABench slice for the analysis layer. Results are mean ± std over 3 seeds, per error type. PRD: it is the headline result. Also in M7 (PRD "Out of scope" list): **ranking words** ("the smallest country shown", "next largest", "most", "highest") pass the claim check today, because code checks numbers, not words. Real Qwen runs use the user's free quota; still say what a run does and report calls and tokens.
 - The **planner rule** about a missing id (`planner_v1.txt`: never fill an id; a question about what the id names drops those rows) was checked on 2 real runs per case, not measured. The M7 eval on injected errors measures it.
 - Write the M7 plan and todo first (`planning-and-task-breakdown`, then `interview-me` / `grill-with-docs` before a big feature, per `CLAUDE.md`), and ask the user before building.
 
@@ -51,7 +67,10 @@ The eval (ADR-0011): `eval/` injects known errors (seeded, each logged) into cle
 5. **(Resolved in T18)** The 8-call counter lives in the compiled chat graph, so the app builds one graph per chat (ADR-0004, ADR-0016); SQL rows are read from `result.csv` (`steps.followup_rows`), never from the chat state.
 6. Small ones: `exit` and `q` are not quit words and cost a Qwen call; `SQL_NOTE` (prompt text) lives in `steps.py`, not in `prompts/`; "fewer than 5 rows" is written in `cli.py` and the report template, not read from `mask.py`; `planner_v1.txt` was edited in place (should have been `planner_v2.txt`, so `llm_log.jsonl` lines named `planner_v1` come from two texts); SQL paths are not `glob.escape`d (a run path with `[` would break; `clean.py` does it); `cleaned.csv` has the same formula-cell gap as `result.csv` had; `graph.py` holds `redo_ask` and `chat_resume` besides wiring (ADR-0004 asks for the pause there); the time-limit tests use interruptible queries, so they could not catch item 1.
 7. From before: ranking words (M7), the count of rows a SQL query picks can carry one cell's value (`WHERE file_row_number < (SELECT ...)`), "one row for each customer" is Qwen's query and is not checked, column names the AI sees differently from the file's do not work in SQL (ADR-0017), for "which customers" questions Qwen says it cannot name them and the user reads the list, follow-ups made after a re-clean are still numbered in `<run>/followups/` and `add` after a re-clean writes into `attempt_<n>/` and never into the first report, notes are recorded only, DECIMAL is not a number type, convert runs last, `cap_outliers` always asks, one DuckDB table per operation. `tests/replies/sample/` stays hand-written (it plants a wrong claim: Norway 75, not 73).
-8. **Phase 4 (designed 2026-12-21, not built):** the chart complaints and the worth-showing check are now tasks T14 and T15; changed-cell highlighting needs T17 first (`cleaned.parquet` keeps no input row number).
+
+## M8: what it is
+
+From the PRD and `architecture.md`: the public demo (limits in `app/demo.py`: row cap, call caps, sample data only), the sandbox for Qwen's SQL (known limit 1 must be closed first) and the standalone replay script. The demo must change `[server] address`.
 
 ## How to work (user preferences; they are strict)
 

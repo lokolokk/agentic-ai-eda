@@ -53,3 +53,5 @@ How it is built (M6 T7, `stages/sql.py`, `steps.sql_tool_step`):
 - **Chart form only:** rejected. Questions outside the form would all be Can't do.
 - **Qwen writes Python or pandas:** rejected. Not a security boundary in-process (ADR-0006).
 - **Trust the query's own counts:** rejected. A query can fake a count column and pass single rows through.
+
+**Added 2026-12-23.** A query that picks rows may also return `show_...` columns, for example the customer and how many invoices. They go to the user's table and `result.csv` only, never to Qwen. Code still counts the rows behind a claim; the values in those columns are the query's own, and the page says so.

@@ -1,0 +1,58 @@
+/* Styles for the app's own frame and widgets (ADR-0020). report.html never gets this file.
+   Every selector names a container key (.st-key-...), so no rule restyles Streamlit at large. */
+.stMainBlockContainer:has(.st-key-topbar) { max-width: 1440px; padding: 4rem 2rem 3rem; }
+.st-key-topbar { border-bottom: 1px solid #cbd5e1; padding-bottom: 8px; }
+.st-key-topbar .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+/* "New file" sits at the right end of the bar */
+.st-key-topbar > div:last-child { margin-left: auto; }
+.st-key-topbar .lab h1 { font-size: 20px; line-height: 26px; margin: 0; padding: 0; }
+.st-key-topbar .file { font-family: "Geist Mono", ui-monospace, monospace; font-size: 13px;
+  background: #ffffff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px 8px; }
+.st-key-upload_card, .st-key-preview_card { background: #ffffff; border-radius: 12px; }
+/* the scroll after Run stops below the top bar, so it stays in view */
+.stMainBlockContainer:has(.st-key-topbar) .stations { scroll-margin-top: 130px; }
+/* The Approve screen (T25) */
+.st-key-approve_screen [class*="st-key-fix_"], .st-key-approve_screen .st-key-alone { background: #ffffff; border-radius: 12px; }
+.st-key-approve_screen .fix-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.st-key-approve_screen .fix-head strong { flex: 1 1 240px; font: 600 18px/26px "Space Grotesk", system-ui, sans-serif; }
+.st-key-approve_screen .would { font: 500 13px/20px "Geist Mono", ui-monospace, monospace; background: #f2f4f5;
+  border: 1px solid #cbd5e1; border-radius: 6px; padding: 2px 8px; }
+.st-key-approve_screen .chip { display: inline-block; font-size: 12px; line-height: 20px; font-weight: 600; padding: 1px 8px;
+  border-radius: 6px; background: #e7e8ea; color: #40484b; }
+.st-key-approve_screen .chip.ai { background: #e0f2fe; color: #0c4a6e; }
+.st-key-approve_screen .alone { display: flex; flex-direction: column; border: 1px solid #cbd5e1; border-radius: 8px;
+  padding: 8px 12px; margin: 8px 0; }
+.st-key-approve_screen .alone span { font: 500 13px/20px "Geist Mono", ui-monospace, monospace; }
+/* Yes / No: two equal buttons; the picked one is dark with a check mark (tried in T22) */
+.st-key-approve_screen [role="radiogroup"] { display: flex; gap: 8px; width: 240px; max-width: 100%; }
+.st-key-approve_screen [role="radiogroup"] > div { flex: 1 1 0; min-width: 0; }
+.st-key-approve_screen [data-testid="stRadioOption"] { display: flex; justify-content: center; width: 100%; margin: 0; padding: 8px 0;
+  border: 1px solid #c0c8cc; border-radius: 8px; background: #ffffff; cursor: pointer; }
+.st-key-approve_screen [data-testid="stRadioOption"] > div > div:first-child:not([data-testid]) { display: none; }
+.st-key-approve_screen [data-testid="stRadioOption"]:has(input:checked) { background: #004352; border-color: #004352; }
+.st-key-approve_screen [data-testid="stRadioOption"]:has(input:checked) p { color: #ffffff; }
+.st-key-approve_screen [data-testid="stRadioOption"]:has(input:checked) p::before { content: "\2713\00a0"; }
+.st-key-approve_screen [data-testid="stRadioOption"]:has(input:focus-visible) { outline: 3px solid #004352; outline-offset: 2px; }
+/* Results (T26) */
+.st-key-results [class*="st-key-chart_card_"] { background: #ffffff; border-radius: 12px; }
+/* The right column (T27): it stays put and scrolls on its own, the chat box at its bottom (tried in
+   T22). Under 640 px the columns stack and it scrolls with the page. */
+.st-key-side .st-key-chat_card { background: #ffffff; border-radius: 12px; }
+.st-key-side .lab h2 { margin-top: 0; padding-top: 0; border-top: 0; }
+.st-key-side .lab td, .st-key-side .lab th { white-space: nowrap; }
+@media (min-width: 641px) {
+  div:has(> .st-key-side) { position: sticky; top: 64px; max-height: calc(100vh - 80px); overflow-y: auto; }
+  .st-key-side div:has(> [data-testid="stChatInput"]) { position: sticky; bottom: 0; z-index: 5; background: #ffffff; }
+}
+@media (max-width: 640px) {
+  .st-key-side .st-key-chat_width { display: none; }
+}
+/* A phone (T28): the eight steps sit in two rows of four. The short map under a chat answer
+   keeps its one row. */
+@media (max-width: 640px) {
+  .stMainBlockContainer:has(.st-key-topbar) .stations { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .st-key-side .st-key-chat_card .stations { display: flex; }
+}
+.st-key-results [class*="st-key-chart_card_"] .lab h3 { margin-top: 0; }
+.st-key-approve_screen [data-testid="InputInstructions"] { display: none; }
+.st-key-side [class*="st-key-redo_"], .st-key-side .st-key-approve_screen [data-testid="stRadio"] { width: 100% !important; }

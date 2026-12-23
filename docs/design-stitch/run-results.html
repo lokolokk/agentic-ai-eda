@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agentic EDA — online_retail_5k.csv</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="../../tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body min-h-screen flex flex-col">
+
+  <!-- 1. Top Bar -->
+  <header class="bg-light-surface-container-lowest border-b border-light-outline-variant sticky top-0 z-20">
+    <div class="max-w-[1440px] mx-auto px-page-margin py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-8 h-8 rounded bg-light-primary text-light-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">fact_check</span>
+          </div>
+          <span class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Agentic EDA</span>
+        </div>
+
+        <span class="text-light-outline-variant" aria-hidden="true">/</span>
+
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-low border border-light-outline-variant">
+          <span class="material-symbols-outlined text-[15px] text-light-on-surface-variant" aria-hidden="true">table_chart</span>
+          <span class="font-mono text-mono-sm text-light-on-surface" data-design-text-token="mono-sm">online_retail_5k.csv</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-sm">
+        <!-- COMPONENT: button-secondary -->
+        <button
+          data-component-id="button-secondary"
+          data-component-type="button"
+          data-component-variant="secondary"
+          type="button"
+          class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+        >
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+          <span class="font-label text-label-lg" data-design-text-token="label-lg">New file</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Progress Stepper (All 8 steps done) -->
+    <nav aria-label="Analysis pipeline progress" class="bg-light-surface-container-low border-t border-light-outline-variant">
+      <div class="max-w-[1440px] mx-auto px-page-margin py-gutter-sm">
+        <ol class="grid grid-cols-4 md:grid-cols-8 gap-gutter-sm items-center">
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-verified-container text-on-verified-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Upload</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-verified-container text-on-verified-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Issues</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-verified-container text-on-verified-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Plan</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-verified-container text-on-verified-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Approve</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-verified-container text-on-verified-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Clean</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-verified-container text-on-verified-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Charts</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-verified-container text-on-verified-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Claims</span>
+          </li>
+          <li class="flex items-center gap-gutter-xs">
+            <span class="w-5 h-5 rounded-full bg-verified-container text-on-verified-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check</span>
+            </span>
+            <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Report</span>
+          </li>
+        </ol>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Focused Workspace Split -->
+  <main class="max-w-[1440px] w-full mx-auto px-page-margin py-gutter-lg flex-1 grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+    <!-- Left 8 Columns: Answer First -> Evidence Second -> Details Last -->
+    <div class="lg:col-span-8 flex flex-col gap-gutter-lg">
+
+      <!-- 3. The Answer (Most Prominent) + 4. Three Summary Numbers -->
+      <section aria-labelledby="primary-answer-heading" class="flex flex-col gap-gutter-md">
+        <!-- COMPONENT: card-outlined -->
+        <article
+          data-component-id="card-outlined"
+          data-component-type="card"
+          data-component-variant="outlined"
+          class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <p class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">
+              Which countries buy the most?
+            </p>
+            <!-- COMPONENT: badge-code-checked -->
+            <span
+              data-component-id="badge-code-checked"
+              data-component-type="badge"
+              data-component-variant="success"
+              role="status"
+              class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-verified-container text-on-verified-container"
+            >
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+              <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Code checked</span>
+            </span>
+          </div>
+
+          <h1
+            id="primary-answer-heading"
+            class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance tabular-nums"
+            data-design-text-token="display-lg"
+          >
+            United Kingdom spends the most: <span class="text-light-primary">97,878.97</span>
+          </h1>
+
+          <!-- 4. Three Summary Numbers -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-outline-variant">
+            <div class="bg-light-surface-container-low rounded p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Rows</span>
+              <span class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">5,000 → 4,921</span>
+            </div>
+            <div class="bg-light-surface-container-low rounded p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Cells trimmed</span>
+              <span class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">948</span>
+            </div>
+            <div class="bg-light-surface-container-low rounded p-gutter-md flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Claims</span>
+              <span class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">1 checked, 1 dropped</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 6. Evidence Second: Bar Chart "Money spent by country" + Checked & Dropped Claims -->
+      <section aria-labelledby="chart-heading">
+        <!-- COMPONENT: card-outlined -->
+        <article
+          data-component-id="card-outlined"
+          data-component-type="card"
+          data-component-variant="outlined"
+          class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-lg"
+        >
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div>
+              <h2 id="chart-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+                Money spent by country
+              </h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                Top 5 countries by total spend across 4,921 cleaned rows
+              </p>
+            </div>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">SUM(Quantity × UnitPrice)</span>
+          </header>
+
+          <!-- Horizontal Bar Chart -->
+          <div class="flex flex-col gap-gutter-md" role="img" aria-label="Bar chart of money spent by country: United Kingdom 97,878.97, Norway 1,919.14, France 855.86, EIRE 570.38, Australia 358.25">
+            <!-- Row 1: UK -->
+            <div class="grid grid-cols-12 items-center gap-gutter-md">
+              <div class="col-span-4 sm:col-span-3">
+                <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">United Kingdom</span>
+              </div>
+              <div class="col-span-5 sm:col-span-7 bg-light-surface-container-low rounded-sm h-7 flex items-center overflow-hidden">
+                <div class="bg-light-primary h-full rounded-sm" style="width: 100%;"></div>
+              </div>
+              <div class="col-span-3 sm:col-span-2 text-right">
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">97,878.97</span>
+              </div>
+            </div>
+
+            <!-- Row 2: Norway -->
+            <div class="grid grid-cols-12 items-center gap-gutter-md">
+              <div class="col-span-4 sm:col-span-3">
+                <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Norway</span>
+              </div>
+              <div class="col-span-5 sm:col-span-7 bg-light-surface-container-low rounded-sm h-7 flex items-center overflow-hidden">
+                <div class="bg-light-secondary h-full rounded-sm" style="width: 2%; min-width: 8px;"></div>
+              </div>
+              <div class="col-span-3 sm:col-span-2 text-right">
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">1,919.14</span>
+              </div>
+            </div>
+
+            <!-- Row 3: France -->
+            <div class="grid grid-cols-12 items-center gap-gutter-md">
+              <div class="col-span-4 sm:col-span-3">
+                <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">France</span>
+              </div>
+              <div class="col-span-5 sm:col-span-7 bg-light-surface-container-low rounded-sm h-7 flex items-center overflow-hidden">
+                <div class="bg-light-secondary h-full rounded-sm" style="width: 0.9%; min-width: 5px;"></div>
+              </div>
+              <div class="col-span-3 sm:col-span-2 text-right">
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">855.86</span>
+              </div>
+            </div>
+
+            <!-- Row 4: EIRE -->
+            <div class="grid grid-cols-12 items-center gap-gutter-md">
+              <div class="col-span-4 sm:col-span-3">
+                <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">EIRE</span>
+              </div>
+              <div class="col-span-5 sm:col-span-7 bg-light-surface-container-low rounded-sm h-7 flex items-center overflow-hidden">
+                <div class="bg-light-secondary h-full rounded-sm" style="width: 0.6%; min-width: 4px;"></div>
+              </div>
+              <div class="col-span-3 sm:col-span-2 text-right">
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">570.38</span>
+              </div>
+            </div>
+
+            <!-- Row 5: Australia -->
+            <div class="grid grid-cols-12 items-center gap-gutter-md">
+              <div class="col-span-4 sm:col-span-3">
+                <span class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">Australia</span>
+              </div>
+              <div class="col-span-5 sm:col-span-7 bg-light-surface-container-low rounded-sm h-7 flex items-center overflow-hidden">
+                <div class="bg-light-secondary h-full rounded-sm" style="width: 0.4%; min-width: 3px;"></div>
+              </div>
+              <div class="col-span-3 sm:col-span-2 text-right">
+                <span class="font-mono text-mono-md text-light-on-surface tabular-nums" data-design-text-token="mono-md">358.25</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Checked Claim + Dropped Claim -->
+          <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-light-outline-variant">
+            <!-- Checked claim -->
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm bg-light-surface-container-low rounded p-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-[18px] text-verified shrink-0" aria-hidden="true">check_circle</span>
+                <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  United Kingdom accounts for 96.06% of all money spent
+                </p>
+              </div>
+              <!-- COMPONENT: badge-code-checked -->
+              <span
+                data-component-id="badge-code-checked"
+                data-component-type="badge"
+                data-component-variant="success"
+                role="status"
+                class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-verified-container text-on-verified-container shrink-0"
+              >
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+                <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Code checked</span>
+              </span>
+            </div>
+
+            <!-- Quietly shown dropped claim -->
+            <div class="flex flex-wrap items-baseline justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface">
+              <div class="flex items-baseline gap-gutter-sm">
+                <span class="font-label text-label-sm text-light-on-surface-variant shrink-0" data-design-text-token="label-sm">Dropped claim:</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                  Germany leads in average order value — dropped because only 3 valid invoices remained after cleaning.
+                </span>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 5. Details Last: "How this was made" Timeline -->
+      <section aria-labelledby="timeline-heading">
+        <!-- COMPONENT: card-outlined -->
+        <article
+          data-component-id="card-outlined"
+          data-component-type="card"
+          data-component-variant="outlined"
+          class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <header class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <h2 id="timeline-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+              How this was made
+            </h2>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <!-- COMPONENT: badge-ai-decided -->
+              <span
+                data-component-id="badge-ai-decided"
+                data-component-type="badge"
+                data-component-variant="status"
+                role="status"
+                class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-ai-tag-container text-on-ai-tag-container"
+              >
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">smart_toy</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">AI decided</span>
+              </span>
+              <!-- COMPONENT: badge-you-decided -->
+              <span
+                data-component-id="badge-you-decided"
+                data-component-type="badge"
+                data-component-variant="warning"
+                role="status"
+                class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-user-tag-container text-on-user-tag-container"
+              >
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">person_check</span>
+                <span class="font-label text-label-sm" data-design-text-token="label-sm">You decided</span>
+              </span>
+              <!-- COMPONENT: badge-code-checked -->
+              <span
+                data-component-id="badge-code-checked"
+                data-component-type="badge"
+                data-component-variant="success"
+                role="status"
+                class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-verified-container text-on-verified-container"
+              >
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+                <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Code checked</span>
+              </span>
+            </div>
+          </header>
+
+          <ol class="flex flex-col divide-y divide-light-outline-variant">
+            <li class="py-gutter-sm flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+              <div class="flex items-start sm:items-center gap-gutter-md">
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-ai-tag-container text-on-ai-tag-container shrink-0">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">smart_toy</span>
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">AI decided</span>
+                </span>
+                <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  Detected 79 exact duplicate rows and 948 cells with malformed prices or missing IDs; proposed cleaning plan.
+                </p>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant shrink-0" data-design-text-token="mono-sm">Step 2–3</span>
+            </li>
+
+            <li class="py-gutter-sm flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+              <div class="flex items-start sm:items-center gap-gutter-md">
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-user-tag-container text-on-user-tag-container shrink-0">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">person_check</span>
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">You decided</span>
+                </span>
+                <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  Approved removing 79 duplicates and fixing 948 cells while keeping rows with blank CustomerID for country totals.
+                </p>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant shrink-0" data-design-text-token="mono-sm">Step 4</span>
+            </li>
+
+            <li class="py-gutter-sm flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+              <div class="flex items-start sm:items-center gap-gutter-md">
+                <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-verified-container text-on-verified-container shrink-0">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Code checked</span>
+                </span>
+                <p class="font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                  Ran Python verification on 4,921 rows; confirmed UK spend (97,878.97) and 96.06% share, and dropped 1 weak claim.
+                </p>
+              </div>
+              <span class="font-mono text-mono-sm text-light-on-surface-variant shrink-0" data-design-text-token="mono-sm">Step 5–8</span>
+            </li>
+          </ol>
+        </article>
+      </section>
+
+    </div>
+
+    <!-- Right 4 Columns: Persistent Follow-up Chat & Download Dock -->
+    <aside class="lg:col-span-4 flex flex-col gap-gutter-lg">
+
+      <!-- 7. Follow-up Chat Panel -->
+      <section aria-labelledby="chat-heading">
+        <!-- COMPONENT: card-outlined -->
+        <article
+          data-component-id="card-outlined"
+          data-component-type="card"
+          data-component-variant="outlined"
+          class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <header class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+            <h2 id="chat-heading" class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+              Follow-up chat
+            </h2>
+            <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">4,921 rows</span>
+          </header>
+
+          <!-- Chat Thread -->
+          <div id="chat-thread" class="flex flex-col gap-gutter-md">
+            <!-- User Question -->
+            <div class="self-end bg-light-primary text-light-on-primary rounded px-gutter-md py-gutter-sm max-w-[90%]">
+              <p class="font-body text-body-md" data-design-text-token="body-md">
+                Which customers bought on more than one invoice?
+              </p>
+            </div>
+
+            <!-- Agent Verified Answer + Table -->
+            <div class="bg-light-surface-container-low border border-light-outline-variant rounded p-gutter-md flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">
+                  33 customers
+                </span>
+                <!-- COMPONENT: badge-code-checked -->
+                <span
+                  data-component-id="badge-code-checked"
+                  data-component-type="badge"
+                  data-component-variant="success"
+                  role="status"
+                  class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-sm bg-verified-container text-on-verified-container"
+                >
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">verified</span>
+                  <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">Code checked</span>
+                </span>
+              </div>
+
+              <!-- COMPONENT: table-compact -->
+              <div
+                data-component-id="table-compact"
+                data-component-type="table"
+                data-component-variant="compact"
+                class="border border-light-outline-variant rounded overflow-hidden bg-light-surface-container-lowest"
+              >
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                    <tr>
+                      <th scope="col" class="px-gutter-md py-gutter-sm text-light-on-surface-variant">
+                        <span class="font-label text-label-md" data-design-text-token="label-md">CustomerID</span>
+                      </th>
+                      <th scope="col" class="px-gutter-md py-gutter-sm text-right text-light-on-surface-variant">
+                        <span class="font-label text-label-md" data-design-text-token="label-md">Invoices</span>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-light-outline-variant">
+                    <tr>
+                      <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">17850</span>
+                      </td>
+                      <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">34</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">13777</span>
+                      </td>
+                      <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">7</span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td class="px-gutter-md py-gutter-sm text-light-on-surface">
+                        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">15061</span>
+                      </td>
+                      <td class="px-gutter-md py-gutter-sm text-right text-light-on-surface">
+                        <span class="font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">6</span>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                Showing top 3 of 33 repeat customers.
+              </p>
+            </div>
+          </div>
+
+          <!-- Follow-up Input -->
+          <form id="chat-form" class="flex items-center gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+            <label for="chat-input" class="sr-only">Ask a follow-up question</label>
+            <input
+              id="chat-input"
+              type="text"
+              placeholder="Ask a follow-up question..."
+              class="flex-1 rounded border border-light-outline-variant bg-light-surface-container-lowest px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none"
+            />
+            <!-- COMPONENT: button-icon -->
+            <button
+              data-component-id="button-icon"
+              data-component-type="button"
+              data-component-variant="icon"
+              type="submit"
+              aria-label="Send question"
+              class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change shrink-0"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_upward</span>
+            </button>
+          </form>
+        </article>
+      </section>
+
+      <!-- 8. Download Buttons: Cleaned CSV and Report -->
+      <section aria-labelledby="exports-heading">
+        <!-- COMPONENT: card-outlined -->
+        <article
+          data-component-id="card-outlined"
+          data-component-type="card"
+          data-component-variant="outlined"
+          class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md"
+        >
+          <header>
+            <h2 id="exports-heading" class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">
+              Exports
+            </h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              Ready from this verified run
+            </p>
+          </header>
+
+          <div class="flex flex-col gap-gutter-sm">
+            <!-- COMPONENT: button-with-icon -->
+            <button
+              data-component-id="button-with-icon"
+              data-component-type="button"
+              data-component-variant="with-icon"
+              type="button"
+              class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Download cleaned CSV</span>
+            </button>
+
+            <!-- COMPONENT: button-secondary-with-icon -->
+            <button
+              data-component-id="button-secondary-with-icon"
+              data-component-type="button"
+              data-component-variant="secondary"
+              type="button"
+              class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
+            >
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">description</span>
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Download report</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+    </aside>
+
+  </main>
+
+</body>
+</html>

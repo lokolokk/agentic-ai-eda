@@ -22,6 +22,7 @@ from eda_agent.schemas import (
     SavedPlan,
     TotalsTable,
 )
+from eda_agent.stages.before_after import before_after
 from eda_agent.stages.check import show
 from eda_agent.stages.draw import PLOTLY_JS, draw
 from eda_agent.stages.mask import HIDDEN
@@ -40,6 +41,32 @@ def _how(decision: Decision, *, was_dismissed: bool) -> str:
 
 def _by(decision: Decision) -> str:
     return "code, lossless" if decision.source == "auto" else decision.source
+
+
+def numbers_view(
+    cleaning: CleaningLog | None, insights: SavedInsights | None, cells_changed: int | None
+) -> list[tuple[str, str]]:
+    """The answer card's numbers, as (label, value). Each is left out if it is not known."""
+    numbers = []
+    if cleaning:
+        numbers.append(("Rows", f"{cleaning.rows_before:,} → {cleaning.rows_after:,}"))
+    if cells_changed is not None:
+        numbers.append(("Cells changed", f"{cells_changed:,}"))
+    if insights:
+        kept = sum(c.kept for c in insights.claims)
+        numbers.append(("Claims", f"{kept} checked, {len(insights.claims) - kept} dropped"))
+    return numbers
+
+
+def _cells_changed(run_dir: Path) -> int | None:
+    """Counted from the cleaned files, as Before and after counts them. A re-clean's `attempt_<n>/`
+    has no data.parquet: the input stays with the first run."""
+    if not (run_dir / "cleaned_rows.parquet").is_file():
+        return None
+    data = run_dir / "data.parquet"
+    if not data.is_file():
+        data = run_dir.parent / "data.parquet"
+    return before_after(run_dir, 0, data=data).changed_cells
 
 
 def report(
@@ -75,6 +102,7 @@ def report(
     path = run_dir / "report.html"
     shown = [_followup_view(folder, run_dir) for folder in followups]
     view = results_view(question, inspected, plan, decisions, cleaning, insights)
+    view["numbers"] = numbers_view(cleaning, insights, _cells_changed(run_dir))
     if any(f["div"] for f in shown):
         view["plotly_js"] = (
             PLOTLY_JS  # a follow-up chart needs plotly.js even if the report has none
@@ -179,6 +207,7 @@ def _followup_view(folder: Path, report_dir: Path) -> dict:
         "unconfirmed": len(lost) - hidden,
         "hidden": hidden,
         "note": "" if kept else saved.cannot_answer or "No checked answer.",
+        "rows_note": saved.rows_note,
         **_worth_view(table, key="worth", draw_it=drawn),
         "table": table,
         "csv": Path(os.path.relpath(rows, report_dir)).as_posix() if rows.is_file() else "",

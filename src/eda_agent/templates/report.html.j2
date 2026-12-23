@@ -24,6 +24,7 @@
 {% endif %}{% if f.hidden %}<p><small>{{ f.hidden }} claim{{ "" if f.hidden == 1 else "s" }} hidden from the AI (fewer than 5 rows behind it).</small></p>
 {% endif %}{% if f.div %}{{ f.div|safe }}
 {% endif %}{% if f.worth %}<p>Code checked: {{ f.worth }}</p>
+{% endif %}{% if f.rows_note %}<p><small>{{ f.rows_note }}</small></p>
 {% endif %}{% if f.csv %}<p><a href="{{ f.csv }}">All rows: {{ f.csv }}</a></p>
 {% endif %}{% endfor %}
 {% endif %}

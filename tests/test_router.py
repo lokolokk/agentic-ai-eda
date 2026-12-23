@@ -203,7 +203,7 @@ def test_the_prompt_and_the_first_question_are_sent(tmp_path: Path) -> None:
     run(send, tmp_path, question="which countries buy the most?")
 
     system, user = send.calls[0]
-    assert system["content"] == load_prompt("router_v1").text
+    assert system["content"] == load_prompt("router_v2").text
     assert "<question>which countries buy the most?</question>" in user["content"]
     assert user["content"].startswith("<data>") and "table: 4,909 rows" in user["content"]
 
