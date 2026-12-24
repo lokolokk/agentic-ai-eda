@@ -8,6 +8,9 @@ from pathlib import Path
 import duckdb
 
 from eda_agent import steps
+from eda_agent.approval import approve_all
+from eda_agent.config import Config
+from eda_agent.llm import Sender
 from eda_agent.schemas import CleaningLog, CleaningPlan, Decision, MergePair, Operation
 from eda_agent.stages.impact import quote
 from eda_agent.stages.profile import NUMBER_TYPES
@@ -31,6 +34,28 @@ def simple_rules(messy_csv: Path, out_dir: Path) -> CleaningLog:
     if undone := [o.description for o in log.operations if o.status != "applied"]:
         raise RuntimeError(f"a simple rule was undone, so its score would be wrong: {undone}")
     return log
+
+
+def our_system(messy_csv: Path, out_dir: Path, *, config: Config, send: Sender) -> CleaningLog:
+    """The pipeline's own steps from ingest to clean, with no question (plan rule 9).
+
+    Two Qwen calls (Inspector and Planner), plus retries. Every proposed fix is approved and an
+    issue the AI set aside stays set aside (plan rule 10). What the Inspector said is saved for
+    the score's "named" lines.
+    """
+    state: dict = {"csv_path": messy_csv, "question": None}
+    llm = {"out_dir": out_dir, "config": config, "send": send}
+    state |= steps.ingest_step(state, out_dir=out_dir)
+    state |= steps.profile_step(state, out_dir=out_dir)
+    state |= steps.rules_step(state)
+    state |= steps.inspector_step(state, **llm)
+    saved = state["inspected"].model_dump_json(indent=2)
+    (out_dir / "inspected.json").write_text(saved, encoding="utf-8")
+    state |= steps.planner_step(state, **llm)
+    state |= steps.measure_step(state)
+    pending, auto = steps.sort_step(state)
+    state |= steps.decisions_step(state, pending, auto, approve_all(pending))
+    return steps.cleaner_step(state, out_dir=out_dir)["cleaning"]
 
 
 def _rules(parquet_path: Path) -> list[Operation]:

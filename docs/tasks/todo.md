@@ -40,8 +40,8 @@ Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops
 
 ### T34: Our system in the eval (M)
 
-- [ ] `steps.py` functions from ingest to clean, no question, yes to all; Qwen replies saved with the run
-- [ ] An extra line says which planted problems the Inspector named
+- [x] `steps.py` functions from ingest to clean, no question, yes to all; Qwen replies saved with the run
+- [x] An extra line says which planted problems the Inspector named
 - Check: a test with hand-written saved replies gives the score counted by hand; exactly 2 Qwen calls; nothing is approved that the AI set aside
 - Files: `eval/cleaners.py`, `eval/run.py`, `tests/test_eval_system.py`, `tests/replies/eval_tiny/`
 - Depends on: T33

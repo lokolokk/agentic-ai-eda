@@ -23,6 +23,8 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 | 13 | B | Inspector named an extreme number: an `outlier` issue on the column, or an `impossible_value` it added itself | Count any issue on the column | The rules already flag zeros and negatives, which say nothing about the planted values | T32 |
 | 14 | B | Simple rules lowercase with a `merge_categories` mapping (only values that have a capital); trim is a separate step | One new "lowercase" operation | `src/` must not change | T33 |
 | 15 | B | `eval.run` clears the simple rules' old folder before each run; `eval.score` refuses a result made from another messy file | Trust the folder | A stale result could be scored against a new key | T33 |
+| 16 | B | The system run saves Qwen's replies in `seed-1/system/replies/` and refuses to overwrite them; with `EDA_AGENT_REPLIES` set to that folder it runs again free | Overwrite | Paid replies must not be lost by running twice | T34 |
+| 17 | B | The system run prints Qwen calls (retries count) and tokens | Read `llm_log.jsonl` by hand | T35 must report them | T34 |
 
 ## Commands that matter
 
@@ -30,6 +32,7 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 |---|---|---|
 | B | `curl` of `data/seattle-weather.csv` at commit `8893ca9` | The only download: 48,219 bytes |
 | B | `uv run python -m eval.run seattle-weather --cleaner rules` then `uv run python -m eval.score seattle-weather` | First score table, simple rules only, no AI |
+| next | `uv run --env-file ../../../.env python -m eval.run seattle-weather --cleaner system` then `uv run python -m eval.score seattle-weather` | T35, the real run (paid, 2 calls plus retries, 6 at most). Not run yet. `.env` is in the main folder, three levels up |
 
 ## Waiting for you
 
