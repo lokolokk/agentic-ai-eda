@@ -92,7 +92,7 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 139 | B | A reply is `BadOutput` if it is not the expected shape, holds text no file can store, a whole number past 64 bits, or infinity or not-a-number in a number column (also as text) | Score them as wrong values | They would crash the run or show `inf` as "how far off" | 227c5c9 (review) |
 | 140 | B | A file that cannot be written stops the run | Count it against the AI | It is not the code's fault | 227c5c9 (review) |
 | 141 | B | The summary averages only rounds every table in it has; every missing table and round is named | Average what each round has | A round with fewer tables is not comparable | 227c5c9 (review) |
-| 142 | B | A Docker command that fails or answers nonsense is a `BoxError`, also if it surfaces as a `ValueError` inside the coder's check: the run stops and no try is counted | Count it as a bad answer | It would mark the AI "failed" for Docker's trouble | review |
+| 142 | B | A Docker command that fails or answers nonsense is a `BoxError`, also if it surfaces as a `ValueError` inside the coder's check: the run stops and no try is counted | Count it as a bad answer | It would mark the AI "failed" for Docker's trouble | 3e7f181 (review) |
 
 ## Full run: commands that matter
 
