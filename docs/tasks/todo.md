@@ -22,7 +22,7 @@ Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops
 
 ### T32: Score a result (M)
 
-- [ ] Fixed, softened, missed, removed, found, how far off, good cells broken and rows lost, per mistake type
+- [x] Fixed, softened, missed, removed, found, how far off, good cells broken and rows lost, per mistake type
 - Check: a tiny table counted by hand covers every mark; the perfect cleaner gets all fixed and 0 broken; the do-nothing cleaner gets 0 fixed and 0 broken
 - Files: `eval/score.py`, `tests/test_eval_score.py`
 - Depends on: T31

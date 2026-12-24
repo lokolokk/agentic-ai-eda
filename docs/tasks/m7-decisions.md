@@ -16,6 +16,11 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 | 6 | B | Extra spaces: 8 on each of the 5 weather words | Random rows | All 5 padded words show up; none has fewer than 5 rows | T31 |
 | 7 | B | Each added copy lands at a random place in the file, so it can come before its original | Append copies at the end | Copies at the end would be too easy a pattern | T31 |
 | 8 | B | Seed 1 for the first run | Any other | Fixed before any score was seen | T31 |
+| 9 | B | A repeated row with no copy left is marked **removed**, its row counts as lost and its 6 cells as broken | Mark it missed | The plan: removed never counts as fixed; the mistake is gone only because rows went | T32 |
+| 10 | B | Repeated row found = fewer than 2 copies left | Also count a changed cell on a copy | The planted thing is the extra row | T32 |
+| 11 | B | When both copies survive and are changed, each clean cell counts once as broken | Count both rows | The clean table has that cell once | T32 |
+| 12 | B | How far off averages every planted extreme that still has a value (fixed ones as 0), and shows how many | Only the unfixed ones | One number per column that any cleaner can be compared on | T32 |
+| 13 | B | Inspector named an extreme number: an `outlier` issue on the column, or an `impossible_value` it added itself | Count any issue on the column | The rules already flag zeros and negatives, which say nothing about the planted values | T32 |
 
 ## Commands that matter
 
