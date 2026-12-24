@@ -9,22 +9,22 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 | # | Who | Decision | Other option | Why | Commit |
 |---|---|---|---|---|---|
 | 1 | A | All sessions share this folder and branch, one at a time | A branch per session | Nothing to merge at the end | - |
-| 2 | B | Weather file pinned at vega-datasets `8893ca9`, the last commit that changed it | The newest commit of the repo | The file's own history says when it last changed; size and blob hash match the ones we expected | T30 |
-| 3 | B | `eval/tables/.gitattributes` keeps the CSV byte for byte | Rely on the repo's `eol=lf` rule | The hash must stay the same on any computer | T30 |
-| 4 | B | An extreme number is the real value x 10 | A fixed huge number, or x 100 | Looks like a slipped decimal point; the plan's zero rule points to x 10 | T31 |
-| 5 | B | Wrong spellings: `RAIN`, `Sun`; `rian`, `rainn`, `sunn`, `fgo`, `snwo`, `drizle`; 5 cells each | Other forms | Five cells keeps each form at the AI's hiding limit or above | T31 |
-| 6 | B | Extra spaces: 8 on each of the 5 weather words | Random rows | All 5 padded words show up; none has fewer than 5 rows | T31 |
-| 7 | B | Each added copy lands at a random place in the file, so it can come before its original | Append copies at the end | Copies at the end would be too easy a pattern | T31 |
-| 8 | B | Seed 1 for the first run | Any other | Fixed before any score was seen | T31 |
-| 9 | B | A repeated row with no copy left is marked **removed**, its row counts as lost and its 6 cells as broken | Mark it missed | The plan: removed never counts as fixed; the mistake is gone only because rows went | T32 |
-| 10 | B | Repeated row found = fewer than 2 copies left | Also count a changed cell on a copy | The planted thing is the extra row | T32 |
-| 11 | B | When both copies survive and are changed, each clean cell counts once as broken | Count both rows | The clean table has that cell once | T32 |
-| 12 | B | How far off averages every planted extreme that still has a value (fixed ones as 0), and shows how many | Only the unfixed ones | One number per column that any cleaner can be compared on | T32 |
-| 13 | B | Inspector named an extreme number: an `outlier` issue on the column, or an `impossible_value` it added itself | Count any issue on the column | The rules already flag zeros and negatives, which say nothing about the planted values | T32 |
-| 14 | B | Simple rules lowercase with a `merge_categories` mapping (only values that have a capital); trim is a separate step | One new "lowercase" operation | `src/` must not change | T33 |
-| 15 | B | `eval.run` clears the simple rules' old folder before each run; `eval.score` refuses a result made from another messy file | Trust the folder | A stale result could be scored against a new key | T33 |
-| 16 | B | The system run saves Qwen's replies in `seed-1/system/replies/` and refuses to overwrite them; with `EDA_AGENT_REPLIES` set to that folder it runs again free | Overwrite | Paid replies must not be lost by running twice | T34 |
-| 17 | B | The system run prints Qwen calls (retries count) and tokens | Read `llm_log.jsonl` by hand | T35 must report them | T34 |
+| 2 | B | Weather file pinned at vega-datasets `8893ca9`, the last commit that changed it | The newest commit of the repo | The file's own history says when it last changed; size and blob hash match the ones we expected | d4c0e18 (T30) |
+| 3 | B | `eval/tables/.gitattributes` keeps the CSV byte for byte | Rely on the repo's `eol=lf` rule | The hash must stay the same on any computer | d4c0e18 (T30) |
+| 4 | B | An extreme number is the real value x 10 | A fixed huge number, or x 100 | Looks like a slipped decimal point; the plan's zero rule points to x 10 | a963a8f (T31) |
+| 5 | B | Wrong spellings: `RAIN`, `Sun`; `rian`, `rainn`, `sunn`, `fgo`, `snwo`, `drizle`; 5 cells each | Other forms | Five cells keeps each form at the AI's hiding limit or above | a963a8f (T31) |
+| 6 | B | Extra spaces: 8 on each of the 5 weather words | Random rows | All 5 padded words show up; none has fewer than 5 rows | a963a8f (T31) |
+| 7 | B | Each added copy lands at a random place in the file, so it can come before its original | Append copies at the end | Copies at the end would be too easy a pattern | a963a8f (T31) |
+| 8 | B | Seed 1 for the first run | Any other | Fixed before any score was seen | a963a8f (T31) |
+| 9 | B | A repeated row with no copy left is marked **removed**, its row counts as lost and its 6 cells as broken | Mark it missed | The plan: removed never counts as fixed; the mistake is gone only because rows went | 3d29b3d (T32) |
+| 10 | B | Repeated row found = fewer than 2 copies left | Also count a changed cell on a copy | The planted thing is the extra row | 3d29b3d (T32) |
+| 11 | B | When both copies survive and are changed, each clean cell counts once as broken | Count both rows | The clean table has that cell once | 3d29b3d (T32) |
+| 12 | B | How far off averages every planted extreme that still has a value (fixed ones as 0), and shows how many | Only the unfixed ones | One number per column that any cleaner can be compared on | 3d29b3d (T32) |
+| 13 | B | Inspector named an extreme number: an `outlier` issue on the column, or an `impossible_value` it added itself | Count any issue on the column | The rules already flag zeros and negatives, which say nothing about the planted values | 3d29b3d (T32) |
+| 14 | B | Simple rules lowercase with a `merge_categories` mapping (only values that have a capital); trim is a separate step | One new "lowercase" operation | `src/` must not change | 010be9a (T33) |
+| 15 | B | `eval.run` clears the simple rules' old folder before each run; `eval.score` refuses a result made from another messy file | Trust the folder | A stale result could be scored against a new key | 010be9a (T33) |
+| 16 | B | The system run saves Qwen's replies in `seed-1/system/replies/` and refuses to overwrite them; with `EDA_AGENT_REPLIES` set to that folder it runs again free | Overwrite | Paid replies must not be lost by running twice | 978ab27 (T34) |
+| 17 | B | The system run prints Qwen calls (retries count) and tokens | Read `llm_log.jsonl` by hand | T35 must report them | 978ab27 (T34) |
 
 ## Commands that matter
 
