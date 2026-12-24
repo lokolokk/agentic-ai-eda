@@ -102,7 +102,7 @@ def _mark(mistake: dict, row: list | None, column: int, dtype: str, original: ob
     if row is None:
         return "removed", True, None
     value, empty = row[column]
-    if empty:
+    if empty or (isinstance(value, str) and not value.strip()):  # '' and spaces are empty too
         return "removed", True, None
     if value == original:
         return "fixed", True, value
@@ -283,6 +283,8 @@ def main(argv: list[str] | None = None) -> int:
         name: folder / cleaner
         for cleaner, name in CLEANERS.items()
         if (folder / cleaner / "cleaned_rows.parquet").is_file()
+        # `eval.run` writes the hash last: a folder without it is a run that stopped.
+        and (folder / cleaner / "messy.sha256").is_file()
     }
     if not done:
         print(f"Nothing to score in {folder.as_posix()}: use eval.run first", file=sys.stderr)
