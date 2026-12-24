@@ -1,0 +1,55 @@
+"""The cleaners the eval scores. Each gets the messy CSV and a folder for its output, nothing else.
+
+Both leave `cleaned.parquet` and `cleaned_rows.parquet` in that folder.
+"""
+
+from pathlib import Path
+
+import duckdb
+
+from eda_agent import steps
+from eda_agent.schemas import CleaningLog, CleaningPlan, Decision, MergePair, Operation
+from eda_agent.stages.impact import quote
+from eda_agent.stages.profile import NUMBER_TYPES
+
+
+def simple_rules(messy_csv: Path, out_dir: Path) -> CleaningLog:
+    """Trim spaces, lowercase text, remove repeated rows, limit extreme numbers (plan rule 7).
+
+    Built as approved operations and run through the same `measure` and `clean` as our system, so
+    the only difference is who decides (plan rule 8).
+    """
+    state: dict = {"csv_path": messy_csv, "question": None}
+    state |= steps.ingest_step(state, out_dir=out_dir)
+    state["plan"] = CleaningPlan(operations=_rules(state["parquet_path"]))
+    state |= steps.measure_step(state)
+    state["decisions"] = [
+        Decision(issue_id=o.issue_id, approved=True, source="--yes")
+        for o in state["plan"].operations
+    ]
+    log = steps.cleaner_step(state, out_dir=out_dir)["cleaning"]
+    if undone := [o.description for o in log.operations if o.status != "applied"]:
+        raise RuntimeError(f"a simple rule was undone, so its score would be wrong: {undone}")
+    return log
+
+
+def _rules(parquet_path: Path) -> list[Operation]:
+    """The four rules as operations on this table's columns."""
+    wanted: list[tuple[str, str, dict]] = [("drop_duplicates", "", {})]
+    with duckdb.connect() as con:
+        con.read_parquet(str(parquet_path)).create_view("data")
+        for name, dtype, *_ in con.execute("DESCRIBE data").fetchall():
+            if dtype == "VARCHAR":
+                wanted.append(("trim_whitespace", name, {}))
+                sql = f"SELECT DISTINCT {quote(name)} FROM data ORDER BY 1"
+                values = [row[0] for row in con.execute(sql).fetchall() if row[0] is not None]
+                mapping = [MergePair(old=v, new=v.lower()) for v in values if v != v.lower()]
+                if mapping:
+                    wanted.append(("merge_categories", name, {"mapping": mapping}))
+            elif dtype in NUMBER_TYPES:
+                wanted.append(("cap_outliers", name, {"method": "iqr"}))
+    empty = {"operator": "", "value": "", "method": "", "target_type": "", "mapping": []}
+    return [
+        Operation(issue_id=f"R{n}", op=op, column=column, reason="simple rule", **empty | extra)
+        for n, (op, column, extra) in enumerate(wanted, start=1)
+    ]

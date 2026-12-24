@@ -1,5 +1,7 @@
 """Compare a cleaned table with the clean one, using the answer key (plan, "How the score works").
 
+    uv run python -m eval.score seattle-weather
+
 Rows are matched by number: `cleaned_rows.parquet` says which messy row each cleaned row was, and
 `row_map.json` says which clean row each messy row came from. Values are compared in the clean
 column's own type, so `3` and `3.0` are the same.
@@ -7,6 +9,7 @@ column's own type, so `3` and `3.0` are the same.
 
 import hashlib
 import json
+import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -16,6 +19,7 @@ import duckdb
 from eda_agent.schemas import InspectorResult
 from eda_agent.stages.impact import quote
 from eda_agent.stages.ingest import ingest
+from eval.run import CLEANERS, TABLES, parser, seed_dir
 
 # Type in the answer key -> its line in the table.
 TYPES = {
@@ -78,8 +82,9 @@ def score(clean_csv: Path, planted_dir: Path, run_dir: Path) -> Score:
         mark = ("removed", "fixed", "missed")[left]
         _count(result.types["repeated"], mark, left < 2)
     result.far_off = {
-        column: (sum(values) / len(values) if values else None, len(values))
-        for column, values in far.items()
+        column: (sum(far[column]) / len(far[column]) if far[column] else None, len(far[column]))
+        for column in columns  # in the table's own order
+        if column in far
     }
     result.broken, result.lost = _broken(clean, cleaned, row_map, cells, columns)
     result.named = _named(run_dir, key)
@@ -269,3 +274,29 @@ def table_text(results: dict[str, Score]) -> str:
 def _far(value: tuple[float | None, int]) -> str:
     mean, count = value
     return "no values" if mean is None else f"{mean:.2f} ({count} cells)"
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser("eval.score", "Score what the cleaners left.").parse_args(argv)
+    folder = seed_dir(args.table, args.seed)
+    done = {
+        name: folder / cleaner
+        for cleaner, name in CLEANERS.items()
+        if (folder / cleaner / "cleaned_rows.parquet").is_file()
+    }
+    if not done:
+        print(f"Nothing to score in {folder.as_posix()}: use eval.run first", file=sys.stderr)
+        return 1
+    clean_csv = TABLES / f"{args.table}.csv"
+    try:
+        results = {name: score(clean_csv, folder, out) for name, out in done.items()}
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+    print(f"{args.table}, seed {args.seed}\n")
+    print(table_text(results))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

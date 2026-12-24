@@ -21,12 +21,15 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 | 11 | B | When both copies survive and are changed, each clean cell counts once as broken | Count both rows | The clean table has that cell once | T32 |
 | 12 | B | How far off averages every planted extreme that still has a value (fixed ones as 0), and shows how many | Only the unfixed ones | One number per column that any cleaner can be compared on | T32 |
 | 13 | B | Inspector named an extreme number: an `outlier` issue on the column, or an `impossible_value` it added itself | Count any issue on the column | The rules already flag zeros and negatives, which say nothing about the planted values | T32 |
+| 14 | B | Simple rules lowercase with a `merge_categories` mapping (only values that have a capital); trim is a separate step | One new "lowercase" operation | `src/` must not change | T33 |
+| 15 | B | `eval.run` clears the simple rules' old folder before each run; `eval.score` refuses a result made from another messy file | Trust the folder | A stale result could be scored against a new key | T33 |
 
 ## Commands that matter
 
 | Who | Command | What it did |
 |---|---|---|
 | B | `curl` of `data/seattle-weather.csv` at commit `8893ca9` | The only download: 48,219 bytes |
+| B | `uv run python -m eval.run seattle-weather --cleaner rules` then `uv run python -m eval.score seattle-weather` | First score table, simple rules only, no AI |
 
 ## Waiting for you
 

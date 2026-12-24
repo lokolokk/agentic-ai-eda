@@ -29,7 +29,7 @@ Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops
 
 ### T33: Simple rules, start to finish (M)
 
-- [ ] The four rules run through `measure` and `clean`; the run and score commands print the table
+- [x] The four rules run through `measure` and `clean`; the run and score commands print the table
 - Check: tests on a tiny table (`RAIN` is fixed, `rian` is not); a real run on the weather table with no AI calls; two mistakes of each type followed by hand
 - Files: `eval/cleaners.py`, `eval/run.py`, `eval/score.py`, `tests/test_eval_rules.py`
 - Depends on: T32
