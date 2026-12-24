@@ -104,7 +104,7 @@ Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in
 
 ### T41: The AI that writes any code (M)
 
-- [ ] Prompt, one reply field with the code, the row-label rule, and an error sent back on a crash (rules 20 and 21). Through the existing `ask()`, with the box run as its `check`; `Prompt` is built in `eval/`, because `load_prompt` reads only `src/`
+- [x] Prompt, one reply field with the code, the row-label rule, and an error sent back on a crash (rules 20 and 21). Through the existing `ask()`, with the box run as its `check`; `Prompt` is built in `eval/`, because `load_prompt` reads only `src/`
 - Check: with saved replies: good code is scored right; a crash is retried; reset or repeated row labels, new rows and missing columns are refused; no cell value is in the error sent back; three bad tries give "failed"
 - Files: `eval/coder.py`, `eval/prompts/coder_v1.txt`, `tests/test_eval_coder.py`, `tests/replies/eval_coder/`
 - Depends on: T38, T40

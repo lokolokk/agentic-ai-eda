@@ -1,0 +1,1 @@
+{"code": "def clean(df):\n    words = df['weather'].str.strip()\n    return df.assign(weather=words.map(df['wether']))\n"}

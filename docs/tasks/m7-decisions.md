@@ -75,6 +75,10 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 122 | B | `/out` is a folder in memory the code may write to; nothing is read back from it | Read results from it | Rule 19 asks for one empty output folder | T40 |
 | 123 | B | In the box, whole numbers load as `int64`, decimals as `float64`, everything else (dates too) as text | Parse dates | What a plain `read_csv` gives anyone | T40 |
 | 124 | B | The image's name holds a hash of its files, and code runs only in that image | A fixed name | A changed box is never mistaken for the old one | T40 |
+| 125 | B | The coder is sent exactly the text our Inspector is sent (same function), and nothing from the Inspector's answer | A summary of its own | Rule 21 | T41 |
+| 126 | B | Only known error names are sent back (Python's own, a few pandas and numpy ones, the box's limits); any other becomes "an error"; missing columns are named, new ones are not | Pass the name through | Code can make up a name that holds a cell | T41 |
+| 127 | B | Rows may come back removed or reordered, columns reordered; new or repeated labels, missing or new columns are refused | Exact order | The labels say which row is which | T41 |
+| 128 | B | Only three bad answers make a cleaner "failed"; a failed call, the call limit or a broken box stops the run | Count every error as failed | Those are not the cleaner's fault | T41 |
 
 ## Full run: commands that matter
 
