@@ -6,7 +6,7 @@ Written 2026-12-23, first two sections updated 2026-12-24. Claims below may be s
 
 - M1 to M6, the app and the new look are merged (PR #9, `7ca6591`).
 - M7 is on the local branch `m7-eval`, not pushed. The first small run is planned (T30 to T35 in `todo.md`) and waits for the user's review. Nothing is built.
-- Old branches lost their `claude/` prefix and random ending on 2026-12-24 (`claude/m6-build-938a60` is now `m6-build`).
+- Old branches lost their `claude/` prefix and random ending on 2026-12-23 (`claude/m6-build-938a60` is now `m6-build`).
 
 ## Next
 

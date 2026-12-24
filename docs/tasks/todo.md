@@ -13,7 +13,8 @@ Plan: [plan.md](plan.md). First small run only. One task at a time; stop after e
 
 ### T31: Plant the mistakes (M)
 
-- [ ] 40 of each type, at most one per row, and an answer key with row, column, type, original and planted value
+- [ ] 40 of each type, at most one per row, and an answer key with row, column, type, original and planted value (for a repeated row: which row it copies)
+- [ ] A map from every messy row to its clean row, so T32 can compare
 - [ ] Same seed gives the same file; another seed gives a different one
 - Check: on the real table, the messy file differs from the clean one only where the key says; `weather` has 20 or fewer different values; every extreme is outside the clean range; spaces and repeated rows are still there after `ingest`
 - Files: `eval/plant.py`, `tests/test_eval_plant.py`

@@ -29,17 +29,17 @@ Good cells broken        60              4
 
 ## How the score works
 
-Marks agreed on 2026-12-24. Rows marked **new** came up while planning and need the user's yes.
+The idea of the marks was agreed on 2026-12-24. Rows marked **new** or **reworded** changed while planning and need the user's yes.
 
 | Word | Meaning | Example |
 |---|---|---|
 | **Fixed** | Exactly the original value again | `rian` → `rain` |
-| **Softened** | Extreme numbers only: changed and closer to the original, but not equal | `150` → `35` |
-| **Missed** | Still wrong: unchanged, or changed to another wrong value | `rian` stays, or becomes `sun` |
+| **Softened** (reworded: was "no longer extreme") | Extreme numbers only: changed and closer to the original, but not equal | `150` → `35`, and also `150` → `120` |
+| **Missed** (reworded: a wrong fix counts here) | Still wrong: unchanged, or changed to another wrong value | `rian` stays, or becomes `sun` |
 | **Removed** (new) | The mistake is gone only because its whole row was removed, or the cell was emptied. Never counts as fixed | the row with `150` is deleted |
-| **Found** (new) | The cleaner changed or removed the planted cell, right or wrong. The same rule for every cleaner, and how [Raha](https://github.com/BigDaMa/raha/blob/master/raha/dataset.py) scores it | `150` → `35` is found, not fixed |
+| **Found** (new) | The cleaner changed or removed the planted cell, right or wrong. The same rule for every cleaner. [Raha](https://github.com/BigDaMa/raha/blob/master/raha/dataset.py) counts changed cells the same way; counting removed ones is our addition | `150` → `35` is found, not fixed |
 | **How far off** | Extreme numbers only: average distance from the original, per column (°C and mm are never mixed) | 35 against 15 is off by 20 |
-| **Good cells broken** | Cells with no planted mistake that differ from the clean table. The good cells of a wrongly removed row count too, and rows lost are also shown alone | a real rainy day pulled down to a limit |
+| **Good cells broken** (reworded: removed rows count) | Cells with no planted mistake that differ from the clean table. The good cells of a wrongly removed row count too, and rows lost are also shown alone | a real rainy day pulled down to a limit |
 
 - **Repeated rows:** fixed if exactly one copy is left, whichever one. No copy left counts as a lost row.
 - **Extra line for our system:** whether the Inspector named the problem. It tells "the AI never noticed" from "it noticed but picked no fix". It is not part of the score.
@@ -53,7 +53,7 @@ Marks agreed on 2026-12-24. Rows marked **new** came up while planning and need 
 | 3 | Spelling variants are 8 wrong forms: 2 in capitals (10 cells) and 6 misspellings (30 cells). The two are scored on separate lines. | Lowercasing fixes capitals but not misspellings. One mixed line would only show the mix we picked |
 | 4 | An extra space is one space at the end. The messy `weather` column never has more than 20 different values (5 real + 8 wrong + 5 with a space = 18). | Above 20, the AI sees only the 5 most common. This makes the first run easier for our system, and the results say so |
 | 5 | Extreme numbers go into all four number columns, 10 each. Each one lies outside that column's real range, and zeros are never picked. | 40 in one column would pull the 1% to 99% limit out to the planted values, and 0 × 10 is still 0 |
-| 6 | Rows are matched by `cleaned_rows.parquet`, never by position. The clean table goes through the same `ingest`, and values are compared by type. | `3` against `3.0` is not a broken cell |
+| 6 | Rows are matched by number, never by position: `cleaned_rows.parquet` links a cleaned row to its messy row, and planting saves which clean row each messy row came from. The clean table goes through the same `ingest`, and values are compared by type. | `3` against `3.0` is not a broken cell |
 | 7 | Simple rules = trim spaces, lowercase text, remove repeated rows, limit extreme numbers (IQR) in every number column. They are fixed before any score is seen. | Tuning a rival after seeing scores is cheating, either way |
 | 8 | Simple rules are built as approved operations and run through the same `measure` and `clean` as our system. | Same row map and same limit code, so the only difference is who decides |
 | 9 | Our system calls the functions in `steps.py` from ingest to clean, with no question, and stops there. | No chart or insight calls: 2 Qwen calls per table, plus retries |
