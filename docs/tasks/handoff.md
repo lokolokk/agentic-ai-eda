@@ -5,12 +5,12 @@ Written 2026-12-23, first two sections updated 2026-12-24. Claims below may be s
 ## Where things stand
 
 - M1 to M6, the app and the new look are merged (PR #9, `7ca6591`).
-- M7 is on the local branch `m7-eval`, not pushed. The first small run is done (T30 to T35): scores in `eval/results/first-run.md`, decisions made while the user was away in `m7-decisions.md`. `eval/` is reviewed and fixed.
+- M7 is on the local branch `m7-eval`, not pushed. Both runs are done: `eval/results/first-run.md` and `eval/results/full-run.md`. The next step is the talk about the results (Checkpoint G), then the improvement step in `plan.md`.
 - Old branches lost their `claude/` prefix and random ending on 2026-12-23 (`claude/m6-build-938a60` is now `m6-build`).
 
 ## Next
 
-1. Look at the scores with the user (Checkpoints E and F), then the talk about the full run.
+1. Look at the full-run results with the user, agree on the improvements, then run the same eval again for a before and after.
 2. Still unticked from the app: Checkpoint D and the click-through in T29.
 
 Look and behavior: `design.md`, ADR-0020, `plan.md` Phase 6. Streamlit selectors that depend on 1.68's page structure are listed in `plan.md`, T22 trial results.

@@ -1,0 +1,361 @@
+== county-sales, rounds 11, 12, 13 added together
+
+                                    Simple rules            Yes to all       Careful manager              Any code
+Repeated rows                         120 of 120            120 of 120            120 of 120            120 of 120   fixed
+Extra spaces                          120 of 120            107 of 120            107 of 120            120 of 120   fixed
+Only spaces                           120 of 120             80 of 120             80 of 120            120 of 120   fixed
+Capitals, AI sees all                   30 of 30              30 of 30              30 of 30              30 of 30   fixed
+Capitals, AI sees 5                     30 of 30               0 of 30               0 of 30               0 of 30   fixed
+Misspelled, AI sees all                  0 of 90              90 of 90              90 of 90              90 of 90   fixed
+Misspelled, AI sees 5                    0 of 90               0 of 90               0 of 90               0 of 90   fixed
+Extreme numbers                         0 of 120              0 of 120              0 of 120              0 of 120   fixed (softened: 120, 0, 0, 0)
+Negative numbers                               -                     -                     -                     -   fixed
+Good cells broken                  15942 (5.11%)             0 (0.00%)             0 (0.00%)            46 (0.01%)
+Rows lost                                      0                     0                     0                     0
+
+Every mark: Simple rules
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120       120         -         0         0         0       120
+Only spaces                      120       120         -         0         0         0       120
+Capitals, AI sees all             30        30         -         0         0         0        30
+Capitals, AI sees 5               30        30         -         0         0         0        30
+Misspelled, AI sees all           90         0         -         0         0        90         0
+Misspelled, AI sees 5             90         0         -         0         0        90         0
+Extreme numbers                  120         0       120         0         0         0       120
+
+Every mark: Yes to all
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120       107         -         0         0        13       107
+Only spaces                      120        80         -         0         0        40        80
+Capitals, AI sees all             30        30         -         0         0         0        30
+Capitals, AI sees 5               30         0         -         0         0        30         0
+Misspelled, AI sees all           90        90         -         0         0         0        90
+Misspelled, AI sees 5             90         0         -         0         0        90         0
+Extreme numbers                  120         0         0         0         0       120         0
+
+Every mark: Careful manager
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120       107         -         0         0        13       107
+Only spaces                      120        80         -         0         0        40        80
+Capitals, AI sees all             30        30         -         0         0         0        30
+Capitals, AI sees 5               30         0         -         0         0        30         0
+Misspelled, AI sees all           90        90         -         0         0         0        90
+Misspelled, AI sees 5             90         0         -         0         0        90         0
+Extreme numbers                  120         0         0         0         0       120         0
+
+Every mark: Any code
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120       120         -         0         0         0       120
+Only spaces                      120       120         -         0         0         0       120
+Capitals, AI sees all             30        30         -         0         0         0        30
+Capitals, AI sees 5               30         0         -         0         0        30         0
+Misspelled, AI sees all           90        90         -         0         0         0        90
+Misspelled, AI sees 5             90         0         -         0         0        90         0
+Extreme numbers                  120         0         0         2         0       118         2
+
+How far off the extreme numbers still are (average, in the column's own unit)
+                                    Simple rules            Yes to all       Careful manager              Any code
+rtl_sales                      216.57 (42 cells)    2029.42 (42 cells)    2029.42 (42 cells)    2029.42 (42 cells)
+rtl_transfers                  226.70 (39 cells)    2107.08 (39 cells)    2107.08 (39 cells)    2161.34 (38 cells)
+whs_sales                     3747.81 (39 cells)   33863.86 (39 cells)   33863.86 (39 cells)   34310.70 (38 cells)
+
+Did the Inspector name it? (Yes to all, not part of the score)
+Repeated rows             3 of 3
+Extra spaces              8 of 9
+Only spaces               9 of 9
+Spelling variants         3 of 6
+Extreme numbers           0 of 9
+It has one kind for spelling: it cannot tell capitals from misspellings.
+
+== fuel-ratings, rounds 11, 12, 13 added together
+
+                                    Simple rules            Yes to all       Careful manager              Any code
+Repeated rows                           48 of 48              48 of 48              48 of 48              48 of 48   fixed
+Extra spaces                            48 of 48              48 of 48              48 of 48              48 of 48   fixed
+Only spaces                             48 of 48              48 of 48              48 of 48              48 of 48   fixed
+Capitals, AI sees all                   12 of 12              12 of 12              12 of 12              12 of 12   fixed
+Capitals, AI sees 5                     12 of 12               0 of 12               0 of 12               0 of 12   fixed
+Misspelled, AI sees all                  0 of 36              36 of 36              36 of 36              36 of 36   fixed
+Misspelled, AI sees 5                    0 of 36               0 of 36               0 of 36               0 of 36   fixed
+Extreme numbers                          1 of 48               2 of 48               1 of 48               0 of 48   fixed (softened: 47, 46, 44, 0)
+Negative numbers                         0 of 48               0 of 48               0 of 48               0 of 48   fixed (softened: 48, 2, 45, 0)
+Good cells broken                    535 (1.71%)           992 (3.17%)           232 (0.74%)             0 (0.00%)
+Rows lost                                      0                    46                     0                     0
+
+Every mark: Simple rules
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                     48        48         -         0         0         0        48
+Extra spaces                      48        48         -         0         0         0        48
+Only spaces                       48        48         -         0         0         0        48
+Capitals, AI sees all             12        12         -         0         0         0        12
+Capitals, AI sees 5               12        12         -         0         0         0        12
+Misspelled, AI sees all           36         0         -         0         0        36         0
+Misspelled, AI sees 5             36         0         -         0         0        36         0
+Extreme numbers                   48         1        47         0         0         0        48
+Negative numbers                  48         0        48         0         0         0        48
+
+Every mark: Yes to all
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                     48        48         -         0         0         0        48
+Extra spaces                      48        48         -         0         0         0        48
+Only spaces                       48        48         -         0         0         0        48
+Capitals, AI sees all             12        12         -         0         0         0        12
+Capitals, AI sees 5               12         0         -         0         0        12         0
+Misspelled, AI sees all           36        36         -         0         0         0        36
+Misspelled, AI sees 5             36         0         -         0         0        36         0
+Extreme numbers                   48         2        46         0         0         0        48
+Negative numbers                  48         0         2         0        46         0        48
+
+Every mark: Careful manager
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                     48        48         -         0         0         0        48
+Extra spaces                      48        48         -         0         0         0        48
+Only spaces                       48        48         -         0         0         0        48
+Capitals, AI sees all             12        12         -         0         0         0        12
+Capitals, AI sees 5               12         0         -         0         0        12         0
+Misspelled, AI sees all           36        36         -         0         0         0        36
+Misspelled, AI sees 5             36         0         -         0         0        36         0
+Extreme numbers                   48         1        44         0         0         3        45
+Negative numbers                  48         0        45         0         0         3        45
+
+Every mark: Any code
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                     48        48         -         0         0         0        48
+Extra spaces                      48        48         -         0         0         0        48
+Only spaces                       48        48         -         0         0         0        48
+Capitals, AI sees all             12        12         -         0         0         0        12
+Capitals, AI sees 5               12         0         -         0         0        12         0
+Misspelled, AI sees all           36        36         -         0         0         0        36
+Misspelled, AI sees 5             36         0         -         0         0        36         0
+Extreme numbers                   48         0         0        47         0         1        47
+Negative numbers                  48         0         0        48         0         0        48
+
+How far off the extreme numbers still are (average, in the column's own unit)
+                                    Simple rules            Yes to all       Careful manager              Any code
+Engine size (L)                   2.87 (6 cells)        2.87 (6 cells)       11.12 (6 cells)       13.50 (1 cells)
+Cylinders                         4.50 (6 cells)        4.50 (6 cells)        4.50 (6 cells)             no values
+City (L/100 km)                   9.02 (6 cells)        9.02 (6 cells)        9.02 (6 cells)             no values
+Highway (L/100 km)                3.95 (6 cells)        3.95 (6 cells)        3.95 (6 cells)             no values
+Combined (L/100 km)               8.70 (6 cells)        8.70 (6 cells)        8.70 (6 cells)             no values
+Combined (mpg)                   17.50 (6 cells)       17.50 (6 cells)       17.50 (6 cells)             no values
+CO2 emissions (g/km)            188.33 (6 cells)      188.33 (6 cells)      188.33 (6 cells)             no values
+CO2 rating                        1.00 (3 cells)        1.00 (3 cells)       19.00 (3 cells)             no values
+Smog rating                       2.67 (3 cells)        1.33 (3 cells)        1.33 (3 cells)             no values
+
+How far off the negative numbers still are (average, in the column's own unit)
+                                    Simple rules            Yes to all       Careful manager              Any code
+Engine size (L)                   3.26 (9 cells)             no values        4.14 (9 cells)             no values
+City (L/100 km)                   8.13 (9 cells)             no values        8.13 (9 cells)             no values
+Highway (L/100 km)                7.44 (9 cells)             no values        7.44 (9 cells)             no values
+Combined (L/100 km)               8.95 (9 cells)             no values        8.95 (9 cells)             no values
+Combined (mpg)                   21.67 (6 cells)             no values       21.67 (6 cells)             no values
+CO2 emissions (g/km)            164.83 (6 cells)      150.00 (2 cells)      164.83 (6 cells)             no values
+
+Did the Inspector name it? (Yes to all, not part of the score)
+Repeated rows             3 of 3
+Extra spaces              6 of 6
+Only spaces               6 of 6
+Spelling variants         3 of 6
+Extreme numbers           27 of 27
+Negative numbers          18 of 18
+It has one kind for spelling: it cannot tell capitals from misspellings.
+
+== gapminder, rounds 11, 12, 13 added together
+
+                                    Simple rules            Yes to all       Careful manager              Any code
+Repeated rows                         120 of 120            120 of 120            120 of 120            120 of 120   fixed
+Extra spaces                          120 of 120             80 of 120             80 of 120            120 of 120   fixed
+Only spaces                           120 of 120            100 of 120            100 of 120             80 of 120   fixed
+Capitals, AI sees all                   30 of 30              30 of 30              30 of 30              30 of 30   fixed
+Capitals, AI sees 5                     30 of 30               0 of 30               0 of 30               0 of 30   fixed
+Misspelled, AI sees all                  0 of 90              90 of 90              90 of 90              90 of 90   fixed
+Misspelled, AI sees 5                    0 of 90               0 of 90               0 of 90               0 of 90   fixed
+Extreme numbers                         0 of 120              0 of 120              0 of 120             23 of 120   fixed (softened: 120, 81, 81, 0)
+Negative numbers                        0 of 120              0 of 120              0 of 120              0 of 120   fixed (softened: 60, 0, 81, 0)
+Good cells broken                   1002 (3.35%)           635 (2.12%)            38 (0.13%)           200 (0.67%)
+Rows lost                                      0                   120                     0                    40
+
+Every mark: Simple rules
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120       120         -         0         0         0       120
+Only spaces                      120       120         -         0         0         0       120
+Capitals, AI sees all             30        30         -         0         0         0        30
+Capitals, AI sees 5               30        30         -         0         0         0        30
+Misspelled, AI sees all           90         0         -         0         0        90         0
+Misspelled, AI sees 5             90         0         -         0         0        90         0
+Extreme numbers                  120         0       120         0         0         0       120
+Negative numbers                 120         0        60         0         0        60        60
+
+Every mark: Yes to all
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120        80         -         0         0        40        80
+Only spaces                      120       100         -         0         0        20       100
+Capitals, AI sees all             30        30         -         0         0         0        30
+Capitals, AI sees 5               30         0         -         0         0        30         0
+Misspelled, AI sees all           90        90         -         0         0         0        90
+Misspelled, AI sees 5             90         0         -         0         0        90         0
+Extreme numbers                  120         0        81         0         0        39        81
+Negative numbers                 120         0         0         0       120         0       120
+
+Every mark: Careful manager
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120        80         -         0         0        40        80
+Only spaces                      120       100         -         0         0        20       100
+Capitals, AI sees all             30        30         -         0         0         0        30
+Capitals, AI sees 5               30         0         -         0         0        30         0
+Misspelled, AI sees all           90        90         -         0         0         0        90
+Misspelled, AI sees 5             90         0         -         0         0        90         0
+Extreme numbers                  120         0        81         0         0        39        81
+Negative numbers                 120         0        81         0         0        39        81
+
+Every mark: Any code
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120       120         -         0         0         0       120
+Only spaces                      120        80         -         0        40         0       120
+Capitals, AI sees all             30        30         -         0         0         0        30
+Capitals, AI sees 5               30         0         -         0         0        30         0
+Misspelled, AI sees all           90        90         -         0         0         0        90
+Misspelled, AI sees 5             90         0         -         0         0        90         0
+Extreme numbers                  120        23         0        14         0        83        37
+Negative numbers                 120         0         0       120         0         0       120
+
+How far off the extreme numbers still are (average, in the column's own unit)
+                                    Simple rules            Yes to all       Careful manager              Any code
+lifeExp                         46.38 (42 cells)      38.46 (42 cells)      38.46 (42 cells)     251.98 (28 cells)
+pop                       470816715.38 (39 cells)558409782.92 (39 cells)558409782.92 (39 cells)3268520808.46 (39 cells)
+gdpPercap                     6502.87 (39 cells)  199760.51 (39 cells)  199760.51 (39 cells)  199760.51 (39 cells)
+
+How far off the negative numbers still are (average, in the column's own unit)
+                                    Simple rules            Yes to all       Careful manager              Any code
+lifeExp                         44.47 (42 cells)             no values      38.92 (42 cells)             no values
+pop                       34097926.59 (39 cells)             no values24030498.56 (39 cells)             no values
+gdpPercap                    13390.50 (39 cells)             no values   17363.93 (39 cells)             no values
+
+Did the Inspector name it? (Yes to all, not part of the score)
+Repeated rows             3 of 3
+Extra spaces              4 of 6
+Only spaces               6 of 6
+Spelling variants         3 of 6
+Extreme numbers           8 of 9
+Negative numbers          9 of 9
+It has one kind for spelling: it cannot tell capitals from misspellings.
+
+== seattle-weather, rounds 11, 12, 13 added together
+
+                                    Simple rules            Yes to all       Careful manager              Any code
+Repeated rows                         120 of 120            120 of 120            120 of 120            120 of 120   fixed
+Extra spaces                          120 of 120            120 of 120            120 of 120            120 of 120   fixed
+Only spaces                           120 of 120            120 of 120            120 of 120            120 of 120   fixed
+Capitals, AI sees all                   30 of 30              30 of 30              30 of 30              30 of 30   fixed
+Capitals, AI sees 5                            -                     -                     -                     -   fixed
+Misspelled, AI sees all                  0 of 90              80 of 90              80 of 90              80 of 90   fixed
+Misspelled, AI sees 5                          -                     -                     -                     -   fixed
+Extreme numbers                         0 of 120              0 of 120              0 of 120              0 of 120   fixed (softened: 118, 58, 58, 1)
+Negative numbers                        0 of 120              0 of 120              0 of 120              0 of 120   fixed (softened: 88, 0, 0, 0)
+Good cells broken                    708 (2.76%)           600 (2.33%)             0 (0.00%)             5 (0.02%)
+Rows lost                                      0                   120                     0                     0
+
+Every mark: Simple rules
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120       120         -         0         0         0       120
+Only spaces                      120       120         -         0         0         0       120
+Capitals, AI sees all             30        30         -         0         0         0        30
+Misspelled, AI sees all           90         0         -         0         0        90         0
+Extreme numbers                  120         0       118         0         0         2       118
+Negative numbers                 120         0        88         0         0        32        88
+
+Every mark: Yes to all
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120       120         -         0         0         0       120
+Only spaces                      120       120         -         0         0         0       120
+Capitals, AI sees all             30        30         -         0         0         0        30
+Misspelled, AI sees all           90        80         -         0         0        10        90
+Extreme numbers                  120         0        58         0         0        62        58
+Negative numbers                 120         0         0         0       120         0       120
+
+Every mark: Careful manager
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120       120         -         0         0         0       120
+Only spaces                      120       120         -         0         0         0       120
+Capitals, AI sees all             30        30         -         0         0         0        30
+Misspelled, AI sees all           90        80         -         0         0        10        90
+Extreme numbers                  120         0        58         0         0        62        58
+Negative numbers                 120         0         0         0         0       120         0
+
+Every mark: Any code
+                             planted     fixed  softened   emptied   deleted    missed     found
+Repeated rows                    120       120         -         0         0         0       120
+Extra spaces                     120       120         -         0         0         0       120
+Only spaces                      120       120         -         0         0         0       120
+Capitals, AI sees all             30        30         -         0         0         0        30
+Misspelled, AI sees all           90        80         -         0         0        10        90
+Extreme numbers                  120         0         1        56         0        63        57
+Negative numbers                 120         0         0       120         0         0       120
+
+How far off the extreme numbers still are (average, in the column's own unit)
+                                    Simple rules            Yes to all       Careful manager              Any code
+precipitation                    8.07 (30 cells)     128.52 (30 cells)     128.52 (30 cells)     128.52 (30 cells)
+temp_max                        22.52 (30 cells)      22.52 (30 cells)      22.52 (30 cells)             no values
+temp_min                        15.72 (30 cells)      15.72 (30 cells)      15.72 (30 cells)       26.50 (4 cells)
+wind                             3.95 (30 cells)      26.25 (30 cells)      26.25 (30 cells)      26.25 (30 cells)
+
+How far off the negative numbers still are (average, in the column's own unit)
+                                    Simple rules            Yes to all       Careful manager              Any code
+precipitation                    8.71 (60 cells)             no values      12.65 (60 cells)             no values
+wind                             3.89 (60 cells)             no values       6.59 (60 cells)             no values
+
+Did the Inspector name it? (Yes to all, not part of the score)
+Repeated rows             3 of 3
+Extra spaces              3 of 3
+Only spaces               3 of 3
+Spelling variants         3 of 3
+Extreme numbers           6 of 12
+Negative numbers          6 of 6
+It has one kind for spelling: it cannot tell capitals from misspellings.
+
+== All tables: 4 counted equally in each round; average ± spread over the rounds
+
+                                Simple rules        Yes to all   Careful manager          Any code
+Fixed (% of planted)
+  Repeated rows                  100.0 ± 0.0       100.0 ± 0.0       100.0 ± 0.0       100.0 ± 0.0
+  Extra spaces                   100.0 ± 0.0        89.0 ± 2.5        89.0 ± 2.5       100.0 ± 0.0
+  Only spaces                    100.0 ± 0.0       87.5 ± 12.5       87.5 ± 12.5       91.7 ± 14.4
+  Capitals, AI sees all          100.0 ± 0.0       100.0 ± 0.0       100.0 ± 0.0       100.0 ± 0.0
+  Capitals, AI sees 5            100.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0
+  Misspelled, AI sees all          0.0 ± 0.0        97.2 ± 2.4        97.2 ± 2.4        97.2 ± 2.4
+  Misspelled, AI sees 5            0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0
+  Extreme numbers                  0.5 ± 0.9         1.0 ± 0.9         0.5 ± 0.9         4.8 ± 8.3
+  Negative numbers                 0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0
+Found (% of planted)
+  Repeated rows                  100.0 ± 0.0       100.0 ± 0.0       100.0 ± 0.0       100.0 ± 0.0
+  Extra spaces                   100.0 ± 0.0        89.0 ± 2.5        89.0 ± 2.5       100.0 ± 0.0
+  Only spaces                    100.0 ± 0.0       87.5 ± 12.5       87.5 ± 12.5       100.0 ± 0.0
+  Capitals, AI sees all          100.0 ± 0.0       100.0 ± 0.0       100.0 ± 0.0       100.0 ± 0.0
+  Capitals, AI sees 5            100.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0
+  Misspelled, AI sees all          0.0 ± 0.0       100.0 ± 0.0       100.0 ± 0.0       100.0 ± 0.0
+  Misspelled, AI sees 5            0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0
+  Extreme numbers                 99.6 ± 0.4        54.0 ± 0.4        52.4 ± 1.9        44.5 ± 8.1
+  Negative numbers                74.4 ± 1.7       100.0 ± 0.0        53.8 ± 3.6       100.0 ± 0.0
+Other marks (% of planted)
+  Extreme numbers softened        99.1 ± 1.1        52.9 ± 0.8        51.9 ± 1.1         0.2 ± 0.4
+  Negative numbers softened        74.4 ± 1.7         1.4 ± 2.4        53.8 ± 3.6         0.0 ± 0.0
+  Extreme numbers emptied          0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0        39.5 ± 4.1
+  Negative numbers emptied         0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0       100.0 ± 0.0
+  Extreme numbers deleted          0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0         0.0 ± 0.0
+  Negative numbers deleted         0.0 ± 0.0        98.6 ± 2.4         0.0 ± 0.0         0.0 ± 0.0
+  Extreme numbers missed           0.4 ± 0.4        46.0 ± 0.4        47.6 ± 1.9        55.5 ± 8.1
+  Negative numbers missed         25.6 ± 1.7         0.0 ± 0.0        46.2 ± 3.6         0.0 ± 0.0
+Good cells broken (%)            3.23 ± 0.03       1.91 ± 0.13       0.22 ± 0.03       0.18 ± 0.28
+Rows lost (%)                    0.00 ± 0.00       1.82 ± 0.04       0.00 ± 0.00       0.20 ± 0.34
+Failed runs                          0 of 12           0 of 12           0 of 12           0 of 12

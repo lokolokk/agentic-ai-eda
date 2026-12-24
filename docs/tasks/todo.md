@@ -120,16 +120,16 @@ Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in
 
 ### Review (after T42)
 
-- [ ] One `/code-review medium` on the new `eval/` code in a new Sonnet session (needs the user's click); the build session fixes what holds up
+- [x] One `/code-review medium` on the new `eval/` code in a new Sonnet session (needs the user's click); the build session fixes what holds up
 
 ### T43: Trial, then the full run (S), by the planning session
 
-- [ ] Everything free first: planting and simple rules on all 12 tables
-- [ ] Trial: all cleaners on county sales (weather already worked with real Qwen) with a seed not used in the full run. It checks that the parts work together, not the scores
-- [ ] The full run; report calls and tokens
-- [ ] `eval/results/full-run.md`: summary, one table per dataset, what went wrong and why, mistakes followed by hand, limits
+- [x] Everything free first: planting and simple rules on all 12 tables
+- [x] Trial: all cleaners on county sales (weather already worked with real Qwen) with a seed not used in the full run. It checks that the parts work together, not the scores
+- [x] The full run; report calls and tokens
+- [x] `eval/results/full-run.md`: summary, one table per dataset, what went wrong and why, mistakes followed by hand, limits
 - Check: a separate script counts the scores again; scoring the saved run again gives the same summary
-- Files: `eval/results/`, `docs/architecture.md`, `README.md`
+- Files: `eval/results/`, `docs/architecture.md` (the README waits until the user has seen the results)
 - Depends on: the review
 
 ### Checkpoint G (after T43)

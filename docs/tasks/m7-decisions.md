@@ -95,6 +95,9 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 142 | B | A Docker command that fails or answers nonsense is a `BoxError`, also if it surfaces as a `ValueError` inside the coder's check: the run stops and no try is counted | Count it as a bad answer | It would mark the AI "failed" for Docker's trouble | 3e7f181 (review) |
 | 143 | B | **Negative numbers are marked like extreme numbers** (**the user's yes, 2026-12-25**); one line of `tests/test_eval_score_full.py` corrected with that yes (`BY_HAND["negative"]`) | Keep them missed | Closer to the real value is better, and the two kinds should be judged alike | 449ad7f (negatives) |
 | 144 | B | How far off negatives still are is shown in its own block, per table; the summary adds "Negative numbers softened" | One block for both | A x10 number and a minus sign are different distances | 449ad7f (negatives) |
+| 145 | A | The replies of the full run are saved in `eval/results/full-run-replies/` | Keep them only in `runs/` | Anyone can repeat the run free. They hold only words about public tables | (T43) |
+| 146 | A | An "all mistakes found" line in the results, counted by a separate script; the four tables count equally | Only the lines per type | The project goal is about finding mistakes overall. The results say it depends on the mix we planted | (T43) |
+| 147 | A | The README is not changed yet | Add the scores now | The user has not seen them | (T43) |
 
 ## Full run: commands that matter
 
@@ -102,8 +105,8 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 |---|---|---|
 | B | `docker pull python:3.12-slim-bookworm`, then `uv run python -m eval.box build` | The box image, from the pinned digest and 4 packages pinned by hash |
 | B | `uv run python -m eval.full run --cleaners rules`, then `uv run python -m eval.full summary` | Simple rules on the 6 messy tables there are (weather, Gapminder), free |
-| next | `uv run --env-file ../../../.env python -m eval.full run --tables county-sales --seeds 99`, then `uv run python -m eval.full summary --tables county-sales --seeds 99` | The trial (paid, 3 calls plus retries). Needs Docker running |
-| next | `uv run --env-file ../../../.env python -m eval.full run`, then `uv run python -m eval.full summary` | The full run (paid, 36 calls plus retries). The same command goes on after a stop. Summary also lands in `runs/eval-full/summary.txt` |
+| A | `uv run --env-file ../../../.env python -m eval.full run --tables county-sales --seeds 99`, then `uv run python -m eval.full summary --tables county-sales --seeds 99` | The trial: 3 calls, no retry |
+| A | `uv run --env-file ../../../.env python -m eval.full run`, then `uv run python -m eval.full summary` | The full run: 36 calls, no retry, 39 of 60 with the trial. The same command goes on after a stop. Summary also lands in `runs/eval-full/summary.txt` |
 | next | After any change to planting, cleaners, the box or a prompt: delete the table folders in `runs/eval-full/`, never `calls.jsonl` | A folder counts as finished if the messy file is the same, so it does not notice such a change. `calls.jsonl` is the 60-call count |
 
 ## Waiting for you
