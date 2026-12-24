@@ -1,3 +1,64 @@
+# Todo: milestone 7, the eval
+
+Plan: [plan.md](plan.md). First small run only. One task at a time; stop after each. Each task: tests first, then `/verify`, one `/code-review low`, a commit (not pushed). The milestone 6 and app lists are kept below.
+
+- [ ] The user has read the plan and said yes
+
+### T30: The clean table (S)
+
+- [ ] Download `seattle-weather.csv` at a pinned commit into `eval/tables/`, with a README: source, license, commit, hash
+- [ ] A test proves it is clean: no missing values, no repeated rows, one row per date, no extra spaces, only the 5 weather words, sensible ranges
+- Check: the test passes; the counts match plain DuckDB. If the table is not clean, stop and pick another
+- Files: `eval/tables/`, `pyproject.toml`, `tests/test_eval_table.py`
+
+### T31: Plant the mistakes (M)
+
+- [ ] 40 of each type, at most one per row, and an answer key with row, column, type, original and planted value
+- [ ] Same seed gives the same file; another seed gives a different one
+- Check: on the real table, the messy file differs from the clean one only where the key says; `weather` has 20 or fewer different values; every extreme is outside the clean range; spaces and repeated rows are still there after `ingest`
+- Files: `eval/plant.py`, `tests/test_eval_plant.py`
+- Depends on: T30
+
+### T32: Score a result (M)
+
+- [ ] Fixed, softened, missed, removed, found, how far off, good cells broken and rows lost, per mistake type
+- Check: a tiny table counted by hand covers every mark; the perfect cleaner gets all fixed and 0 broken; the do-nothing cleaner gets 0 fixed and 0 broken
+- Files: `eval/score.py`, `tests/test_eval_score.py`
+- Depends on: T31
+
+### T33: Simple rules, start to finish (M)
+
+- [ ] The four rules run through `measure` and `clean`; the run and score commands print the table
+- Check: tests on a tiny table (`RAIN` is fixed, `rian` is not); a real run on the weather table with no AI calls; two mistakes of each type followed by hand
+- Files: `eval/cleaners.py`, `eval/run.py`, `eval/score.py`, `tests/test_eval_rules.py`
+- Depends on: T32
+
+### Checkpoint E (after T33)
+
+- [ ] The user sees the first score table (simple rules only) and says go on, change, or stop
+
+### T34: Our system in the eval (M)
+
+- [ ] `steps.py` functions from ingest to clean, no question, yes to all; Qwen replies saved with the run
+- [ ] An extra line says which planted problems the Inspector named
+- Check: a test with hand-written saved replies gives the score counted by hand; exactly 2 Qwen calls; nothing is approved that the AI set aside
+- Files: `eval/cleaners.py`, `eval/run.py`, `tests/test_eval_system.py`, `tests/replies/eval_tiny/`
+- Depends on: T33
+
+### T35: The first real run (S), only on the user's go
+
+- [ ] Our system on the messy weather table with real Qwen; report calls and tokens
+- [ ] `eval/results/first-run.md`: the score table, what was missed and why, and the limits (one table, one round, 8 wrong spellings); `architecture.md` updated
+- Check: scoring the saved run again gives the same table; two mistakes of each type followed by hand
+- Files: `eval/results/first-run.md`, `docs/architecture.md`
+- Depends on: T34
+
+### Checkpoint F (after T35)
+
+- [ ] The user looks at both columns; then the talk about the full run
+
+---
+
 # Todo: milestone 6, chat and the app
 
 One task ≈ one commit. Each task: write the test first, make it pass, run `/verify`, commit, then stop for the user's go. Plan and build rules: [plan.md](plan.md). Expected values in tests come from hand counts or plain DuckDB, never from the code under test. Test changes need the user's OK (list in `plan.md`).

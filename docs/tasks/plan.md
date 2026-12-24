@@ -1,3 +1,123 @@
+# Plan: milestone 7, the eval (planned 2026-12-24)
+
+Source: [M7 intent in prd.md](../prd.md#milestone-7-intent-confirmed-2026-12-24), [ADR-0011](../adr/0011-evaluate-on-injected-errors.md). Tasks: [todo.md](todo.md), T30 to T35. **Waiting for the user's review: nothing is built.** The milestone 6 and app plans are kept below.
+
+This plan covers only the **first small run**: one table, four mistake types, two cleaners. The full run gets its own talk after the first scores.
+
+## Overview
+
+```
+clean table  →  plant mistakes, save the answer key  →  messy.csv
+                                                          ├─ simple rules → cleaned → score
+                                                          └─ our system   → cleaned → score
+```
+
+What you type and see (numbers made up):
+
+```
+uv run python -m eval.run seattle-weather --cleaner rules
+uv run python -m eval.score
+
+                    Simple rules    Our system
+Repeated rows         40 of 40       40 of 40   fixed
+Extra spaces          40 of 40       40 of 40   fixed
+Capital letters       10 of 10       10 of 10   fixed
+Misspellings           0 of 30       25 of 30   fixed
+Extreme numbers        0 of 40        0 of 40   fixed (40 and 38 softened)
+Good cells broken        60              4
+```
+
+## How the score works
+
+Marks agreed on 2026-12-24. Rows marked **new** came up while planning and need the user's yes.
+
+| Word | Meaning | Example |
+|---|---|---|
+| **Fixed** | Exactly the original value again | `rian` → `rain` |
+| **Softened** | Extreme numbers only: changed and closer to the original, but not equal | `150` → `35` |
+| **Missed** | Still wrong: unchanged, or changed to another wrong value | `rian` stays, or becomes `sun` |
+| **Removed** (new) | The mistake is gone only because its whole row was removed, or the cell was emptied. Never counts as fixed | the row with `150` is deleted |
+| **Found** (new) | The cleaner changed or removed the planted cell, right or wrong. The same rule for every cleaner, and how [Raha](https://github.com/BigDaMa/raha/blob/master/raha/dataset.py) scores it | `150` → `35` is found, not fixed |
+| **How far off** | Extreme numbers only: average distance from the original, per column (°C and mm are never mixed) | 35 against 15 is off by 20 |
+| **Good cells broken** | Cells with no planted mistake that differ from the clean table. The good cells of a wrongly removed row count too, and rows lost are also shown alone | a real rainy day pulled down to a limit |
+
+- **Repeated rows:** fixed if exactly one copy is left, whichever one. No copy left counts as a lost row.
+- **Extra line for our system:** whether the Inspector named the problem. It tells "the AI never noticed" from "it noticed but picked no fix". It is not part of the score.
+
+## Build rules
+
+| # | Rule | Why |
+|---|---|---|
+| 1 | Planting is seeded: same seed, same messy file, same answer key. | Anyone can repeat the run |
+| 2 | 40 mistakes of each type, at most one per row. Repeated rows are exact copies of rows with no other mistake. | A copy with a typo is no longer an exact copy, so no cleaner could remove it |
+| 3 | Spelling variants are 8 wrong forms: 2 in capitals (10 cells) and 6 misspellings (30 cells). The two are scored on separate lines. | Lowercasing fixes capitals but not misspellings. One mixed line would only show the mix we picked |
+| 4 | An extra space is one space at the end. The messy `weather` column never has more than 20 different values (5 real + 8 wrong + 5 with a space = 18). | Above 20, the AI sees only the 5 most common. This makes the first run easier for our system, and the results say so |
+| 5 | Extreme numbers go into all four number columns, 10 each. Each one lies outside that column's real range, and zeros are never picked. | 40 in one column would pull the 1% to 99% limit out to the planted values, and 0 × 10 is still 0 |
+| 6 | Rows are matched by `cleaned_rows.parquet`, never by position. The clean table goes through the same `ingest`, and values are compared by type. | `3` against `3.0` is not a broken cell |
+| 7 | Simple rules = trim spaces, lowercase text, remove repeated rows, limit extreme numbers (IQR) in every number column. They are fixed before any score is seen. | Tuning a rival after seeing scores is cheating, either way |
+| 8 | Simple rules are built as approved operations and run through the same `measure` and `clean` as our system. | Same row map and same limit code, so the only difference is who decides |
+| 9 | Our system calls the functions in `steps.py` from ingest to clean, with no question, and stops there. | No chart or insight calls: 2 Qwen calls per table, plus retries |
+| 10 | "Yes to all" is the existing `--yes` rule: approve every proposed fix, never restore an issue the AI set aside. | Already built and tested |
+| 11 | Neither cleaner gets the answer key. Cleaning and scoring are separate commands, and real Qwen replies are saved. | A scoring bug can be fixed without asking Qwen again |
+| 12 | `src/` and `app/` do not change. | We measure the system as it is |
+
+## Files
+
+```
+eval/
+├── tables/      # seattle-weather.csv + README (source, license, pinned commit, hash)
+├── plant.py     # plants mistakes, writes messy.csv and the answer key
+├── cleaners.py  # simple rules, our system
+├── score.py     # compares with the answer key, prints the table
+├── run.py       # plant + one cleaner, into runs/eval/ (not committed)
+└── results/     # the score table we keep
+```
+
+The clean table is committed (48 KB, public domain) so anyone can repeat the run. It cannot live in a folder called `data/`: git ignores that name at any depth. `pyproject.toml` gets `pythonpath = ["."]` for pytest, so tests can import `eval/`.
+
+## Task order
+
+```
+T30 clean table → T31 plant → T32 score → T33 simple rules → STOP: first score table, no AI
+                                             → T34 our system (saved replies) → T35 real run → STOP: look together
+```
+
+One task at a time, stopping after each for the user's go.
+
+## Tests that may change
+
+None. Every test here is a new file.
+
+## Paid Qwen calls (free quota)
+
+Only T35: 2 calls, plus a retry if a reply is not valid. It waits for the user's go and reports calls and tokens.
+
+## Downloads
+
+`seattle-weather.csv` from [vega-datasets](https://github.com/vega/vega-datasets), 48,219 bytes, U.S. government data (public domain). The user said yes on 2026-12-23. It happens in T30.
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| The table is not as clean as it looks | T30 checks it first. If it fails, stop and pick another table |
+| A bug in the scorer gives a wrong but believable score | Test it on a tiny table counted by hand, plus two fake cleaners: a perfect one (all fixed, 0 broken) and one that does nothing (0 fixed, 0 broken) |
+| Limiting extreme numbers also changes real rainy or windy days | Expected. It counts as good cells broken, and we report it instead of tuning it away |
+| Our system scores worse than hoped | Report it. The run exists to find out |
+| One run of one table can be luck | The results say so. Averages come with the full run |
+
+## Later, not in this plan
+
+Each gets its own talk:
+
+- **Full run:** about 6 tables, 3 rounds with averages, the careful manager beside yes to all, the AI writing any code (needs a safe place to run), the other four mistake types, columns with more than 20 different values.
+- **Real mess:** the hospital table's mistakes turned out to be planted too, so choose again; beers is not checked yet.
+- **Make a wrong number empty:** a new fix, added after the first scores so we can measure if it helps.
+- **Question test** (InfiAgent-DABench) and **ranking words** ("most", "smallest").
+- **Not answered yet:** measuring that the proposed `Quantity` fix varies from run to run. The full run's 3 rounds could cover it.
+
+---
+
 # Plan: milestone 6, chat and the app
 
 Source: [M6 intent and grill decisions in prd.md](../prd.md#milestone-6-intent-confirmed-2026-12-17), [ADR-0009](../adr/0009-llm-sees-summaries-only.md), [ADR-0016](../adr/0016-chat-is-a-router-loop-over-a-fixed-tool-set.md), [ADR-0017](../adr/0017-qwen-writes-read-only-sql-and-sees-summaries.md). Tasks: [todo.md](todo.md). Milestone 5 is merged (PR #6, `c457399`); its plan is in git history.

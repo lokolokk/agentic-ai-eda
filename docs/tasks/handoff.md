@@ -1,18 +1,17 @@
-# Handoff: building the new look (Phase 6), starting with the trial T22
+# Handoff: milestone 7, the eval
 
-Written 2026-12-23. Claims below may be stale: check the repo before relying on them. Earlier hand-overs are in git history (`git log -p docs/tasks/handoff.md`).
+Written 2026-12-23, first two sections updated 2026-12-24. Claims below may be stale: check the repo before relying on them. Earlier hand-overs are in git history (`git log -p docs/tasks/handoff.md`).
 
 ## Where things stand
 
-- M6 merged (PR #7). Phase 4, the Streamlit app, merged (PR #8).
-- Everything since is on local branches, **not pushed, no PR**: `claude/before-m7-list`, then `claude/ui-redesign-9911b7` (designs and plan), then `claude/phase6-new-look-13482c` (Phase 6 built). Keep building on the last one.
-- Phase 6: T22 to T29 built and committed.
+- M1 to M6, the app and the new look are merged (PR #9, `7ca6591`).
+- M7 is on the local branch `m7-eval`, not pushed. The first small run is planned (T30 to T35 in `todo.md`) and waits for the user's review. Nothing is built.
+- Old branches lost their `claude/` prefix and random ending on 2026-12-24 (`claude/m6-build-938a60` is now `m6-build`).
 
 ## Next
 
-1. The user's click-through: Checkpoint D and the last line of T29 are still unticked. Run `EDA_AGENT_REPLIES=tests/replies/chat_sample uv run streamlit run app/main.py`, use the sample file, ask `units per day in the UK`.
-2. Push and PR when the user says so. `/code-review medium` on `src/` and `app/` ran on 2026-12-23; its three findings are fixed.
-3. M7 (below), then M8.
+1. The user reviews the M7 plan, then T30.
+2. Still unticked from the app: Checkpoint D and the click-through in T29.
 
 Look and behavior: `design.md`, ADR-0020, `plan.md` Phase 6. Streamlit selectors that depend on 1.68's page structure are listed in `plan.md`, T22 trial results.
 
@@ -26,13 +25,6 @@ Look and behavior: `design.md`, ADR-0020, `plan.md` Phase 6. Streamlit selectors
 - Only the public sample data goes to Google.
 - On Windows the CLI can exit non-zero after a good reply: trust `"success": true` in its output, not the exit code. New screens: `stitch create message "<brief>" --project <id> --wait --json`.
 - First draft of the prompt for Upload and Approve (done, a longer one was used): "Using the same design system and layout style as the Run Results screen, design two more screens. A, Upload: drag-and-drop CSV, 'Use the sample file', optional question box, preview of the first 10 rows, primary 'Run'. B, Approve: 8-step progress with Approve waiting; 2 proposed fixes each with severity, short reason, rows or cells changed, Yes / No with nothing selected, optional note; one 'Approve fixes' button; make clear nothing changes without a yes."
-
-## Next
-
-1. T22, the trial, on a scratch page outside the repo. Then stop and show the user.
-2. T23 to T29, one at a time, each on the user's go. Checkpoint D after T25.
-2. Push and PR when the user says so.
-3. M7 (below), then M8.
 
 ## Open points
 
@@ -54,9 +46,9 @@ Look and behavior: `design.md`, ADR-0020, `plan.md` Phase 6. Streamlit selectors
 
 ## M7: what it is
 
-The eval (ADR-0011): `eval/` injects known errors (seeded, each logged) into clean tables, runs the pipeline, and scores detection, repair and collateral damage against two baselines (rules-only, LLM writes free code), with Raha hospital and beers as a real-error control and an InfiAgent-DABench slice for the analysis layer. Results are mean ± std over 3 seeds, per error type. PRD: it is the headline result. Also in M7 (PRD "Out of scope" list): **ranking words** ("the smallest country shown", "next largest", "most", "highest") pass the claim check today, because code checks numbers, not words. Real Qwen runs use the user's free quota; still say what a run does and report calls and tokens.
+The eval (ADR-0011): `eval/` injects known errors (seeded, each logged) into clean tables, runs the pipeline, and scores detection, repair and collateral damage against two baselines (rules-only, LLM writes free code), with a real-error control (still open: hospital's errors turned out to be planted, see ADR-0011) and an InfiAgent-DABench slice for the analysis layer. Results are mean ± std over 3 seeds, per error type. PRD: it is the headline result. Also in M7 (PRD "Out of scope" list): **ranking words** ("the smallest country shown", "next largest", "most", "highest") pass the claim check today, because code checks numbers, not words. Real Qwen runs use the user's free quota; still say what a run does and report calls and tokens.
 - The **planner rule** about a missing id (`planner_v1.txt`: never fill an id; a question about what the id names drops those rows) was checked on 2 real runs per case, not measured. The M7 eval on injected errors measures it.
-- Write the M7 plan and todo first (`planning-and-task-breakdown`, then `interview-me` / `grill-with-docs` before a big feature, per `CLAUDE.md`), and ask the user before building.
+- The first small run is planned: `plan.md` and `todo.md`, top section. Decisions: `prd.md`, Milestone 7 intent.
 
 ## Known limits (not fixed in M6, ordered by what matters first)
 

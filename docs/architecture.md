@@ -104,7 +104,7 @@ Built (Phase 4 and Phase 6); `streamlit==1.68.0` since T13 (design settled 2026-
 
 ## Evaluation
 
-`eval/` injects known errors (seeded, each logged) into clean tables, runs the pipeline and scores detection, repair and collateral damage against two baselines (rules-only, LLM-writes-free-code). Raha hospital and beers act as a real-error control. See [ADR-0011](adr/0011-evaluate-on-injected-errors.md).
+`eval/` injects known errors (seeded, each logged) into clean tables, runs the pipeline and scores detection, repair and collateral damage against two baselines (rules-only, LLM-writes-free-code). The first small run is planned, not built ([plan](tasks/plan.md)). The real-error control is open: hospital's errors turned out to be planted. See [ADR-0011](adr/0011-evaluate-on-injected-errors.md).
 
 ## Testing
 

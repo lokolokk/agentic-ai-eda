@@ -86,6 +86,22 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - M6 also restyles the HTML report, which looks plain today (user asked, 2026-12-17).
 - **SQL direction for M6 (user chose, 2026-12-17):** Qwen may write its own read-only SQL over the cleaned data, to ask questions the fixed chart and table form cannot. It gets summaries back, never rows, and claims are still checked against the result table. Not PowerShell or Python. This reverses "no LLM-written code in the app" for SQL only, so M6 writes an ADR for it (supersedes that part of ADR-0006) and settles how DuckDB is locked down (no other files, no writes) and how "summaries only" is enforced.
 
+### Milestone 7 intent (confirmed 2026-12-24)
+
+- **Outcome:** a score table that shows how well the system cleans, beside other ways to clean the same files.
+- **User:** the owner presenting; a recruiter reading the README.
+- **Why now:** the cleaning is built, but nothing says how good it is. Cleaning comes before analysis, so it is scored first; charts and chat answers come later.
+- **Success of the first small run:** a table the user trusts, for simple rules and our system, on one clean table with known planted mistakes. A low score is still a success if it is right.
+- **Constraint:** our own code, no eval framework (the output is a table, so scoring is comparing cells). Neither cleaner sees the answer key.
+- **Out of scope for the first run:** everything under "Later" in [plan.md](tasks/plan.md).
+- **Decisions:**
+  - **Order:** the cleaning test first, small. The real-mess test, the question test and ranking words follow, each with its own talk.
+  - **First table:** Seattle weather (about 1,461 rows, public domain).
+  - **Mistakes:** repeated rows, extra spaces, spelling variants, extreme numbers. Missing values, blank cells, wrong types and impossible values come with the full run.
+  - **Marks:** fixed (exactly the original), softened (closer, not the original), missed; plus how far off for extreme numbers, and good cells broken. "Softened" is our own word, not a standard one, so the results explain it.
+  - **Approval:** yes to all in the first run; yes to all and a careful manager (a rule-based reject policy) in the full run, on the same AI suggestions.
+  - **Cleaners:** simple rules and our system first. The AI writing any code joins in the full run, because its code needs a safe place to run.
+
 ### Milestone 6 intent (confirmed 2026-12-17)
 
 - **Outcome:** upload a table, get clean data and a business report (findings, charts, checked numbers), then keep asking questions.
