@@ -61,7 +61,7 @@ BY_HAND = {  # planted, fixed, softened, emptied, deleted, missed, found
     "capital": (1, 0, 0, 1, 0, 0, 1),
     "misspelling_few": (1, 1, 0, 0, 0, 0, 1),
     "extreme": (3, 2, 1, 0, 0, 0, 3),
-    "negative": (3, 1, 0, 1, 0, 1, 3),
+    "negative": (3, 1, 1, 1, 0, 0, 3),
     "space": (0, 0, 0, 0, 0, 0, 0),
     "misspelling": (0, 0, 0, 0, 0, 0, 0),
     "capital_few": (0, 0, 0, 0, 0, 0, 0),

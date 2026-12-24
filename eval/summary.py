@@ -26,12 +26,6 @@ def merged(scores: list[Score]) -> Score:
         )
         for kind in first.types
     }
-    far_off = {}
-    for column in dict.fromkeys(c for s in scores for c in s.far_off):
-        pairs = [s.far_off.get(column, (None, 0)) for s in scores]
-        count = sum(n for _, n in pairs)
-        total = sum(value * n for value, n in pairs if n)
-        far_off[column] = (total / count if count else None, count)
     named = None
     if all(s.named is not None for s in scores):
         named = {}
@@ -40,7 +34,8 @@ def merged(scores: list[Score]) -> Score:
             named[kind] = (sum(a for a, _ in pairs), sum(b for _, b in pairs))
     return Score(
         types=types,
-        far_off=far_off,
+        far_off=_together([s.far_off for s in scores]),
+        far_off_negative=_together([s.far_off_negative for s in scores]),
         broken=sum(s.broken for s in scores),
         lost=sum(s.lost for s in scores),
         named=named,
@@ -49,6 +44,17 @@ def merged(scores: list[Score]) -> Score:
         full=first.full,
         failed=any(s.failed for s in scores),
     )
+
+
+def _together(rounds: list[dict]) -> dict:
+    """How far off per column, over all the cells of all the rounds."""
+    result = {}
+    for column in dict.fromkeys(c for one in rounds for c in one):
+        pairs = [one.get(column, (None, 0)) for one in rounds]
+        count = sum(n for _, n in pairs)
+        total = sum(value * n for value, n in pairs if n)
+        result[column] = (total / count if count else None, count)
+    return result
 
 
 def _share(mark: str, kind: str):
@@ -91,6 +97,7 @@ def summary_text(results: Results) -> str:
         lines += [line(f"  {label}", _share(mark, kind)) for kind, label in FULL_RUN.items()]
     lines.append("Other marks (% of planted)")
     lines.append(line("  Extreme numbers softened", _share("softened", "extreme")))
+    lines.append(line("  Negative numbers softened", _share("softened", "negative")))
     for mark in ("emptied", "deleted", "missed"):
         for kind in ("extreme", "negative"):
             lines.append(line(f"  {FULL_RUN[kind].split()[0]} numbers {mark}", _share(mark, kind)))

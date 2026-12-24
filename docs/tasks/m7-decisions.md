@@ -93,6 +93,8 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 140 | B | A file that cannot be written stops the run | Count it against the AI | It is not the code's fault | 227c5c9 (review) |
 | 141 | B | The summary averages only rounds every table in it has; every missing table and round is named | Average what each round has | A round with fewer tables is not comparable | 227c5c9 (review) |
 | 142 | B | A Docker command that fails or answers nonsense is a `BoxError`, also if it surfaces as a `ValueError` inside the coder's check: the run stops and no try is counted | Count it as a bad answer | It would mark the AI "failed" for Docker's trouble | 3e7f181 (review) |
+| 143 | B | **Negative numbers are marked like extreme numbers** (**the user's yes, 2026-12-25**); one line of `tests/test_eval_score_full.py` corrected with that yes (`BY_HAND["negative"]`) | Keep them missed | Closer to the real value is better, and the two kinds should be judged alike | negatives |
+| 144 | B | How far off negatives still are is shown in its own block, per table; the summary adds "Negative numbers softened" | One block for both | A x10 number and a minus sign are different distances | negatives |
 
 ## Full run: commands that matter
 

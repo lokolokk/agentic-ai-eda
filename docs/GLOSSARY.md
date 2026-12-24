@@ -177,7 +177,7 @@ One way of cleaning a table that the eval scores: simple rules, our system, or (
 _Avoid_: Baseline, rival, competitor
 
 **Fixed, softened, missed**:
-The marks for one planted mistake: exactly the original again; an extreme number that is closer but not the original; still wrong.
+The marks for one planted mistake: exactly the original again; an extreme or negative number that is closer but not the original; still wrong.
 _Avoid_: Repaired, partial, failed
 
 **Good cell broken**:

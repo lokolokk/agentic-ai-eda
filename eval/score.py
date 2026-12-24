@@ -74,6 +74,7 @@ class TypeScore:
 class Score:
     types: dict[str, TypeScore] = field(default_factory=dict)
     far_off: dict[str, tuple[float | None, int]] = field(default_factory=dict)  # column: mean, n
+    far_off_negative: dict[str, tuple[float | None, int]] = field(default_factory=dict)
     broken: int = 0
     lost: int = 0
     # What the Inspector named: type -> (columns named, columns planted). None if it did not run.
@@ -98,7 +99,7 @@ def score(clean_csv: Path, planted_dir: Path, run_dir: Path) -> Score:
     full = sees_all is not None
     result = Score(types={kind: TypeScore() for kind in (FULL_RUN if full else FIRST_RUN)})
     cells = {m["row"]: m for m in key if m["type"] != "repeated"}
-    far: dict[str, list[float]] = {}
+    far: dict[str, dict[str, list[float]]] = {"extreme": {}, "negative": {}}
     for row, mistake in cells.items():
         column = columns.index(mistake["column"])
         original = clean[row_map[row]][column]
@@ -107,19 +108,16 @@ def score(clean_csv: Path, planted_dir: Path, run_dir: Path) -> Score:
         if full and kind in ("capital", "misspelling") and mistake["column"] not in sees_all:
             kind = f"{kind}_few"
         _count(result.types[kind], mark, found)
-        if kind == "extreme":
-            values = far.setdefault(mistake["column"], [])
+        if kind in far:
+            values = far[kind].setdefault(mistake["column"], [])
             if value is not None:
                 values.append(abs(value - original))
     for mistake in (m for m in key if m["type"] == "repeated"):
         left = sum(row in cleaned for row in (mistake["row"], mistake["copies"]))
         mark = ("deleted", "fixed", "missed")[left]
         _count(result.types["repeated"], mark, left < 2)
-    result.far_off = {
-        column: (sum(far[column]) / len(far[column]) if far[column] else None, len(far[column]))
-        for column in columns  # in the table's own order
-        if column in far
-    }
+    result.far_off = _averages(far["extreme"], columns)
+    result.far_off_negative = _averages(far["negative"], columns)  # never mixed with extremes
     result.broken, result.lost = _broken(clean, cleaned, row_map, cells, columns)
     result.good = len(clean) * len(columns) - len(cells)
     result.rows = len(clean)
@@ -127,6 +125,18 @@ def score(clean_csv: Path, planted_dir: Path, run_dir: Path) -> Score:
     result.failed = (run_dir / "failed.txt").is_file()
     result.named = _named(run_dir, key, full)
     return result
+
+
+def _averages(found: dict[str, list[float]], columns: list[str]) -> dict:
+    """column -> (how far off on average, over how many cells), in the table's own order."""
+    return {
+        column: (
+            sum(found[column]) / len(found[column]) if found[column] else None,
+            len(found[column]),
+        )
+        for column in columns
+        if column in found
+    }
 
 
 def _count(total: TypeScore, mark: str, found: bool) -> None:
@@ -154,7 +164,7 @@ def _mark(mistake: dict, row: list | None, column: int, dtype: str, original: ob
     planted = _typed(mistake["planted"], dtype)
     changed = not _same(value, planted)
     closer = (
-        mistake["type"] == "extreme"
+        mistake["type"] in ("extreme", "negative")
         and changed
         and value is not None
         and abs(value - original) < abs(planted - original)
@@ -310,7 +320,7 @@ def table_text(results: dict[str, Score]) -> str:
     lines = [line("", names)]
     for kind, label in labels.items():
         after = "fixed"
-        if kind == "extreme":
+        if kind == "extreme" or (kind == "negative" and any(s.types[kind].planted for s in scores)):
             joint = ", " if full else " and "
             after += f" (softened: {joint.join(str(s.types[kind].softened) for s in scores)})"
         lines.append(line(label, [fixed(s, kind) for s in scores], after))
@@ -333,14 +343,20 @@ def table_text(results: dict[str, Score]) -> str:
             if full and not total.planted:
                 continue
             values = [getattr(total, h) for h in heads]
-            if kind != "extreme":
-                values[2] = "-"  # only an extreme number can be softened
+            if kind not in ("extreme", "negative"):
+                values[2] = "-"  # only an extreme or a negative number can be softened
             lines.append(f"{label:<{wide}}" + "".join(f"{v:>10}" for v in values))
 
-    lines += ["", "How far off the extreme numbers still are (average, in the column's own unit)"]
-    lines.append(line("", names))
-    for column in scores[0].far_off:
-        lines.append(line(column, [_far(s.far_off.get(column, (None, 0))) for s in scores]))
+    for numbers, found in (
+        ("extreme", [s.far_off for s in scores]),
+        ("negative", [s.far_off_negative for s in scores]),
+    ):
+        if numbers == "negative" and not found[0]:
+            continue
+        title = f"How far off the {numbers} numbers still are (average, in the column's own unit)"
+        lines += ["", title, line("", names)]
+        for column in found[0]:
+            lines.append(line(column, [_far(far.get(column, (None, 0))) for far in found]))
 
     for name, result in results.items():
         if result.named is None:

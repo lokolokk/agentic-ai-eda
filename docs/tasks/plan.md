@@ -142,6 +142,7 @@ Tasks: [todo.md](todo.md), T36 to T43. Order agreed with the user: **full run fi
 | 5 | **Misspellings and capitals get two lines each:** columns where our AI sees every value (20 or fewer), and columns where it sees only the 5 most common | One line would hide the weak spot. In the second kind our system can hardly fix any, because it may only rename values it was shown |
 | 6 | **A cleaner that gives no usable result after 3 tries** is scored as if it did nothing, and marked "failed" | Leaving it out would make it look better |
 | 7 | **Good cells broken is a percentage in the summary**, and the four tables count equally | County sales has 11,500 rows and would drown the other three |
+| 8 | **Negative numbers are marked like extreme numbers** (user, 2026-12-25): closer to the original but not equal is softened. How far off they still are is shown on lines of its own | A rain value of -5 pulled to 0 is better than left at -5, and calling both missed hid that |
 
 ### Build rules (on top of rules 1 to 12)
 

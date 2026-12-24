@@ -21,6 +21,8 @@ from eda_agent.llm import Answer
 from eval import box, full
 from eval.box import BoxError, Failure, Table, docker, image_ready, labels_for, read_reply
 from eval.coder import ai_code
+from eval.score import score, table_text
+from eval.summary import merged, summary_text
 
 ROOT = Path(__file__).parents[1]
 needs_box = pytest.mark.skipif(not image_ready(), reason="the box image is not built here")
@@ -356,3 +358,63 @@ def test_an_inspect_that_shows_nothing_is_a_box_error(
 
     with pytest.raises(BoxError):
         box.inspect("anything")
+
+
+# --- negative numbers are marked like extreme numbers ---
+
+
+@pytest.fixture
+def below_zero(tmp_path: Path):
+    """Five rows of one decimal column. Rows 0 to 2 were planted negative, row 3 ten times too
+    big. The cleaner wrote 1.0 (closer to 5.5 than -5.5 was), -12.0 (further), left row 2, and
+    pulled 85 to 9.5."""
+    (tmp_path / "clean.csv").write_text("x\n5.5\n6.5\n7.5\n8.5\n9.5\n", encoding="utf-8")
+    planted = [
+        ("negative", "-5.5"),
+        ("negative", "-6.5"),
+        ("negative", "-7.5"),
+        ("extreme", "85.0"),
+    ]
+    mistakes = [
+        {"row": n, "column": "x", "type": t, "original": "", "planted": v, "copies": None}
+        for n, (t, v) in enumerate(planted)
+    ]
+    key = {"seed": 0, "sees_all": [], "mistakes": mistakes}
+    (tmp_path / "answer_key.json").write_text(json.dumps(key))
+    (tmp_path / "row_map.json").write_text(json.dumps([0, 1, 2, 3, 4]))
+    with duckdb.connect() as con:
+        con.execute("CREATE TABLE t AS SELECT * FROM (VALUES (1.0::DOUBLE), (-12.0), (-7.5), "
+                    "(9.5), (9.5)) AS v(x)")  # fmt: skip
+        con.sql("SELECT * FROM t").write_parquet(str(tmp_path / "cleaned.parquet"))
+        con.sql("SELECT range AS input_row FROM range(5)").write_parquet(
+            str(tmp_path / "cleaned_rows.parquet")
+        )
+    return score(tmp_path / "clean.csv", tmp_path, tmp_path)
+
+
+def test_a_negative_number_that_got_closer_is_softened(below_zero) -> None:
+    s = below_zero.types["negative"]
+
+    assert (s.planted, s.fixed, s.softened, s.missed, s.found) == (3, 0, 1, 2, 2)
+
+
+def test_how_far_off_negatives_are_is_kept_apart_from_the_extremes(below_zero) -> None:
+    # |1 - 5.5| + |-12 - 6.5| + |-7.5 - 7.5| = 4.5 + 18.5 + 15 = 38, over 3 cells.
+    assert below_zero.far_off_negative == {"x": (pytest.approx(38 / 3), 3)}
+    assert below_zero.far_off == {"x": (1.0, 1)}
+    twice = merged([below_zero, below_zero])
+    assert twice.far_off_negative == {"x": (pytest.approx(38 / 3), 6)}
+    assert twice.far_off == {"x": (1.0, 2)}
+
+
+def test_the_table_and_the_summary_show_softened_negatives(below_zero) -> None:
+    text = table_text({"Any code": below_zero})
+    words = " ".join(text.split())
+
+    assert "Negative numbers 0 of 3 fixed (softened: 1)" in words
+    assert "Negative numbers 3 0 1 0 0 2 2" in words  # the "Every mark" line
+    extremes, negatives = text.split("How far off the negative numbers still are")
+    assert "1.00 (1 cells)" in extremes and "12.67 (3 cells)" in negatives
+    summary = " ".join(summary_text({"Any code": {("t", 11): below_zero}}).split())
+    assert "Negative numbers softened 33.3 ± 0.0" in summary
+    assert "Negative numbers missed 66.7 ± 0.0" in summary
