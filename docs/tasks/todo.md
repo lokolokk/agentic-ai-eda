@@ -6,8 +6,8 @@ Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops
 
 ### T30: The clean table (S)
 
-- [ ] Download `seattle-weather.csv` at a pinned commit into `eval/tables/`, with a README: source, license, commit, hash
-- [ ] A test proves it is clean: no missing values, no repeated rows, one row per date, no extra spaces, only the 5 weather words, sensible ranges
+- [x] Download `seattle-weather.csv` at a pinned commit into `eval/tables/`, with a README: source, license, commit, hash
+- [x] A test proves it is clean: no missing values, no repeated rows, one row per date, no extra spaces, only the 5 weather words, sensible ranges
 - Check: the test passes; the counts match plain DuckDB. If the table is not clean, stop and pick another
 - Files: `eval/tables/`, `pyproject.toml`, `tests/test_eval_table.py`
 
