@@ -51,6 +51,15 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 
 | # | Who | Decision | Other option | Why | Commit |
 |---|---|---|---|---|---|
+| 101 | B | County sales is pinned by its file hash; the query is `calendar_year=2020 AND cal_month_num=9` in a fixed `$order`, `$limit=20000`, asked 2026-12-24 | Ask without an order | The same query must give the same file | T36 |
+| 102 | B | Weather gets its own full-run recipe (with the two new types); planting without a recipe is the first run, byte for byte (a test pins the three hashes) | Change the first run's recipe | Its saved replies are fingerprinted on that exact input | T37 |
+| 103 | B | Spelling is a quarter capitals and the rest misspelled, in each kind of column (10 and 30; cars 4 and 12) | 40 of each | Same mix as the first run; keeps each type under 5% | T37 |
+| 104 | B | Where the AI sees all values: a few wrong forms with several cells each. Where it sees 5: each cell its own wrong form | Same forms everywhere | Real typos scatter in a long column | T37 |
+| 105 | B | Wrong spellings are made by code (swap two letters, drop one, double one; other capitals), new in each round | A hand list per table | One rule for all tables, checked by a test | T37 |
+| 106 | B | For each wrong form, some rows of the right word are kept clean, so the right form is always the more common one | Plant freely | Otherwise nobody could know the right answer | T37 |
+| 107 | B | Year and month columns get no extreme or negative numbers (`year`, `Model year`, `calendar_year`, `cal_month_num`) | Treat every number column alike | They are labels with few values; a planted one would be obvious and means nothing | T37 |
+| 108 | B | Extreme numbers: under 1% of rows per column; negatives are split evenly over their columns | All in one column | Rule 16 | T37 |
+| 109 | B | Text mistakes: spaces and only-spaces cells are split over the descriptive text columns; codes (`Transmission`, `Fuel type`, `item_code`) get none | Put all in one column | Trimming a code tests nothing, and a new value would push `Transmission` over 20 | T37 |
 
 ## Full run: commands that matter
 
