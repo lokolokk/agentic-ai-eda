@@ -51,46 +51,52 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 
 | # | Who | Decision | Other option | Why | Commit |
 |---|---|---|---|---|---|
-| 101 | B | County sales is pinned by its file hash; the query is `calendar_year=2020 AND cal_month_num=9` in a fixed `$order`, `$limit=20000`, asked 2026-12-24 | Ask without an order | The same query must give the same file | T36 |
-| 102 | B | Weather gets its own full-run recipe (with the two new types); planting without a recipe is the first run, byte for byte (a test pins the three hashes) | Change the first run's recipe | Its saved replies are fingerprinted on that exact input | T37 |
-| 103 | B | Spelling is a quarter capitals and the rest misspelled, in each kind of column (10 and 30; cars 4 and 12) | 40 of each | Same mix as the first run; keeps each type under 5% | T37 |
-| 104 | B | Where the AI sees all values: a few wrong forms with several cells each. Where it sees 5: each cell its own wrong form | Same forms everywhere | Real typos scatter in a long column | T37 |
-| 105 | B | Wrong spellings are made by code (swap two letters, drop one, double one; other capitals), new in each round | A hand list per table | One rule for all tables, checked by a test | T37 |
-| 106 | B | For each wrong form, some rows of the right word are kept clean, so the right form is always the more common one | Plant freely | Otherwise nobody could know the right answer | T37 |
-| 107 | B | Year and month columns get no extreme or negative numbers (`year`, `Model year`, `calendar_year`, `cal_month_num`) | Treat every number column alike | They are labels with few values; a planted one would be obvious and means nothing | T37 |
-| 108 | B | Extreme numbers: under 1% of rows per column; negatives are split evenly over their columns | All in one column | Rule 16 | T37 |
-| 109 | B | Text mistakes: spaces and only-spaces cells are split over the descriptive text columns; codes (`Transmission`, `Fuel type`, `item_code`) get none | Put all in one column | Trimming a code tests nothing, and a new value would push `Transmission` over 20 | T37 |
-| 110 | B | First-run answer keys keep the old table, byte for byte; full-run keys get the new lines | One layout for both | The first run's table must not move | T38 |
-| 111 | B | A decimal that differs only past the 12th digit counts as equal | Exact compare | Multiplying by 10 and back can lose the last digit; the first run's table is unchanged | T38 |
-| 112 | B | Whole-number columns are compared as decimals | Cast to whole numbers | The cast would round 7.4999 to 7 and call it fixed | T38 |
-| 113 | B | A cell made `''` in an only-spaces case counts as missing, so fixed | Missed | It is as empty as a missing value | T38 |
-| 114 | B | Good cells broken as a share of the cells with no planted mistake | Of all cells | The planted ones cannot be "good" | T38 |
-| 115 | B | Summary: per mistake type, a table counts only where it has that mistake; spread is the sample standard deviation over the 3 rounds | Count as 0 | County sales has no negatives, weather no "sees 5" column | T38 |
-| 116 | B | Per table, the 3 rounds are added together; how far off is not in the summary | Average how far off over tables | Its units differ by column | T38 |
-| 117 | B | Negative numbers count as named if Qwen kept the flag about negative values, or named an outlier or an impossible value itself; the run saves the flags for this | Count any impossible-value issue | A kept flag about zeros says nothing about negatives | T38 |
-| 118 | B | Simple rules add the blank step only for a column that has only-spaces cells; capital forms are counted without edge spaces, ties go to lowercase | Always add it | A step with nothing to do would only add noise | T39 |
-| 119 | B | The careful manager's "no" is saved as a decision from `you` | A new source name | `src/` must not change, and it stands in for a person | T39 |
-| 120 | B | Box limits: 120 s, 1 GB memory with no swap, 128 processes, 2 CPUs, 50 MB of output, a 64 MB scratch folder | Looser or tighter | Far above what an 11,567-row table needs, small for this computer | T40 |
-| 121 | B | The code and row labels go in on stdin and the result comes out on stdout; only the copy of the table is mounted | Mount a writable folder | A Windows mount has no size limit, so the box writes nothing to this computer | T40 |
-| 122 | B | `/out` is a folder in memory the code may write to; nothing is read back from it | Read results from it | Rule 19 asks for one empty output folder | T40 |
-| 123 | B | In the box, whole numbers load as `int64`, decimals as `float64`, everything else (dates too) as text | Parse dates | What a plain `read_csv` gives anyone | T40 |
-| 124 | B | The image's name holds a hash of its files, and code runs only in that image | A fixed name | A changed box is never mistaken for the old one | T40 |
-| 125 | B | The coder is sent exactly the text our Inspector is sent (same function), and nothing from the Inspector's answer | A summary of its own | Rule 21 | T41 |
-| 126 | B | Only known error names are sent back (Python's own, a few pandas and numpy ones, the box's limits); any other becomes "an error"; missing columns are named, new ones are not | Pass the name through | Code can make up a name that holds a cell | T41 |
-| 127 | B | Rows may come back removed or reordered, columns reordered; new or repeated labels, missing or new columns are refused | Exact order | The labels say which row is which | T41 |
-| 128 | B | Only three bad answers make a cleaner "failed"; a failed call, the call limit or a broken box stops the run | Count every error as failed | Those are not the cleaner's fault | T41 |
-| 129 | B | Full-run files live in `runs/eval-full/`, apart from the first run's `runs/eval/`; rounds are seeds 11, 12, 13 and the trial uses 99 | One shared folder | The trial must not be counted in the results | T42 |
-| 130 | B | Calls are counted in `runs/eval-full/calls.jsonl`, one line before each request; the Qwen client does not retry by itself | Count from the logs afterwards | A hidden retry would be a call nobody counted | T42 |
-| 131 | B | A whole answer is saved (text, why it ended, tokens), written in one step; a saved reply that no longer fits stops the run | Save the text only | A cut-off reply must replay the same way, and a changed question must never cost a new call by itself | T42 |
-| 132 | B | The summary uses only messy tables that every shown cleaner finished, and lists the rest | Average whatever is there | Unequal tables would compare unfairly | T42 |
-| 133 | B | `--cleaners system` fills both "Yes to all" and "Careful manager" | Two names | One answer serves both | T42 |
+| 101 | B | County sales is pinned by its file hash; the query is `calendar_year=2020 AND cal_month_num=9` in a fixed `$order`, `$limit=20000`, asked 2026-12-24 | Ask without an order | The same query must give the same file | T36, county not committed yet |
+| 102 | B | Weather gets its own full-run recipe (with the two new types); planting without a recipe is the first run, byte for byte (a test pins the three hashes) | Change the first run's recipe | Its saved replies are fingerprinted on that exact input | dab7723 (T37) |
+| 103 | B | Spelling is a quarter capitals and the rest misspelled, in each kind of column (10 and 30; cars 4 and 12) | 40 of each | Same mix as the first run; keeps each type under 5% | dab7723 (T37) |
+| 104 | B | Where the AI sees all values: a few wrong forms with several cells each. Where it sees 5: each cell its own wrong form | Same forms everywhere | Real typos scatter in a long column | dab7723 (T37) |
+| 105 | B | Wrong spellings are made by code (swap two letters, drop one, double one; other capitals), new in each round | A hand list per table | One rule for all tables, checked by a test | dab7723 (T37) |
+| 106 | B | For each wrong form, some rows of the right word are kept clean, so the right form is always the more common one | Plant freely | Otherwise nobody could know the right answer | dab7723 (T37) |
+| 107 | B | Year and month columns get no extreme or negative numbers (`year`, `Model year`, `calendar_year`, `cal_month_num`) | Treat every number column alike | They are labels with few values; a planted one would be obvious and means nothing | dab7723 (T37) |
+| 108 | B | Extreme numbers: under 1% of rows per column; negatives are split evenly over their columns | All in one column | Rule 16 | dab7723 (T37) |
+| 109 | B | Text mistakes: spaces and only-spaces cells are split over the descriptive text columns; codes (`Transmission`, `Fuel type`, `item_code`) get none | Put all in one column | Trimming a code tests nothing, and a new value would push `Transmission` over 20 | dab7723 (T37) |
+| 110 | B | First-run answer keys keep the old table, byte for byte; full-run keys get the new lines | One layout for both | The first run's table must not move | 390e826 (T38) |
+| 111 | B | A decimal that differs only past the 12th digit counts as equal | Exact compare | Multiplying by 10 and back can lose the last digit; the first run's table is unchanged | 390e826 (T38) |
+| 112 | B | Whole-number columns are compared as decimals | Cast to whole numbers | The cast would round 7.4999 to 7 and call it fixed | 390e826 (T38) |
+| 113 | B | A cell made `''` in an only-spaces case counts as missing, so fixed | Missed | It is as empty as a missing value | 390e826 (T38) |
+| 114 | B | Good cells broken as a share of the cells with no planted mistake | Of all cells | The planted ones cannot be "good" | 390e826 (T38) |
+| 115 | B | Summary: per mistake type, a table counts only where it has that mistake; spread is the sample standard deviation over the 3 rounds | Count as 0 | County sales has no negatives, weather no "sees 5" column | 390e826 (T38) |
+| 116 | B | Per table, the 3 rounds are added together; how far off is not in the summary | Average how far off over tables | Its units differ by column | 390e826 (T38) |
+| 117 | B | Negative numbers count as named if Qwen kept the flag about negative values, or named an outlier or an impossible value itself; the run saves the flags for this | Count any impossible-value issue | A kept flag about zeros says nothing about negatives | 390e826 (T38) |
+| 118 | B | Simple rules add the blank step only for a column that has only-spaces cells; capital forms are counted without edge spaces, ties go to lowercase | Always add it | A step with nothing to do would only add noise | 761f715 (T39) |
+| 119 | B | The careful manager's "no" is saved as a decision from `you` | A new source name | `src/` must not change, and it stands in for a person | 761f715 (T39) |
+| 120 | B | Box limits: 120 s, 1 GB memory with no swap, 128 processes, 2 CPUs, 50 MB of output, a 64 MB scratch folder | Looser or tighter | Far above what an 11,567-row table needs, small for this computer | 6bfd6c7 (T40) |
+| 121 | B | The code and row labels go in on stdin and the result comes out on stdout; only the copy of the table is mounted | Mount a writable folder | A Windows mount has no size limit, so the box writes nothing to this computer | 6bfd6c7 (T40) |
+| 122 | B | `/out` is a folder in memory the code may write to; nothing is read back from it | Read results from it | Rule 19 asks for one empty output folder | 6bfd6c7 (T40) |
+| 123 | B | In the box, whole numbers load as `int64`, decimals as `float64`, everything else (dates too) as text | Parse dates | What a plain `read_csv` gives anyone | 6bfd6c7 (T40) |
+| 124 | B | The image's name holds a hash of its files, and code runs only in that image | A fixed name | A changed box is never mistaken for the old one | 6bfd6c7 (T40) |
+| 125 | B | The coder is sent exactly the text our Inspector is sent (same function), and nothing from the Inspector's answer | A summary of its own | Rule 21 | 84085e6 (T41) |
+| 126 | B | Only known error names are sent back (Python's own, a few pandas and numpy ones, the box's limits); any other becomes "an error"; missing columns are named, new ones are not | Pass the name through | Code can make up a name that holds a cell | 84085e6 (T41) |
+| 127 | B | Rows may come back removed or reordered, columns reordered; new or repeated labels, missing or new columns are refused | Exact order | The labels say which row is which | 84085e6 (T41) |
+| 128 | B | Only three bad answers make a cleaner "failed"; a failed call, the call limit or a broken box stops the run | Count every error as failed | Those are not the cleaner's fault | 84085e6 (T41) |
+| 129 | B | Full-run files live in `runs/eval-full/`, apart from the first run's `runs/eval/`; rounds are seeds 11, 12, 13 and the trial uses 99 | One shared folder | The trial must not be counted in the results | 21fb5df (T42) |
+| 130 | B | Calls are counted in `runs/eval-full/calls.jsonl`, one line before each request; the Qwen client does not retry by itself | Count from the logs afterwards | A hidden retry would be a call nobody counted | 21fb5df (T42) |
+| 131 | B | A whole answer is saved (text, why it ended, tokens), written in one step; a saved reply that no longer fits stops the run | Save the text only | A cut-off reply must replay the same way, and a changed question must never cost a new call by itself | 21fb5df (T42) |
+| 132 | B | The summary uses only messy tables that every shown cleaner finished, and lists the rest | Average whatever is there | Unequal tables would compare unfairly | 21fb5df (T42) |
+| 133 | B | `--cleaners system` fills both "Yes to all" and "Careful manager" | Two names | One answer serves both | 21fb5df (T42) |
 
 ## Full run: commands that matter
 
 | Who | Command | What it did |
 |---|---|---|
 | B | `docker pull python:3.12-slim-bookworm`, then `uv run python -m eval.box build` | The box image, from the pinned digest and 4 packages pinned by hash |
+| B | `uv run python -m eval.full run --cleaners rules`, then `uv run python -m eval.full summary` | Simple rules on the 6 messy tables there are (weather, Gapminder), free |
+| next | `uv run --env-file ../../../.env python -m eval.full run --tables county-sales --seeds 99`, then `uv run python -m eval.full summary --tables county-sales --seeds 99` | The trial (paid, 3 calls plus retries). Needs county sales added first and Docker running |
+| next | `uv run --env-file ../../../.env python -m eval.full run`, then `uv run python -m eval.full summary` | The full run (paid, 36 calls plus retries). The same command goes on after a stop. Summary also lands in `runs/eval-full/summary.txt` |
 
 ## Waiting for you
 
-- Nothing is waiting. The code review ran on 2026-12-24 (user's click): no serious bug, two small fixes (rows 22 and 23).
+- **Two tables of T36 wait for a yes.** Each needs one change the plan does not list, so neither is in `eval/tables/`. Weather and Gapminder are in. Until then: no trial (it is on county sales) and no full run.
+  - **County sales:** after removing the 11 rows with no supplier (11,567 left), every `item_code` is digits, so `ingest` reads it as a number. The rules would then cap item codes. My pick: put a letter in front (`I100009`). Other choices: drop the column, or leave it a number.
+  - **Canada cars:** one `Model` cell ends in a space (`AMG GT 53 4MATIC+ `), so the table is not clean. My pick: trim that one cell. Other choice: remove that row (700 rows).
+  - Both picks were built and tested on copies, which pass every planting, scoring, box and free-run check. Still to do after a yes: copy the two files in, add their source notes and their lines in `tests/test_eval_tables_full.py`, tick T36.
