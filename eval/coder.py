@@ -20,7 +20,7 @@ from eda_agent.llm import Answer, LLMError, Prompt, Sender, ask
 from eda_agent.schemas import Reply
 from eda_agent.stages.ingest import ingest
 from eda_agent.stages.profile import NUMBER_TYPES
-from eval.box import Failure, Table, labels_for, run_box, save_table
+from eval.box import BoxError, Failure, Table, labels_for, run_box, save_table
 
 PROMPT = Path(__file__).parent / "prompts" / "coder_v1.txt"
 # The error names that are sent back. Code can make up a name, so no other name is passed on.
@@ -70,7 +70,10 @@ def ai_code(
     good: list[str] = []  # the accepted code
 
     def check(reply: CodeReply) -> None:
-        result = run(reply.code, messy_csv)
+        try:
+            result = run(reply.code, messy_csv)
+        except ValueError as error:  # the box itself, not the code: never a bad answer from Qwen
+            raise BoxError(f"the box could not run ({type(error).__name__})") from error
         if isinstance(result, Failure):
             what = result.what if result.what in KNOWN else "an error"
             where = f" at line {result.line}" if result.line else ""

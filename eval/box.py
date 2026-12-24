@@ -84,8 +84,25 @@ def docker(*args: str, timeout: int = 60) -> subprocess.CompletedProcess:
         return subprocess.run(
             ["docker", *args], capture_output=True, text=True, encoding="utf-8", timeout=timeout
         )
-    except (OSError, subprocess.TimeoutExpired) as error:
+    except (OSError, UnicodeError, subprocess.TimeoutExpired) as error:
         raise BoxError(f"Docker did not answer ({type(error).__name__}): is it running?") from None
+
+
+def answer(*args: str) -> str:
+    """What Docker says to a question it must be able to answer."""
+    done = docker(*args)
+    if done.returncode != 0 or not done.stdout.strip():
+        raise BoxError(f"Docker gave no answer to `{args[0]}`: is it running?")
+    return done.stdout
+
+
+def inspect(*args: str) -> dict:
+    """What `docker inspect` (or `image inspect`) shows of one thing."""
+    command = ("image", "inspect") if args[0] == "image" else ("inspect",)
+    try:
+        return json.loads(answer(*command, args[-1]))[0]
+    except (ValueError, LookupError, TypeError):
+        raise BoxError("Docker's answer to `inspect` could not be read") from None
 
 
 def image_ready() -> bool:
@@ -110,7 +127,7 @@ def remove_old_boxes(older_than: float = OLD_SECONDS, label: str | None = None) 
     if not found:
         return
     # Docker's own clock: the clock of its virtual machine can drift from this computer's.
-    now = _moment(docker("info", "--format", "{{.SystemTime}}").stdout)
+    now = _moment(answer("info", "--format", "{{.SystemTime}}"))
     for name in found:
         made = docker("inspect", "--format", "{{.Created}}", name)
         if made.returncode == 0 and (now - _moment(made.stdout)).total_seconds() > older_than:
@@ -118,7 +135,10 @@ def remove_old_boxes(older_than: float = OLD_SECONDS, label: str | None = None) 
 
 
 def _moment(text: str) -> datetime:
-    return datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", text.strip()))
+    try:
+        return datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", text.strip()))
+    except ValueError:
+        raise BoxError("Docker gave a time that could not be read") from None
 
 
 def labels_for(count: int) -> list[int]:
@@ -184,8 +204,8 @@ def _create(name: str, folder: Path, inner: int) -> None:
     )
     if made.returncode != 0 or "warning" in made.stderr.lower():
         raise BoxError(f"the box could not be made: {made.stderr.strip()[:300]}")
-    found = json.loads(docker("inspect", name).stdout)[0]
-    image = json.loads(docker("image", "inspect", image_tag()).stdout)[0]
+    found = inspect(name)
+    image = inspect("image", image_tag())
     check_limits(found, image["Config"].get("Env") or [])
     check_timer(found, inner)
 
@@ -270,7 +290,7 @@ def _start(name: str, request: bytes, timeout: int, inner: int) -> Table | Failu
         return Failure("OutputTooLarge")
     if late:
         return Failure("TimeLimit")
-    state = json.loads(docker("inspect", name).stdout)[0]["State"]
+    state = inspect(name)["State"]
     if state.get("OOMKilled"):
         return Failure("MemoryLimit")
     if time.monotonic() - started >= inner:  # the box's own limit ended it

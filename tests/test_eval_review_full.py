@@ -307,3 +307,52 @@ def test_with_no_shared_round_there_is_no_average(
     text = capsys.readouterr().out
     assert "== All tables" not in text
     assert "No round is finished for every table, so there is no average" in text
+
+
+# --- Docker trouble is never counted against the AI ---
+
+
+def test_a_box_that_raises_stops_the_run_after_one_call(messy: Path, tmp_path: Path) -> None:
+    asked: list = []
+    out = tmp_path / "out"
+    out.mkdir()
+
+    def confused(code: str, messy_csv: Path):
+        raise ValueError("Expecting value: line 1 column 1")  # an empty answer from Docker
+
+    with pytest.raises(BoxError):
+        ai_code(messy, out, config=config(), send=_code_sender(asked), run=confused)
+
+    assert len(asked) == 1
+    assert not (out / "failed.txt").exists()
+
+
+def _says(stdout: str, code: int = 0):
+    """A faked Docker: it lists one container and answers everything else with `stdout`."""
+
+    def docker_answer(*args: str, timeout: int = 60) -> subprocess.CompletedProcess:
+        if args[0] == "ps":
+            return subprocess.CompletedProcess(args, 0, "abc123\n", "")
+        return subprocess.CompletedProcess(args, code, stdout, "")
+
+    return docker_answer
+
+
+@pytest.mark.parametrize(("stdout", "code"), [("", 1), ("", 0), ("not a time", 0)])
+def test_an_answer_docker_cannot_give_is_a_box_error(
+    monkeypatch: pytest.MonkeyPatch, stdout: str, code: int
+) -> None:
+    monkeypatch.setattr(box, "docker", _says(stdout, code))
+
+    with pytest.raises(BoxError):
+        box.remove_old_boxes()
+
+
+@pytest.mark.parametrize(("stdout", "code"), [("", 1), ("[]", 0), ("not json", 0)])
+def test_an_inspect_that_shows_nothing_is_a_box_error(
+    monkeypatch: pytest.MonkeyPatch, stdout: str, code: int
+) -> None:
+    monkeypatch.setattr(box, "docker", _says(stdout, code))
+
+    with pytest.raises(BoxError):
+        box.inspect("anything")
