@@ -2,6 +2,8 @@
 
     uv run python -m eval.box build
 
+The box ends itself a little after our own time limit, so a killed run leaves none running.
+
 The box is a Docker container with no network, a read-only filesystem, no settings passed in, a
 user that is not an admin, and limits on time, memory and processes. The messy table is a copy,
 mounted read-only. The one writable folder is an empty one in memory. The result comes back as
@@ -12,6 +14,8 @@ The code is never run in this process. If a limit cannot be set, the code does n
 
 import hashlib
 import json
+import math
+import re
 import shutil
 import subprocess
 import sys
@@ -20,6 +24,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 import duckdb
@@ -30,6 +35,10 @@ from eda_agent.stages.ingest import ingest
 IMAGE_DIR = Path(__file__).parent / "box_image"
 LABEL = "eda-eval=box"  # every container the eval makes carries it
 TIMEOUT_SECONDS = 120
+GRACE_SECONDS = 30  # the box's own limit is this long after ours
+OLD_SECONDS = TIMEOUT_SECONDS + GRACE_SECONDS + 60  # no box of ours lives this long
+TIMER = ["timeout", "-s", "KILL"]  # the image's entry point: process 1 in the box
+HARNESS = ["python", "-I", "/box/harness.py"]
 MEMORY = 1024**3
 PIDS = 128
 CPUS = 2
@@ -92,6 +101,24 @@ def check_ready() -> None:
         raise BoxError("Docker is not running: start Docker Desktop and run this again")
     if not image_ready():
         raise BoxError("the box image is missing: run `uv run python -m eval.box build`")
+    remove_old_boxes()
+
+
+def remove_old_boxes(older_than: float = OLD_SECONDS, label: str | None = None) -> None:
+    """Remove containers with our label that no run can still be using. Only ours carry it."""
+    found = docker("ps", "--all", "--quiet", "--filter", f"label={label or LABEL}").stdout.split()
+    if not found:
+        return
+    # Docker's own clock: the clock of its virtual machine can drift from this computer's.
+    now = _moment(docker("info", "--format", "{{.SystemTime}}").stdout)
+    for name in found:
+        made = docker("inspect", "--format", "{{.Created}}", name)
+        if made.returncode == 0 and (now - _moment(made.stdout)).total_seconds() > older_than:
+            docker("rm", "--force", name)
+
+
+def _moment(text: str) -> datetime:
+    return datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", text.strip()))
 
 
 def labels_for(count: int) -> list[int]:
@@ -110,8 +137,14 @@ def column_types(messy_csv: Path) -> tuple[dict[str, str], int]:
     return {name: types.get(dtype, "str") for name, dtype, *_ in described}, rows
 
 
-def run_box(code: str, messy_csv: Path, *, timeout: int = TIMEOUT_SECONDS) -> Table | Failure:
-    """Run `clean(df)` from `code` on a copy of the messy table, inside the box."""
+def run_box(
+    code: str, messy_csv: Path, *, timeout: int = TIMEOUT_SECONDS, inner: int | None = None
+) -> Table | Failure:
+    """Run `clean(df)` from `code` on a copy of the messy table, inside the box.
+
+    `timeout` is our limit, `inner` the box's own, which still holds if this process is killed.
+    """
+    inner = inner or timeout + GRACE_SECONDS
     check_ready()
     types, count = column_types(messy_csv)
     request = json.dumps({"code": code, "types": types, "labels": labels_for(count)})
@@ -119,13 +152,13 @@ def run_box(code: str, messy_csv: Path, *, timeout: int = TIMEOUT_SECONDS) -> Ta
     with tempfile.TemporaryDirectory(prefix="eda_box_") as folder:
         shutil.copyfile(messy_csv, Path(folder) / "data.csv")  # and nothing else goes in
         try:
-            _create(name, Path(folder))
-            return _start(name, request.encode("utf-8"), timeout)
+            _create(name, Path(folder), inner)
+            return _start(name, request.encode("utf-8"), timeout, inner)
         finally:
             docker("rm", "--force", name)  # only the container made just above
 
 
-def _create(name: str, folder: Path) -> None:
+def _create(name: str, folder: Path, inner: int) -> None:
     made = docker(
         "create",
         "--interactive",
@@ -146,12 +179,22 @@ def _create(name: str, folder: Path) -> None:
         "--log-driver=none",  # a huge output must not fill the disk
         f"--mount=type=bind,source={folder},target=/in,readonly",
         image_tag(),
+        str(inner),
+        *HARNESS,
     )
     if made.returncode != 0 or "warning" in made.stderr.lower():
         raise BoxError(f"the box could not be made: {made.stderr.strip()[:300]}")
     found = json.loads(docker("inspect", name).stdout)[0]
     image = json.loads(docker("image", "inspect", image_tag()).stdout)[0]
     check_limits(found, image["Config"].get("Env") or [])
+    check_timer(found, inner)
+
+
+def check_timer(found: dict, inner: int) -> None:
+    """The box must end itself: read back that it starts under its own time limit."""
+    config = found["Config"]
+    if config.get("Entrypoint") != TIMER or config.get("Cmd") != [str(inner), *HARNESS]:
+        raise BoxError("the box's own time limit is not set, so the code did not run")
 
 
 def check_limits(found: dict, image_env: list[str]) -> None:
@@ -182,7 +225,8 @@ def check_limits(found: dict, image_env: list[str]) -> None:
         raise BoxError(f"the box is not locked, so the code did not run: {', '.join(wrong)}")
 
 
-def _start(name: str, request: bytes, timeout: int) -> Table | Failure:
+def _start(name: str, request: bytes, timeout: int, inner: int) -> Table | Failure:
+    started = time.monotonic()
     process = subprocess.Popen(
         ["docker", "start", "--attach", "--interactive", name],
         stdin=subprocess.PIPE,
@@ -229,6 +273,8 @@ def _start(name: str, request: bytes, timeout: int) -> Table | Failure:
     state = json.loads(docker("inspect", name).stdout)[0]["State"]
     if state.get("OOMKilled"):
         return Failure("MemoryLimit")
+    if time.monotonic() - started >= inner:  # the box's own limit ended it
+        return Failure("TimeLimit")
     return read_reply(bytes(output), state.get("ExitCode"))
 
 
@@ -236,47 +282,77 @@ def read_reply(output: bytes, exit_code: int | None) -> Table | Failure:
     """The box's JSON, checked before anything uses it: the code can write what it likes."""
     try:
         reply = json.loads(output)
+        if not isinstance(reply, dict):
+            raise ValueError("not an object")
         if "error" in reply:
             line = reply.get("line")
             return Failure(str(reply["error"]), line if isinstance(line, int) else None)
         columns, labels, rows = reply["columns"], reply["labels"], reply["data"]
-        plain = (str, int, float, bool, type(None))
         good = (
-            all(isinstance(c, str) for c in columns)
+            all(isinstance(part, list) for part in (columns, labels, rows))
+            and all(isinstance(c, str) and _can_write(c) for c in columns)
             and all(type(v) is int for v in labels)
             and len(labels) == len(rows)
-            and all(len(r) == len(columns) and all(isinstance(v, plain) for v in r) for r in rows)
+            and all(isinstance(r, list) and len(r) == len(columns) for r in rows)
+            and all(_usable(v) for r in rows for v in r)
         )
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError, RecursionError, MemoryError):
         good = False
     if not good:
         return Failure("Crashed" if exit_code else "BadOutput")
     return Table(columns, labels, rows)
 
 
-def save_table(table: Table, out_dir: Path, rows_in: int) -> None:
+def _can_write(text: str) -> bool:
+    """False for half of a character pair on its own, which no file can hold."""
+    try:
+        text.encode("utf-8")
+    except UnicodeError:
+        return False
+    return True
+
+
+def _usable(value: object) -> bool:
+    """One cell: nothing, a truth value, text, or a number a column can hold."""
+    if value is None or isinstance(value, bool):
+        return True
+    if isinstance(value, str):
+        return _can_write(value)
+    if isinstance(value, int):
+        return -(2**63) <= value < 2**63
+    return isinstance(value, float) and math.isfinite(value)
+
+
+def save_table(table: Table, out_dir: Path, rows_in: int) -> Failure | None:
     """Write `cleaned.parquet`, `cleaned.csv` and `cleaned_rows.parquet`, as every cleaner does.
 
     The labels must be row labels that went in, each once: check that first. Every value is kept as
     text; the scorer reads it as the clean column's type. A missing value stays missing.
+
+    A table that cannot be stored gives `Failure("BadOutput")`. A file that cannot be written
+    raises: that is not the code's fault.
     """
     number_of = {label: n for n, label in enumerate(labels_for(rows_in))}
     with duckdb.connect() as con:
-        columns = ", ".join(f"{quote(name)} VARCHAR" for name in table.columns)
-        con.execute(f"CREATE TABLE cleaned (input_row BIGINT, {columns})")
-        marks = ", ".join("?" for _ in range(len(table.columns) + 1))
-        values = [
-            [number_of[label], *(None if v is None else str(v) for v in row)]
-            for label, row in zip(table.labels, table.rows, strict=True)
-        ]
-        if values:
-            con.executemany(f"INSERT INTO cleaned VALUES ({marks})", values)
+        try:
+            columns = ", ".join(f"{quote(name)} VARCHAR" for name in table.columns)
+            con.execute(f"CREATE TABLE cleaned (input_row BIGINT, {columns})")
+            marks = ", ".join("?" for _ in range(len(table.columns) + 1))
+            values = [
+                [number_of[label], *(None if v is None else str(v) for v in row)]
+                for label, row in zip(table.labels, table.rows, strict=True)
+            ]
+            if values:
+                con.executemany(f"INSERT INTO cleaned VALUES ({marks})", values)
+        except (duckdb.Error, ValueError, TypeError, KeyError, OverflowError):
+            return Failure("BadOutput")
         kept = con.sql("SELECT * EXCLUDE (input_row) FROM cleaned")
         kept.write_parquet(str(out_dir / "cleaned.parquet"))
         kept.write_csv(str(out_dir / "cleaned.csv"), header=True)
         con.sql("SELECT input_row FROM cleaned").write_parquet(
             str(out_dir / "cleaned_rows.parquet")
         )
+    return None
 
 
 def build() -> int:

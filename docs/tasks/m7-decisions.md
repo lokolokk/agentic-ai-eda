@@ -86,6 +86,12 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 133 | B | `--cleaners system` fills both "Yes to all" and "Careful manager" | Two names | One answer serves both | 21fb5df (T42) |
 | 134 | B | County sales: the letter `I` in front of every `item_code` (**approved by the user, 2026-12-24**) | Drop the column, or leave it a number | Otherwise `ingest` reads codes as numbers and the rules would cap them. 11,567 distinct codes before and after | f0af913 (T36) |
 | 135 | B | Canada cars: one `Model` cell lost the space at its end (**approved by the user, 2026-12-24**) | Remove that row | The clean table must have no edge spaces. No two models or rows became the same | f0af913 (T36) |
+| 136 | B | The box ends itself after 150 s (ours is 120): `timeout -s KILL` is process 1, and the eval reads that back before starting | A guard of our own | Signals from inside cannot stop process 1 | review |
+| 137 | B | Known limit: stopping `timeout` by tracing it is refused by a setting of this Docker's kernel (Yama 1). On a kernel without it the code might pause the clock; our own 120 s still applies | Write a guard that cannot be traced | Holds on this computer, and a test tries it | review |
+| 138 | B | Containers with our label older than 210 s (by Docker's clock) are removed when the box is checked | Remove all with the label | A second run's young box must not be touched | review |
+| 139 | B | A reply is `BadOutput` if it is not the expected shape, holds text no file can store, a whole number past 64 bits, or infinity or not-a-number in a number column (also as text) | Score them as wrong values | They would crash the run or show `inf` as "how far off" | review |
+| 140 | B | A file that cannot be written stops the run | Count it against the AI | It is not the code's fault | review |
+| 141 | B | The summary averages only rounds every table in it has; every missing table and round is named | Average what each round has | A round with fewer tables is not comparable | review |
 
 ## Full run: commands that matter
 

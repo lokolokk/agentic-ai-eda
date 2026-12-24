@@ -6,4 +6,7 @@ COPY harness.py /box/harness.py
 # Few threads, so numpy does not use up the process limit.
 ENV OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1
 USER 65534:65534
-ENTRYPOINT ["python", "-I", "/box/harness.py"]
+# The box ends itself, also if the program that started it is gone. `timeout` is process 1, so
+# nothing inside can stop it. The eval passes its own limit in place of this command.
+ENTRYPOINT ["timeout", "-s", "KILL"]
+CMD ["150", "python", "-I", "/box/harness.py"]

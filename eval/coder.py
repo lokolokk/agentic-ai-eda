@@ -7,6 +7,7 @@ only, because an error's text can quote cells the AI never saw.
 """
 
 import builtins
+import math
 from collections.abc import Callable
 from pathlib import Path
 
@@ -18,6 +19,7 @@ from eda_agent.config import Config
 from eda_agent.llm import Answer, LLMError, Prompt, Sender, ask
 from eda_agent.schemas import Reply
 from eda_agent.stages.ingest import ingest
+from eda_agent.stages.profile import NUMBER_TYPES
 from eval.box import Failure, Table, labels_for, run_box, save_table
 
 PROMPT = Path(__file__).parent / "prompts" / "coder_v1.txt"
@@ -64,7 +66,8 @@ def ai_code(
     state |= steps.rules_step(state)
     columns = [c.name for c in state["profile"].columns]
     rows = state["profile"].rows
-    good: list[tuple[str, Table]] = []
+    numbers = [c.name for c in state["profile"].columns if c.dtype in NUMBER_TYPES]
+    good: list[str] = []  # the accepted code
 
     def check(reply: CodeReply) -> None:
         result = run(reply.code, messy_csv)
@@ -72,7 +75,11 @@ def ai_code(
             what = result.what if result.what in KNOWN else "an error"
             where = f" at line {result.line}" if result.line else ""
             raise ValueError(f"the code failed: {what}{where}")
-        good.append((reply.code, _in_order(result, columns, rows)))
+        table = _in_order(result, columns, rows)
+        # Saved here, so a table that cannot be stored costs one try and not the run.
+        if not _finite(table, numbers) or save_table(table, out_dir, rows) is not None:
+            raise ValueError("the code failed: BadOutput")
+        good.append(reply.code)
 
     def call(messages: list[dict], name: str, schema: dict) -> Answer:
         try:
@@ -94,9 +101,7 @@ def ai_code(
         write_unchanged(messy_csv, out_dir)
         (out_dir / "failed.txt").write_text(str(error), encoding="utf-8")
         return False
-    code, table = good[-1]
-    (out_dir / "code.py").write_text(code, encoding="utf-8", newline="\n")
-    save_table(table, out_dir, rows)
+    (out_dir / "code.py").write_text(good[-1], encoding="utf-8", newline="\n")
     return True
 
 
@@ -112,6 +117,21 @@ def _in_order(table: Table, columns: list[str], rows: int) -> Table:
         raise ValueError("new columns were added: return exactly the same columns")
     order = [table.columns.index(c) for c in columns]
     return Table(columns, table.labels, [[row[i] for i in order] for row in table.rows])
+
+
+def _finite(table: Table, numbers: list[str]) -> bool:
+    """False if a number column holds infinity or not-a-number, also written as text: it would
+    turn "how far off" into nonsense."""
+    places = [table.columns.index(name) for name in numbers]
+    for row in table.rows:
+        for place in places:
+            try:
+                number = float(row[place])
+            except (TypeError, ValueError):  # missing, or a word: scored as it is
+                continue
+            if not math.isfinite(number):
+                return False
+    return True
 
 
 def write_unchanged(messy_csv: Path, out_dir: Path) -> None:

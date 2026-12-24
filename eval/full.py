@@ -231,14 +231,23 @@ def summary(args: argparse.Namespace) -> int:
         print(f"Nothing to score in {HOME.as_posix()}: use `run` first", file=sys.stderr)
         return 1
     results = {label: found[label] for label in CLEANERS.values() if label in found}
-    every = set.union(*(set(r) for r in results.values()))
     both = set.intersection(*(set(r) for r in results.values()))
     if not both:
         print("No messy table was done by every cleaner yet", file=sys.stderr)
         return 1
     lines = [
         f"Left out, not done by every cleaner: {table} round {seed}"
-        for table, seed in sorted(every - both)
+        for table, seed in sorted((t, s) for t in args.tables for s in args.seeds)
+        if (table, seed) not in both
+    ]
+    # A round counts in the average only if every table in it has that round: otherwise one
+    # round would be an average over fewer tables than the next.
+    tables = {t for t, _ in both}
+    common = set.intersection(*({s for t, s in both if t == table} for table in tables))
+    lines += [
+        f"Left out of the average, not every table has it: {table} round {seed}"
+        for table, seed in sorted(both)
+        if seed not in common
     ]
     for table in args.tables:
         rounds = sorted(seed for t, seed in both if t == table)
@@ -250,14 +259,20 @@ def summary(args: argparse.Namespace) -> int:
             for label, scores in results.items()
         }
         lines.append(table_text(columns))
-    tables = len({t for t, _ in both})
-    shared = {label: {k: v for k, v in r.items() if k in both} for label, r in results.items()}
-    lines += [
-        "",
-        f"== All tables: {tables} counted equally in each round; average ± spread over the rounds",
-        "",
-        summary_text(shared),
-    ]
+    if common:
+        shared = {
+            label: {k: v for k, v in r.items() if k in both and k[1] in common}
+            for label, r in results.items()
+        }
+        lines += [
+            "",
+            f"== All tables: {len(tables)} counted equally in each round; "
+            "average ± spread over the rounds",
+            "",
+            summary_text(shared),
+        ]
+    else:
+        lines += ["", "No round is finished for every table, so there is no average"]
     failed = [
         f"Failed: {table} round {seed}, {label}"
         for label, scores in results.items()
