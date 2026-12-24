@@ -51,7 +51,7 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 
 | # | Who | Decision | Other option | Why | Commit |
 |---|---|---|---|---|---|
-| 101 | B | County sales is pinned by its file hash; the query is `calendar_year=2020 AND cal_month_num=9` in a fixed `$order`, `$limit=20000`, asked 2026-12-24 | Ask without an order | The same query must give the same file | T36, county not committed yet |
+| 101 | B | County sales is pinned by its file hash; the query is `calendar_year=2020 AND cal_month_num=9` in a fixed `$order`, `$limit=20000`, asked 2026-12-24 | Ask without an order | The same query must give the same file | f0af913 (T36) |
 | 102 | B | Weather gets its own full-run recipe (with the two new types); planting without a recipe is the first run, byte for byte (a test pins the three hashes) | Change the first run's recipe | Its saved replies are fingerprinted on that exact input | dab7723 (T37) |
 | 103 | B | Spelling is a quarter capitals and the rest misspelled, in each kind of column (10 and 30; cars 4 and 12) | 40 of each | Same mix as the first run; keeps each type under 5% | dab7723 (T37) |
 | 104 | B | Where the AI sees all values: a few wrong forms with several cells each. Where it sees 5: each cell its own wrong form | Same forms everywhere | Real typos scatter in a long column | dab7723 (T37) |
@@ -84,8 +84,8 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 131 | B | A whole answer is saved (text, why it ended, tokens), written in one step; a saved reply that no longer fits stops the run | Save the text only | A cut-off reply must replay the same way, and a changed question must never cost a new call by itself | 21fb5df (T42) |
 | 132 | B | The summary uses only messy tables that every shown cleaner finished, and lists the rest | Average whatever is there | Unequal tables would compare unfairly | 21fb5df (T42) |
 | 133 | B | `--cleaners system` fills both "Yes to all" and "Careful manager" | Two names | One answer serves both | 21fb5df (T42) |
-| 134 | B | County sales: the letter `I` in front of every `item_code` (**approved by the user, 2026-12-24**) | Drop the column, or leave it a number | Otherwise `ingest` reads codes as numbers and the rules would cap them. 11,567 distinct codes before and after | T36 |
-| 135 | B | Canada cars: one `Model` cell lost the space at its end (**approved by the user, 2026-12-24**) | Remove that row | The clean table must have no edge spaces. No two models or rows became the same | T36 |
+| 134 | B | County sales: the letter `I` in front of every `item_code` (**approved by the user, 2026-12-24**) | Drop the column, or leave it a number | Otherwise `ingest` reads codes as numbers and the rules would cap them. 11,567 distinct codes before and after | f0af913 (T36) |
+| 135 | B | Canada cars: one `Model` cell lost the space at its end (**approved by the user, 2026-12-24**) | Remove that row | The clean table must have no edge spaces. No two models or rows became the same | f0af913 (T36) |
 
 ## Full run: commands that matter
 
