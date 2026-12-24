@@ -106,6 +106,23 @@ Only T35: 2 calls, plus a retry if a reply is not valid. It waits for the user's
 | Our system scores worse than hoped | Report it. The run exists to find out |
 | One run of one table can be luck | The results say so. Averages come with the full run |
 
+## Full run: decisions so far (talk still open, no tasks yet)
+
+Order agreed with the user on 2026-12-24: **full run first, then improve**, then the same run again for a before and after.
+
+| Topic | Decision |
+|---|---|
+| Tables | Four: Seattle weather, Canada fuel ratings 2025, Gapminder, and one month of Montgomery County [warehouse and retail sales](https://data.montgomerycountymd.gov/d/v76h-r7br) (public domain; September 2020 was checked by counts: 11,578 rows). Dry beans, online shoppers and Seoul bikes are left out |
+| Rounds | 3 per table, so 12 messy tables |
+| Careful manager | Refuses a fix that touches more than 5% of the rows, or that deletes rows that are not exact repeats. The 5% is set before any score is seen, and fewer than 5% of each mistake type is planted |
+| The AI writing any code | Runs in Docker: no internet, only the messy table and one empty output folder, a time and memory limit |
+| What that AI sees | The same summary our own AI sees, so only the freedom to write code differs |
+| Sessions | The planning session (Opus) does the runs, the same build session (Sonnet) builds, a new session (Sonnet) reviews before the real run |
+
+**After the full run, in the improvement step (the user asked to keep this in mind):** show some rows to **our own** AI and compare before and after. It answers whether not seeing the rows is what limits it (rain and wind in the first run).
+
+Still to decide: the other four mistake types, and the limit on Qwen calls.
+
 ## Later, not in this plan
 
 Each gets its own talk:
