@@ -10,8 +10,16 @@ import duckdb
 from eda_agent import steps
 from eda_agent.approval import approve_all
 from eda_agent.config import Config
-from eda_agent.llm import Sender
-from eda_agent.schemas import CleaningLog, CleaningPlan, Decision, MergePair, Operation
+from eda_agent.llm import Answer, Sender
+from eda_agent.schemas import (
+    CleaningLog,
+    CleaningPlan,
+    Decision,
+    InspectorReply,
+    InspectorResult,
+    MergePair,
+    Operation,
+)
 from eda_agent.stages.impact import quote
 from eda_agent.stages.profile import NUMBER_TYPES
 
@@ -40,22 +48,38 @@ def our_system(messy_csv: Path, out_dir: Path, *, config: Config, send: Sender) 
     """The pipeline's own steps from ingest to clean, with no question (plan rule 9).
 
     Two Qwen calls (Inspector and Planner), plus retries. Every proposed fix is approved and an
-    issue the AI set aside stays set aside (plan rule 10). What the Inspector said is saved for
-    the score's "named" lines.
+    issue the AI set aside stays set aside (plan rule 10). What the Inspector itself named is
+    saved in `inspected.json` for the score's "named" lines.
     """
+    said: list[str] = []  # the Inspector's replies; the last one is the accepted one
+
+    def listen(messages: list[dict], name: str, schema: dict) -> Answer:
+        answer = send(messages, name, schema)
+        if name == "inspector":
+            said.append(answer.text or "")
+        return answer
+
     state: dict = {"csv_path": messy_csv, "question": None}
-    llm = {"out_dir": out_dir, "config": config, "send": send}
+    llm = {"out_dir": out_dir, "config": config, "send": listen}
     state |= steps.ingest_step(state, out_dir=out_dir)
     state |= steps.profile_step(state, out_dir=out_dir)
     state |= steps.rules_step(state)
     state |= steps.inspector_step(state, **llm)
-    saved = state["inspected"].model_dump_json(indent=2)
+    saved = _named_by_qwen(state["inspected"], said[-1]).model_dump_json(indent=2)
     (out_dir / "inspected.json").write_text(saved, encoding="utf-8")
     state |= steps.planner_step(state, **llm)
     state |= steps.measure_step(state)
     pending, auto = steps.sort_step(state)
     state |= steps.decisions_step(state, pending, auto, approve_all(pending))
     return steps.cleaner_step(state, out_dir=out_dir)["cleaning"]
+
+
+def _named_by_qwen(inspected: InspectorResult, reply: str) -> InspectorResult:
+    """Only the issues Qwen's own reply holds. The Inspector's code puts a forgotten rule flag
+    back as an issue, and that one is not Qwen noticing anything."""
+    mentioned = {i.flag_id for i in InspectorReply.model_validate_json(reply).issues}
+    kept = [i for i in inspected.issues if i.flag_id in mentioned]
+    return inspected.model_copy(update={"issues": kept})
 
 
 def _rules(parquet_path: Path) -> list[Operation]:

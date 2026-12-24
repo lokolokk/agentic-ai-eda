@@ -153,6 +153,10 @@ def test_a_real_run_saves_the_replies_and_can_be_repeated_free(
     text = capsys.readouterr().out
     assert "Our system" in text
     assert "Did the Inspector name it?" in text
+    # It named nothing: the flags code put back as issues must not count for it.
+    said = " ".join(text.split())
+    assert "Repeated rows no Extra spaces no Spelling variants no" in said
+    assert "Extreme numbers 0 of 4 columns" in said
 
 
 def test_a_missing_setting_is_one_line_and_deletes_nothing(
