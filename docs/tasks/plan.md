@@ -106,9 +106,9 @@ Only T35: 2 calls, plus a retry if a reply is not valid. It waits for the user's
 | Our system scores worse than hoped | Report it. The run exists to find out |
 | One run of one table can be luck | The results say so. Averages come with the full run |
 
-## Full run (planned 2026-12-24, waiting for the user's review)
+## Full run (approved 2026-12-24)
 
-Nothing here is built. Tasks: [todo.md](todo.md), T36 to T43. Order agreed with the user: **full run first, then improve**, then the same run again for a before and after.
+Tasks: [todo.md](todo.md), T36 to T43. Order agreed with the user: **full run first, then improve**, then the same run again for a before and after.
 
 ```
 4 clean tables × 3 rounds = 12 messy tables, each cleaned four ways:
@@ -131,7 +131,7 @@ Nothing here is built. Tasks: [todo.md](todo.md), T36 to T43. Order agreed with 
 | Qwen calls | 60 at most, the trial included. At the limit the run stops and asks |
 | Sessions | Planning session (Opus) does the runs; the same build session (Sonnet) builds; a new session (Sonnet) does one medium review before the real run |
 
-### New while planning: needs the user's yes
+### New while planning (the user said yes, 2026-12-24)
 
 | # | What | Why |
 |---|---|---|

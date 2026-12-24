@@ -45,6 +45,18 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 
 - The "Did the Inspector name it?" line can miss a problem: for extreme numbers, an `impossible_value` flag from the rules that Qwen kept does not count, even if Qwen meant the planted value (row 13). Found in the code review, left as it is: the line is not part of the score.
 
+## Full run: decisions
+
+Way back to before this code: the local tag `before-full-run`. Limits: the same as above, except the downloads listed in the plan and at most 60 Qwen calls.
+
+| # | Who | Decision | Other option | Why | Commit |
+|---|---|---|---|---|---|
+
+## Full run: commands that matter
+
+| Who | Command | What it did |
+|---|---|---|
+
 ## Waiting for you
 
 - Nothing is waiting. The code review ran on 2026-12-24 (user's click): no serious bug, two small fixes (rows 22 and 23).

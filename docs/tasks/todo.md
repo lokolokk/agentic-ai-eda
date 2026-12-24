@@ -60,9 +60,9 @@ Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops
 
 ## Full run (planned 2026-12-24)
 
-Plan: [plan.md, "Full run"](plan.md#full-run-planned-2026-12-24-waiting-for-the-users-review). T36 to T42 in one pass by the build session, one commit per task: tests first, then `/verify`.
+Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in one pass by the build session, one commit per task: tests first, then `/verify`.
 
-- [ ] The user has read the full-run plan and said yes
+- [x] The user has read the full-run plan and said yes (2026-12-24)
 
 ### T36: Three more clean tables (M)
 
