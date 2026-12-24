@@ -25,7 +25,10 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 | 15 | B | `eval.run` clears the simple rules' old folder before each run; `eval.score` refuses a result made from another messy file | Trust the folder | A stale result could be scored against a new key | 010be9a (T33) |
 | 16 | B | The system run saves Qwen's replies in `seed-1/system/replies/` and refuses to overwrite them; with `EDA_AGENT_REPLIES` set to that folder it runs again free | Overwrite | Paid replies must not be lost by running twice | 978ab27 (T34) |
 | 17 | B | The system run prints Qwen calls (retries count) and tokens | Read `llm_log.jsonl` by hand | T35 must report them | 978ab27 (T34) |
-| 18 | B | "Named" counts only issues in Qwen's own reply | Count every issue after the Inspector's code | That code adds forgotten rule flags back, which would say Qwen noticed what it never mentioned | T34 |
+| 18 | B | "Named" counts only issues in Qwen's own reply | Count every issue after the Inspector's code | That code adds forgotten rule flags back, which would say Qwen noticed what it never mentioned | e0b5db0 (T34) |
+| 19 | A | The real run went ahead before the code review | Wait for the user | The app starts no new session while the user is away. A scoring bug can be fixed and scored again free; the results say "not reviewed yet" | (T35) |
+| 20 | A | The scores were counted again by a separate script that uses nothing from `eval/` | Trust the scorer until the review | Both cleaners match on every number | (T35) |
+| 21 | A | The two real Qwen replies are saved in `eval/results/first-run-replies/` | Keep them only in `runs/`, which is not committed | Anyone can repeat the run free. They hold only words about the public weather table | (T35) |
 
 ## Commands that matter
 
@@ -33,9 +36,9 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 |---|---|---|
 | B | `curl` of `data/seattle-weather.csv` at commit `8893ca9` | The only download: 48,219 bytes |
 | B | `uv run python -m eval.run seattle-weather --cleaner rules` then `uv run python -m eval.score seattle-weather` | First score table, simple rules only, no AI |
-| next | `uv run --env-file ../../../.env python -m eval.run seattle-weather --cleaner system` then `uv run python -m eval.score seattle-weather` | T35, the real run (paid, 2 calls plus retries, 6 at most). Not run yet. `.env` is in the main folder, three levels up. Run from this folder's top. If it fails after the Inspector call, `seed-1/system/replies/` holds only part: move that folder away before asking again |
-| next | `$env:EDA_AGENT_REPLIES="runs/eval/seattle-weather/seed-1/system/replies"; uv run python -m eval.run seattle-weather --cleaner system; Remove-Item Env:EDA_AGENT_REPLIES` | Run the saved real replies again, free |
+| A | `uv run --env-file ../../../.env python -m eval.run seattle-weather --cleaner system` then `uv run python -m eval.score seattle-weather` | T35, the real run: 2 calls, 4,234 tokens in, 1,421 out, no retry. `.env` is in the main folder, three levels up. Run from this folder's top. If it fails after the Inspector call, `seed-1/system/replies/` holds only part: move that folder away before asking again |
+| A | `$env:EDA_AGENT_REPLIES="runs/eval/seattle-weather/seed-1/system/replies"; uv run python -m eval.run seattle-weather --cleaner system; Remove-Item Env:EDA_AGENT_REPLIES` | Ran the saved real replies again, free (from the committed copy): same cleaned file, same score table |
 
 ## Waiting for you
 
-Nothing yet.
+- **The code review (Session C).** The app needs your click to start it. Nothing else was skipped.

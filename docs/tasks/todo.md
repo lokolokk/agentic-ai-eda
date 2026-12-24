@@ -48,8 +48,8 @@ Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops
 
 ### T35: The first real run (S), only on the user's go
 
-- [ ] Our system on the messy weather table with real Qwen; report calls and tokens
-- [ ] `eval/results/first-run.md`: the score table, what was missed and why, and the limits (one table, one round, 8 wrong spellings); `architecture.md` updated
+- [x] Our system on the messy weather table with real Qwen; report calls and tokens
+- [x] `eval/results/first-run.md`: the score table, what was missed and why, and the limits (one table, one round, 8 wrong spellings); `architecture.md` updated
 - Check: scoring the saved run again gives the same table; two mistakes of each type followed by hand
 - Files: `eval/results/first-run.md`, `docs/architecture.md`
 - Depends on: T34
