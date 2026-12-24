@@ -74,15 +74,15 @@ Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in
 
 ### T37: Plant for any table (M)
 
-- [ ] One recipe per table (rules 13 to 16); two new types, only spaces and negative
+- [x] One recipe per table (rules 13 to 16); two new types, only spaces and negative
 - Check: the old planting tests pass unchanged; for each table and seed the messy file differs from the clean one only where the key says; every type is under 5% of the rows; each column has the same type as in the clean table after `ingest`; the "AI sees all" columns hold at most 20 values; no wrong spelling breaks rule 14
 - Files: `eval/plant.py`, `eval/recipes.py`, `tests/test_eval_plant_full.py`
 - Depends on: T36
 
 ### T38: Score the new cases (M)
 
-- [ ] Marks for the two new types, emptied and deleted apart, two lines each for misspellings and capitals
-- [ ] The summary: % of good cells broken, tables counted equally in each round, then average ± spread over rounds
+- [x] Marks for the two new types, emptied and deleted apart, two lines each for misspellings and capitals
+- [x] The summary: % of good cells broken, tables counted equally in each round, then average ± spread over rounds
 - Check: a tiny table counted by hand; the perfect and do-nothing cleaners on every table (doing nothing finds 0, only-spaces cells included); the first-run table does not move
 - Files: `eval/score.py`, `eval/summary.py`, `tests/test_eval_score_full.py`
 - Depends on: T37

@@ -60,6 +60,14 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 107 | B | Year and month columns get no extreme or negative numbers (`year`, `Model year`, `calendar_year`, `cal_month_num`) | Treat every number column alike | They are labels with few values; a planted one would be obvious and means nothing | T37 |
 | 108 | B | Extreme numbers: under 1% of rows per column; negatives are split evenly over their columns | All in one column | Rule 16 | T37 |
 | 109 | B | Text mistakes: spaces and only-spaces cells are split over the descriptive text columns; codes (`Transmission`, `Fuel type`, `item_code`) get none | Put all in one column | Trimming a code tests nothing, and a new value would push `Transmission` over 20 | T37 |
+| 110 | B | First-run answer keys keep the old table, byte for byte; full-run keys get the new lines | One layout for both | The first run's table must not move | T38 |
+| 111 | B | A decimal that differs only past the 12th digit counts as equal | Exact compare | Multiplying by 10 and back can lose the last digit; the first run's table is unchanged | T38 |
+| 112 | B | Whole-number columns are compared as decimals | Cast to whole numbers | The cast would round 7.4999 to 7 and call it fixed | T38 |
+| 113 | B | A cell made `''` in an only-spaces case counts as missing, so fixed | Missed | It is as empty as a missing value | T38 |
+| 114 | B | Good cells broken as a share of the cells with no planted mistake | Of all cells | The planted ones cannot be "good" | T38 |
+| 115 | B | Summary: per mistake type, a table counts only where it has that mistake; spread is the sample standard deviation over the 3 rounds | Count as 0 | County sales has no negatives, weather no "sees 5" column | T38 |
+| 116 | B | Per table, the 3 rounds are added together; how far off is not in the summary | Average how far off over tables | Its units differ by column | T38 |
+| 117 | B | Negative numbers count as named if Qwen kept the flag about negative values, or named an outlier or an impossible value itself; the run saves the flags for this | Count any impossible-value issue | A kept flag about zeros says nothing about negatives | T38 |
 
 ## Full run: commands that matter
 

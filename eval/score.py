@@ -5,10 +5,15 @@
 Rows are matched by number: `cleaned_rows.parquet` says which messy row each cleaned row was, and
 `row_map.json` says which clean row each messy row came from. Values are compared in the clean
 column's own type, so `3` and `3.0` are the same.
+
+An answer key with `sees_all` is from the full run: it has two more mistake types, two lines for
+capitals and misspellings, and splits "removed" into emptied and deleted. A key without it is the
+first run's, and its table stays as it was.
 """
 
 import hashlib
 import json
+import math
 import sys
 import tempfile
 from dataclasses import dataclass, field
@@ -21,20 +26,36 @@ from eda_agent.stages.impact import quote
 from eda_agent.stages.ingest import ingest
 from eval.run import CLEANERS, TABLES, parser, seed_dir
 
-# Type in the answer key -> its line in the table.
-TYPES = {
+# Type in the answer key -> its line in the first run's table.
+FIRST_RUN = {
     "repeated": "Repeated rows",
     "space": "Extra spaces",
     "capital": "Capital letters",
     "misspelling": "Misspellings",
     "extreme": "Extreme numbers",
 }
+# The full run's lines. "capital" and "misspelling" are the columns the AI sees all of, "_few"
+# the columns where it sees only the 5 most common values.
+FULL_RUN = {
+    "repeated": "Repeated rows",
+    "space": "Extra spaces",
+    "blank": "Only spaces",
+    "capital": "Capitals, AI sees all",
+    "capital_few": "Capitals, AI sees 5",
+    "misspelling": "Misspelled, AI sees all",
+    "misspelling_few": "Misspelled, AI sees 5",
+    "extreme": "Extreme numbers",
+    "negative": "Negative numbers",
+}
 NAMED = {
     "repeated": "Repeated rows",
     "space": "Extra spaces",
+    "blank": "Only spaces",
     "spelling": "Spelling variants",
     "extreme": "Extreme numbers",
+    "negative": "Negative numbers",
 }
+WHOLE_NUMBERS = {"TINYINT", "SMALLINT", "INTEGER", "BIGINT", "HUGEINT"}
 
 
 @dataclass
@@ -43,8 +64,10 @@ class TypeScore:
     fixed: int = 0
     softened: int = 0
     missed: int = 0
-    removed: int = 0
+    removed: int = 0  # emptied + deleted
     found: int = 0
+    emptied: int = 0
+    deleted: int = 0
 
 
 @dataclass
@@ -55,31 +78,42 @@ class Score:
     lost: int = 0
     # What the Inspector named: type -> (columns named, columns planted). None if it did not run.
     named: dict[str, tuple[int, int]] | None = None
+    good: int = 0  # cells with no planted mistake: what `broken` is a share of
+    rows: int = 0  # rows of the clean table
+    full: bool = False  # a full-run key: see the module's text
+    failed: bool = False  # the cleaner gave nothing usable, so this is the messy file unchanged
 
 
 def score(clean_csv: Path, planted_dir: Path, run_dir: Path) -> Score:
     """Score what one cleaner left in `run_dir` against the key in `planted_dir`."""
     _same_messy(planted_dir, run_dir)
-    key = json.loads((planted_dir / "answer_key.json").read_text(encoding="utf-8"))["mistakes"]
+    saved = json.loads((planted_dir / "answer_key.json").read_text(encoding="utf-8"))
+    key, sees_all = saved["mistakes"], saved.get("sees_all")
     row_map = json.loads((planted_dir / "row_map.json").read_text(encoding="utf-8"))
     columns, types, clean = _clean_table(clean_csv)
+    # A whole-number column is read as decimals: casting 7.4999 to a whole number would hide it.
+    types = ["DOUBLE" if t in WHOLE_NUMBERS else t for t in types]
     cleaned = _cleaned_table(run_dir, columns, types)
 
-    result = Score(types={kind: TypeScore() for kind in TYPES})
+    full = sees_all is not None
+    result = Score(types={kind: TypeScore() for kind in (FULL_RUN if full else FIRST_RUN)})
     cells = {m["row"]: m for m in key if m["type"] != "repeated"}
     far: dict[str, list[float]] = {}
     for row, mistake in cells.items():
         column = columns.index(mistake["column"])
         original = clean[row_map[row]][column]
         mark, found, value = _mark(mistake, cleaned.get(row), column, types[column], original)
-        _count(result.types[mistake["type"]], mark, found)
-        if mistake["type"] == "extreme":
+        kind = mistake["type"]
+        if full and kind in ("capital", "misspelling") and mistake["column"] not in sees_all:
+            kind = f"{kind}_few"
+        _count(result.types[kind], mark, found)
+        if kind == "extreme":
             values = far.setdefault(mistake["column"], [])
             if value is not None:
                 values.append(abs(value - original))
     for mistake in (m for m in key if m["type"] == "repeated"):
         left = sum(row in cleaned for row in (mistake["row"], mistake["copies"]))
-        mark = ("removed", "fixed", "missed")[left]
+        mark = ("deleted", "fixed", "missed")[left]
         _count(result.types["repeated"], mark, left < 2)
     result.far_off = {
         column: (sum(far[column]) / len(far[column]) if far[column] else None, len(far[column]))
@@ -87,27 +121,38 @@ def score(clean_csv: Path, planted_dir: Path, run_dir: Path) -> Score:
         if column in far
     }
     result.broken, result.lost = _broken(clean, cleaned, row_map, cells, columns)
-    result.named = _named(run_dir, key)
+    result.good = len(clean) * len(columns) - len(cells)
+    result.rows = len(clean)
+    result.full = full
+    result.failed = (run_dir / "failed.txt").is_file()
+    result.named = _named(run_dir, key, full)
     return result
 
 
 def _count(total: TypeScore, mark: str, found: bool) -> None:
     total.planted += 1
     total.found += found
+    total.removed += mark in ("emptied", "deleted")
     setattr(total, mark, getattr(total, mark) + 1)
 
 
 def _mark(mistake: dict, row: list | None, column: int, dtype: str, original: object) -> tuple:
     """(mark, found, the value left) for one planted cell. `row` is None if it was removed."""
     if row is None:
-        return "removed", True, None
+        return "deleted", True, None
     value, empty = row[column]
-    if empty or (isinstance(value, str) and not value.strip()):  # '' and spaces are empty too
-        return "removed", True, None
-    if value == original:
+    blank = isinstance(value, str) and not value.strip()
+    if mistake["type"] == "blank":  # making it missing is the honest fix
+        if empty or value == "":
+            return "fixed", True, value
+        if blank:
+            return "missed", False, value
+    elif empty or blank:  # '' and spaces are empty too
+        return "emptied", True, None
+    if _same(value, original):
         return "fixed", True, value
     planted = _typed(mistake["planted"], dtype)
-    changed = value != planted
+    changed = not _same(value, planted)
     closer = (
         mistake["type"] == "extreme"
         and changed
@@ -115,6 +160,13 @@ def _mark(mistake: dict, row: list | None, column: int, dtype: str, original: ob
         and abs(value - original) < abs(planted - original)
     )
     return "softened" if closer else "missed", changed, value
+
+
+def _same(value: object, other: object) -> bool:
+    """Exactly the same, but for the last digit a decimal can lose when it is computed."""
+    if isinstance(value, float) and isinstance(other, int | float):
+        return math.isclose(value, other, rel_tol=1e-12)
+    return value == other
 
 
 def _broken(
@@ -143,7 +195,7 @@ def _broken(
 
 def _differs(cell: tuple, original: object) -> bool:
     value, empty = cell
-    return original is not None if empty else value != original
+    return original is not None if empty else not _same(value, original)
 
 
 def _clean_table(clean_csv: Path) -> tuple[list[str], list[str], list[tuple]]:
@@ -189,17 +241,20 @@ def _same_messy(planted_dir: Path, run_dir: Path) -> None:
         raise ValueError(f"{run_dir} was cleaned from another messy file: run the cleaner again")
 
 
-def _named(run_dir: Path, key: list[dict]) -> dict[str, tuple[int, int]] | None:
+def _named(run_dir: Path, key: list[dict], full: bool) -> dict[str, tuple[int, int]] | None:
     """Did the Inspector name each planted problem? Not part of the score.
 
     Extreme numbers count if it named an outlier, or added an impossible value itself. A kept
-    zero or negative flag of the rules is about something else, so it does not count.
+    zero or negative flag of the rules is about something else, so it does not count. For negative
+    numbers a kept flag counts if it is the flag about negative values.
     """
     path = run_dir / "inspected.json"
     if not path.is_file():
         return None
     issues = InspectorResult.model_validate_json(path.read_text(encoding="utf-8")).issues
-    spelling = ("capital", "misspelling")
+    flags_path = run_dir / "flags.json"
+    flags = json.loads(flags_path.read_text(encoding="utf-8")) if flags_path.is_file() else []
+    detail = {f["id"]: f["detail"] for f in flags}
 
     def columns_of(*kinds: str) -> set[str]:
         return {m["column"] for m in key if m["type"] in kinds}
@@ -213,12 +268,24 @@ def _named(run_dir: Path, key: list[dict]) -> dict[str, tuple[int, int]] | None:
         for i in issues
         if i.kind == "outlier" or (i.kind == "impossible_value" and not i.flag_id)
     }
-    return {
+    named = {
         "repeated": (int(any(i.kind == "duplicate" for i in issues)), 1),
         "space": named_in(columns_of("space"), "whitespace"),
-        "spelling": named_in(columns_of(*spelling), "spelling_variants"),
+        "spelling": named_in(columns_of("capital", "misspelling"), "spelling_variants"),
         "extreme": (len(outliers & extreme), len(extreme)),
     }
+    if not full:
+        return named
+    negative = columns_of("negative")
+    below_zero = {
+        i.column
+        for i in issues
+        if i.kind == "outlier"
+        or (i.kind == "impossible_value" and (not i.flag_id or "negative" in detail[i.flag_id]))
+    }
+    named["blank"] = named_in(columns_of("blank"), "blank")
+    named["negative"] = (len(below_zero & negative), len(negative))
+    return {kind: named[kind] for kind in NAMED if named[kind][1]}
 
 
 # --- the table ---
@@ -228,31 +295,47 @@ def table_text(results: dict[str, Score]) -> str:
     """The score table as plain text: one column per cleaner."""
     names = list(results)
     scores = list(results.values())
+    full = scores[0].full
+    labels = FULL_RUN if full else FIRST_RUN
+    wide = 26 if full else 20
 
     def line(label: str, values: list[str], after: str = "") -> str:
-        text = f"{label:<20}" + "".join(f"{v:>18}" for v in values)
+        text = f"{label:<{wide}}" + "".join(f"{v:>18}" for v in values)
         return f"{text}   {after}" if after else text
 
+    def fixed(s: Score, kind: str) -> str:
+        total = s.types[kind]
+        return f"{total.fixed} of {total.planted}" if total.planted or not full else "-"
+
     lines = [line("", names)]
-    for kind, label in TYPES.items():
-        values = [f"{s.types[kind].fixed} of {s.types[kind].planted}" for s in scores]
+    for kind, label in labels.items():
         after = "fixed"
         if kind == "extreme":
-            after += f" (softened: {' and '.join(str(s.types[kind].softened) for s in scores)})"
-        lines.append(line(label, values, after))
-    lines.append(line("Good cells broken", [str(s.broken) for s in scores]))
+            joint = ", " if full else " and "
+            after += f" (softened: {joint.join(str(s.types[kind].softened) for s in scores)})"
+        lines.append(line(label, [fixed(s, kind) for s in scores], after))
+    broken = [str(s.broken) for s in scores]
+    if full:
+        broken = [f"{s.broken} ({100 * s.broken / s.good:.2f}%)" for s in scores]
+    lines.append(line("Good cells broken", broken))
     lines.append(line("Rows lost", [str(s.lost) for s in scores]))
+    if any(s.failed for s in scores):
+        lines.append(line("Failed", ["failed" if s.failed else "" for s in scores]))
 
+    heads = ("planted", "fixed", "softened", "missed", "removed", "found")
+    if full:
+        heads = ("planted", "fixed", "softened", "emptied", "deleted", "missed", "found")
     for name, result in results.items():
         lines += ["", f"Every mark: {name}"]
-        heads = ("planted", "fixed", "softened", "missed", "removed", "found")
-        lines.append(f"{'':<20}" + "".join(f"{h:>10}" for h in heads))
-        for kind, label in TYPES.items():
+        lines.append(f"{'':<{wide}}" + "".join(f"{h:>10}" for h in heads))
+        for kind, label in labels.items():
             total = result.types[kind]
+            if full and not total.planted:
+                continue
             values = [getattr(total, h) for h in heads]
             if kind != "extreme":
                 values[2] = "-"  # only an extreme number can be softened
-            lines.append(f"{label:<20}" + "".join(f"{v:>10}" for v in values))
+            lines.append(f"{label:<{wide}}" + "".join(f"{v:>10}" for v in values))
 
     lines += ["", "How far off the extreme numbers still are (average, in the column's own unit)"]
     lines.append(line("", names))
@@ -263,10 +346,9 @@ def table_text(results: dict[str, Score]) -> str:
         if result.named is None:
             continue
         lines += ["", f"Did the Inspector name it? ({name}, not part of the score)"]
-        for kind, label in NAMED.items():
-            found, of = result.named[kind]
+        for kind, (found, of) in result.named.items():
             word = ("yes" if found else "no") if of == 1 else f"{found} of {of} columns"
-            lines.append(f"{label:<20}{word}")
+            lines.append(f"{NAMED[kind]:<{wide}}{word}")
         lines.append("It has one kind for spelling: it cannot tell capitals from misspellings.")
     return "\n".join(lines)
 

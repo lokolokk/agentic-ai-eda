@@ -3,6 +3,7 @@
 Both leave `cleaned.parquet` and `cleaned_rows.parquet` in that folder.
 """
 
+import json
 from pathlib import Path
 
 import duckdb
@@ -64,6 +65,8 @@ def our_system(messy_csv: Path, out_dir: Path, *, config: Config, send: Sender) 
     state |= steps.ingest_step(state, out_dir=out_dir)
     state |= steps.profile_step(state, out_dir=out_dir)
     state |= steps.rules_step(state)
+    flags = json.dumps([f.model_dump() for f in state["flags"]])
+    (out_dir / "flags.json").write_text(flags, encoding="utf-8")
     state |= steps.inspector_step(state, **llm)
     saved = _named_by_qwen(state["inspected"], said[-1]).model_dump_json(indent=2)
     (out_dir / "inspected.json").write_text(saved, encoding="utf-8")
