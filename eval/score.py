@@ -297,10 +297,10 @@ def table_text(results: dict[str, Score]) -> str:
     scores = list(results.values())
     full = scores[0].full
     labels = FULL_RUN if full else FIRST_RUN
-    wide = 26 if full else 20
+    wide, column_wide = (26, 22) if full else (20, 18)
 
     def line(label: str, values: list[str], after: str = "") -> str:
-        text = f"{label:<{wide}}" + "".join(f"{v:>18}" for v in values)
+        text = f"{label:<{wide}}" + "".join(f"{v:>{column_wide}}" for v in values)
         return f"{text}   {after}" if after else text
 
     def fixed(s: Score, kind: str) -> str:
@@ -347,7 +347,9 @@ def table_text(results: dict[str, Score]) -> str:
             continue
         lines += ["", f"Did the Inspector name it? ({name}, not part of the score)"]
         for kind, (found, of) in result.named.items():
-            word = ("yes" if found else "no") if of == 1 else f"{found} of {of} columns"
+            word = f"{found} of {of}" if full else f"{found} of {of} columns"
+            if of == 1:
+                word = "yes" if found else "no"
             lines.append(f"{NAMED[kind]:<{wide}}{word}")
         lines.append("It has one kind for spelling: it cannot tell capitals from misspellings.")
     return "\n".join(lines)

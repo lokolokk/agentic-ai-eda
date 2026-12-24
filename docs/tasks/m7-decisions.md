@@ -79,6 +79,11 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 126 | B | Only known error names are sent back (Python's own, a few pandas and numpy ones, the box's limits); any other becomes "an error"; missing columns are named, new ones are not | Pass the name through | Code can make up a name that holds a cell | T41 |
 | 127 | B | Rows may come back removed or reordered, columns reordered; new or repeated labels, missing or new columns are refused | Exact order | The labels say which row is which | T41 |
 | 128 | B | Only three bad answers make a cleaner "failed"; a failed call, the call limit or a broken box stops the run | Count every error as failed | Those are not the cleaner's fault | T41 |
+| 129 | B | Full-run files live in `runs/eval-full/`, apart from the first run's `runs/eval/`; rounds are seeds 11, 12, 13 and the trial uses 99 | One shared folder | The trial must not be counted in the results | T42 |
+| 130 | B | Calls are counted in `runs/eval-full/calls.jsonl`, one line before each request; the Qwen client does not retry by itself | Count from the logs afterwards | A hidden retry would be a call nobody counted | T42 |
+| 131 | B | A whole answer is saved (text, why it ended, tokens), written in one step; a saved reply that no longer fits stops the run | Save the text only | A cut-off reply must replay the same way, and a changed question must never cost a new call by itself | T42 |
+| 132 | B | The summary uses only messy tables that every shown cleaner finished, and lists the rest | Average whatever is there | Unequal tables would compare unfairly | T42 |
+| 133 | B | `--cleaners system` fills both "Yes to all" and "Careful manager" | Two names | One answer serves both | T42 |
 
 ## Full run: commands that matter
 

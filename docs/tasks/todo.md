@@ -111,9 +111,9 @@ Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in
 
 ### T42: The full-run command (M)
 
-- [ ] One command for all tables, rounds and cleaners; it goes on where it stopped, and never passes 60 Qwen calls over all restarts
-- [ ] One command that prints the summary and writes it for the results file
-- [ ] A sender that plays saved replies first and then calls Qwen: today's replay stops at a missing reply, and a restarted recording overwrites reply 1
+- [x] One command for all tables, rounds and cleaners; it goes on where it stopped, and never passes 60 Qwen calls over all restarts
+- [x] One command that prints the summary and writes it for the results file
+- [x] A sender that plays saved replies first and then calls Qwen: today's replay stops at a missing reply, and a restarted recording overwrites reply 1
 - Check: a full pass on saved or fake replies; a stop at the limit in the middle, then going on with no call made twice
 - Files: `eval/full.py`, `tests/test_eval_full.py`
 - Depends on: T39, T41

@@ -91,7 +91,7 @@ def ai_code(
             send=call,
         )
     except LLMError as error:  # only "no valid answer after 3 tries": a failed call is CallFailed
-        _write_unchanged(messy_csv, out_dir)
+        write_unchanged(messy_csv, out_dir)
         (out_dir / "failed.txt").write_text(str(error), encoding="utf-8")
         return False
     code, table = good[-1]
@@ -114,7 +114,7 @@ def _in_order(table: Table, columns: list[str], rows: int) -> Table:
     return Table(columns, table.labels, [[row[i] for i in order] for row in table.rows])
 
 
-def _write_unchanged(messy_csv: Path, out_dir: Path) -> None:
+def write_unchanged(messy_csv: Path, out_dir: Path) -> None:
     """A failed cleaner is scored as if it did nothing."""
     parquet = ingest(messy_csv, out_dir)
     with duckdb.connect() as con:
