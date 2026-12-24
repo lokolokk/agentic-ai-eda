@@ -26,9 +26,9 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 | 16 | B | The system run saves Qwen's replies in `seed-1/system/replies/` and refuses to overwrite them; with `EDA_AGENT_REPLIES` set to that folder it runs again free | Overwrite | Paid replies must not be lost by running twice | 978ab27 (T34) |
 | 17 | B | The system run prints Qwen calls (retries count) and tokens | Read `llm_log.jsonl` by hand | T35 must report them | 978ab27 (T34) |
 | 18 | B | "Named" counts only issues in Qwen's own reply | Count every issue after the Inspector's code | That code adds forgotten rule flags back, which would say Qwen noticed what it never mentioned | e0b5db0 (T34) |
-| 19 | A | The real run went ahead before the code review | Wait for the user | The app starts no new session while the user is away. A scoring bug can be fixed and scored again free; the results say "not reviewed yet" | (T35) |
-| 20 | A | The scores were counted again by a separate script that uses nothing from `eval/` | Trust the scorer until the review | Both cleaners match on every number | (T35) |
-| 21 | A | The two real Qwen replies are saved in `eval/results/first-run-replies/` | Keep them only in `runs/`, which is not committed | Anyone can repeat the run free. They hold only words about the public weather table | (T35) |
+| 19 | A | The real run went ahead before the code review | Wait for the user | The app starts no new session while the user is away. A scoring bug can be fixed and scored again free; the results say "not reviewed yet" | 54f98c8 (T35) |
+| 20 | A | The scores were counted again by a separate script that uses nothing from `eval/` | Trust the scorer until the review | Both cleaners match on every number | 54f98c8 (T35) |
+| 21 | A | The two real Qwen replies are saved in `eval/results/first-run-replies/` | Keep them only in `runs/`, which is not committed | Anyone can repeat the run free. They hold only words about the public weather table | 54f98c8 (T35) |
 
 ## Commands that matter
 
