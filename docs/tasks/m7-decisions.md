@@ -68,6 +68,8 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 115 | B | Summary: per mistake type, a table counts only where it has that mistake; spread is the sample standard deviation over the 3 rounds | Count as 0 | County sales has no negatives, weather no "sees 5" column | T38 |
 | 116 | B | Per table, the 3 rounds are added together; how far off is not in the summary | Average how far off over tables | Its units differ by column | T38 |
 | 117 | B | Negative numbers count as named if Qwen kept the flag about negative values, or named an outlier or an impossible value itself; the run saves the flags for this | Count any impossible-value issue | A kept flag about zeros says nothing about negatives | T38 |
+| 118 | B | Simple rules add the blank step only for a column that has only-spaces cells; capital forms are counted without edge spaces, ties go to lowercase | Always add it | A step with nothing to do would only add noise | T39 |
+| 119 | B | The careful manager's "no" is saved as a decision from `you` | A new source name | `src/` must not change, and it stands in for a person | T39 |
 
 ## Full run: commands that matter
 

@@ -1,9 +1,10 @@
 """The cleaners the eval scores. Each gets the messy CSV and a folder for its output, nothing else.
 
-Both leave `cleaned.parquet` and `cleaned_rows.parquet` in that folder.
+Each leaves `cleaned.parquet` and `cleaned_rows.parquet` in that folder.
 """
 
 import json
+from collections import Counter
 from pathlib import Path
 
 import duckdb
@@ -23,10 +24,12 @@ from eda_agent.schemas import (
 )
 from eda_agent.stages.impact import quote
 from eda_agent.stages.profile import NUMBER_TYPES
+from eval.manager import careful
 
 
 def simple_rules(messy_csv: Path, out_dir: Path) -> CleaningLog:
-    """Trim spaces, lowercase text, remove repeated rows, limit extreme numbers (plan rule 7).
+    """Trim spaces, make one form of words that differ in capitals, turn only-spaces cells into
+    missing, remove repeated rows, limit extreme numbers (plan rule 7, and the full run's changes).
 
     Built as approved operations and run through the same `measure` and `clean` as our system, so
     the only difference is who decides (plan rule 8).
@@ -52,6 +55,27 @@ def our_system(messy_csv: Path, out_dir: Path, *, config: Config, send: Sender) 
     issue the AI set aside stays set aside (plan rule 10). What the Inspector itself named is
     saved in `inspected.json` for the score's "named" lines.
     """
+    state, pending, auto = _suggest(messy_csv, out_dir, config, send)
+    return _apply(state, pending, auto, approve_all(pending), out_dir)
+
+
+def both_policies(
+    messy_csv: Path, yes_dir: Path, careful_dir: Path, *, config: Config, send: Sender
+) -> tuple[CleaningLog, CleaningLog]:
+    """Our AI is asked once, and both approval policies use that same answer (plan rule 17).
+
+    "Yes to all" writes into `yes_dir`, the careful manager into `careful_dir`.
+    """
+    state, pending, auto = _suggest(messy_csv, yes_dir, config, send)
+    rows = state["profile"].rows
+    return (
+        _apply(state, pending, auto, approve_all(pending), yes_dir),
+        _apply(state, pending, auto, careful(pending, rows), careful_dir),
+    )
+
+
+def _suggest(messy_csv: Path, out_dir: Path, config: Config, send: Sender) -> tuple:
+    """Ingest to the sorted plan: (state, fixes that wait for an answer, fixes that run alone)."""
     said: list[str] = []  # the Inspector's replies; the last one is the accepted one
 
     def listen(messages: list[dict], name: str, schema: dict) -> Answer:
@@ -73,8 +97,14 @@ def our_system(messy_csv: Path, out_dir: Path, *, config: Config, send: Sender) 
     state |= steps.planner_step(state, **llm)
     state |= steps.measure_step(state)
     pending, auto = steps.sort_step(state)
-    state |= steps.decisions_step(state, pending, auto, approve_all(pending))
-    return steps.cleaner_step(state, out_dir=out_dir)["cleaning"]
+    return state, pending, auto
+
+
+def _apply(
+    state: dict, pending: list, auto: list, answers: list[Decision], out_dir: Path
+) -> CleaningLog:
+    decided = state | steps.decisions_step(state, pending, auto, answers)
+    return steps.cleaner_step(decided, out_dir=out_dir)["cleaning"]
 
 
 def _named_by_qwen(inspected: InspectorResult, reply: str) -> InspectorResult:
@@ -86,18 +116,21 @@ def _named_by_qwen(inspected: InspectorResult, reply: str) -> InspectorResult:
 
 
 def _rules(parquet_path: Path) -> list[Operation]:
-    """The four rules as operations on this table's columns."""
+    """The simple rules as operations on this table's columns. A step with nothing to do is left
+    out, except the trim and the outlier limit."""
     wanted: list[tuple[str, str, dict]] = [("drop_duplicates", "", {})]
     with duckdb.connect() as con:
         con.read_parquet(str(parquet_path)).create_view("data")
         for name, dtype, *_ in con.execute("DESCRIBE data").fetchall():
             if dtype == "VARCHAR":
                 wanted.append(("trim_whitespace", name, {}))
-                sql = f"SELECT DISTINCT {quote(name)} FROM data ORDER BY 1"
-                values = [row[0] for row in con.execute(sql).fetchall() if row[0] is not None]
-                mapping = [MergePair(old=v, new=v.lower()) for v in values if v != v.lower()]
-                if mapping:
+                col = quote(name)
+                sql = f"SELECT {col}, count(*) FROM data WHERE {col} IS NOT NULL GROUP BY 1"
+                counts = dict(con.execute(sql).fetchall())
+                if mapping := _one_form(counts):
                     wanted.append(("merge_categories", name, {"mapping": mapping}))
+                if any(not value.strip() for value in counts):
+                    wanted.append(("blank_to_missing", name, {}))
             elif dtype in NUMBER_TYPES:
                 wanted.append(("cap_outliers", name, {"method": "iqr"}))
     empty = {"operator": "", "value": "", "method": "", "target_type": "", "mapping": []}
@@ -105,3 +138,22 @@ def _rules(parquet_path: Path) -> list[Operation]:
         Operation(issue_id=f"R{n}", op=op, column=column, reason="simple rule", **empty | extra)
         for n, (op, column, extra) in enumerate(wanted, start=1)
     ]
+
+
+def _one_form(counts: dict[str, int]) -> list[MergePair]:
+    """For words that differ only in capitals: map each to the most common form (a tie goes to
+    lowercase). Edge spaces are ignored in the counting and left for the trim."""
+    words: dict[str, Counter] = {}
+    for value, count in counts.items():
+        if word := value.strip():
+            words.setdefault(word.casefold(), Counter())[word] += count
+    best = {
+        key: min(forms, key=lambda form: (-forms[form], form != form.lower(), form))
+        for key, forms in words.items()
+    }
+    pairs = []
+    for value in sorted(counts):
+        word = value.strip()
+        if word and (wanted := value.replace(word, best[word.casefold()])) != value:
+            pairs.append(MergePair(old=value, new=wanted))
+    return pairs

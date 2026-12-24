@@ -89,8 +89,8 @@ Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in
 
 ### T39: Simple rules and the careful manager (M)
 
-- [ ] Simple rules with the two changes in the plan; the first run's rules still give the first run's score
-- [ ] One AI answer, two policies: yes to all and the careful manager
+- [x] Simple rules with the two changes in the plan; the first run's rules still give the first run's score
+- [x] One AI answer, two policies: yes to all and the careful manager
 - Check: a fix on exactly 5% of the rows passes and one row more is refused (count ÷ rows, not the rounded percentage); an issue the AI set aside is never restored; deleting rows by a condition is refused at any size; still 2 Qwen calls for both policies
 - Files: `eval/cleaners.py`, `eval/manager.py`, `tests/test_eval_manager.py`
 - Depends on: T38
