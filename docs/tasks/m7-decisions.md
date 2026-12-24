@@ -84,6 +84,8 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 131 | B | A whole answer is saved (text, why it ended, tokens), written in one step; a saved reply that no longer fits stops the run | Save the text only | A cut-off reply must replay the same way, and a changed question must never cost a new call by itself | 21fb5df (T42) |
 | 132 | B | The summary uses only messy tables that every shown cleaner finished, and lists the rest | Average whatever is there | Unequal tables would compare unfairly | 21fb5df (T42) |
 | 133 | B | `--cleaners system` fills both "Yes to all" and "Careful manager" | Two names | One answer serves both | 21fb5df (T42) |
+| 134 | B | County sales: the letter `I` in front of every `item_code` (**approved by the user, 2026-12-24**) | Drop the column, or leave it a number | Otherwise `ingest` reads codes as numbers and the rules would cap them. 11,567 distinct codes before and after | T36 |
+| 135 | B | Canada cars: one `Model` cell lost the space at its end (**approved by the user, 2026-12-24**) | Remove that row | The clean table must have no edge spaces. No two models or rows became the same | T36 |
 
 ## Full run: commands that matter
 
@@ -91,13 +93,10 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 |---|---|---|
 | B | `docker pull python:3.12-slim-bookworm`, then `uv run python -m eval.box build` | The box image, from the pinned digest and 4 packages pinned by hash |
 | B | `uv run python -m eval.full run --cleaners rules`, then `uv run python -m eval.full summary` | Simple rules on the 6 messy tables there are (weather, Gapminder), free |
-| next | `uv run --env-file ../../../.env python -m eval.full run --tables county-sales --seeds 99`, then `uv run python -m eval.full summary --tables county-sales --seeds 99` | The trial (paid, 3 calls plus retries). Needs county sales added first and Docker running |
+| next | `uv run --env-file ../../../.env python -m eval.full run --tables county-sales --seeds 99`, then `uv run python -m eval.full summary --tables county-sales --seeds 99` | The trial (paid, 3 calls plus retries). Needs Docker running |
 | next | `uv run --env-file ../../../.env python -m eval.full run`, then `uv run python -m eval.full summary` | The full run (paid, 36 calls plus retries). The same command goes on after a stop. Summary also lands in `runs/eval-full/summary.txt` |
 | next | After any change to planting, cleaners, the box or a prompt: delete the table folders in `runs/eval-full/`, never `calls.jsonl` | A folder counts as finished if the messy file is the same, so it does not notice such a change. `calls.jsonl` is the 60-call count |
 
 ## Waiting for you
 
-- **Two tables of T36 wait for a yes.** Each needs one change the plan does not list, so neither is in `eval/tables/`. Weather and Gapminder are in. Until then: no trial (it is on county sales) and no full run.
-  - **County sales:** after removing the 11 rows with no supplier (11,567 left), every `item_code` is digits, so `ingest` reads it as a number. The rules would then cap item codes. My pick: put a letter in front (`I100009`). Other choices: drop the column, or leave it a number.
-  - **Canada cars:** one `Model` cell ends in a space (`AMG GT 53 4MATIC+ `), so the table is not clean. My pick: trim that one cell. Other choice: remove that row (700 rows).
-  - Both picks were built and tested on copies, which pass every planting, scoring, box and free-run check. Still to do after a yes: copy the two files in, add their source notes and their lines in `tests/test_eval_tables_full.py`, tick T36.
+- Nothing is waiting. The two T36 questions got a yes from the user on 2026-12-24 (rows 134 and 135).

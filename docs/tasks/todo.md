@@ -66,9 +66,9 @@ Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in
 
 ### T36: Three more clean tables (M)
 
-- [ ] Canada cars, Gapminder and county sales (September 2020) in `eval/tables/`, as CSV, with source, license, credit line, hash and every row we removed (the 11 county rows with no supplier)
-- [ ] County sales: the site sends 1,000 rows unless asked for more, so set the limit and confirm 11,578 rows before removing any; save the query and the date
-- [ ] A test proves each is clean: no missing values, no repeated rows, no spaces at the edges, no two spellings of one word, sensible ranges; `ingest` reads codes such as item codes as text, not numbers
+- [x] Canada cars, Gapminder and county sales (September 2020) in `eval/tables/`, as CSV, with source, license, credit line, hash and every row we removed (the 11 county rows with no supplier)
+- [x] County sales: the site sends 1,000 rows unless asked for more, so set the limit and confirm 11,578 rows before removing any; save the query and the date
+- [x] A test proves each is clean: no missing values, no repeated rows, no spaces at the edges, no two spellings of one word, sensible ranges; `ingest` reads codes such as item codes as text, not numbers
 - Check: counts match plain DuckDB. If a table needs more than the listed removals, stop and ask
 - Files: `eval/tables/`, `tests/test_eval_tables_full.py`
 

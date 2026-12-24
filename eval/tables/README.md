@@ -33,3 +33,41 @@ One row per country and year: 142 countries, 1952 to 2007 every 5 years. 1,704 r
 Turned from tabs into commas; every value is the source text.
 
 Checked clean by `tests/test_eval_tables_full.py`: no missing values, no repeated rows, no edge spaces, no two spellings of one word, sensible ranges.
+
+## fuel-ratings.csv
+
+Canada's fuel consumption ratings for model year 2025: one row per car version. 701 rows, 15 columns. No rows removed.
+
+| | |
+|---|---|
+| Source | [open.canada.ca](https://open.canada.ca/data/en/dataset/98f1a129-f628-4ce4-b24d-6f16bf24dd64), "2025 Fuel Consumption Ratings (2026-07-24)", `my2025-fuel-consumption-ratings.csv` |
+| Downloaded | 2026-12-24 |
+| License | [Open Government Licence - Canada](https://open.canada.ca/en/open-government-licence-canada) |
+| Credit | Contains information licensed under the Open Government Licence - Canada (Natural Resources Canada) |
+| Downloaded file | 60,700 bytes, sha256 `46088cd4853987ef7a684f0b0af86e93e83dfaa378607a4750958c996248639c` |
+| This file | 60,000 bytes, sha256 `e49b5f9aae4cd62c955fe243bbdb2d3819ce3543093a82c49aac3ba6608f20cf` |
+
+Changes, the second approved by the user on 2026-12-24:
+
+1. Saved as UTF-8 (the download is Windows-1252) with LF line endings.
+2. One cell lost the space at its end: the `Model` value `AMG GT 53 4MATIC+ ` is now `AMG GT 53 4MATIC+`. No two models or rows became the same.
+
+## county-sales.csv
+
+Montgomery County (Maryland) warehouse and retail sales for September 2020: one row per item. 11,567 rows, 9 columns.
+
+| | |
+|---|---|
+| Source | [Montgomery County open data](https://data.montgomerycountymd.gov/d/v76h-r7br), "Warehouse and Retail Sales" |
+| Query | `https://data.montgomerycountymd.gov/resource/v76h-r7br.csv` with `$where=calendar_year=2020 AND cal_month_num=9`, `$order=item_code,supplier,item_description,item_type,rtl_sales,rtl_transfers,whs_sales`, `$limit=20000` |
+| Asked | 2026-12-24: 11,578 rows |
+| License | Public domain (Montgomery County, MD) |
+| Downloaded file | 1,166,768 bytes, sha256 `c3128da40afec0183b3d6b45e666011a77d10b8298a4d2bee3c82c43d8c336cb` |
+| This file | 970,867 bytes, sha256 `cbac7263c05c0427a84486e284cc351674e06b54d1ad63166bb327573d3327a5` |
+
+Rows removed: the 11 with no supplier, by their codes in the download: `107`, `113`, `115`, `117`, `118`, `119`, `123`, `2`, `3`, `4`, `WC` (shop supplies, ice, a coupon, a wine credit).
+
+Change to every row, approved by the user on 2026-12-24: the letter `I` in front of `item_code` (`100009` is now `I100009`), so that `ingest` reads a code as text and not as a number. No two codes or rows became the same.
+
+Negative sales are real (returns and credits).
+
