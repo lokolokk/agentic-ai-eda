@@ -1,18 +1,20 @@
-# Decisions made while the user was away (M7, 2026-12-24)
+# M7 decision log (first small run)
 
-One line per choice the plan did not settle. Way back to the start: the local tag `before-eval`.
+The user was away on 2026-12-24 and asked for decisions to be made for them and listed here. To go back to before any code: tag `before-m7-build`. Each task is its own commit, so one task can be undone with `git revert <commit>`. Only the Qwen quota used cannot be given back.
 
-| Task | Decision | Other option | Why | Commit |
-|---|---|---|---|---|
-| All | A Sonnet sub-agent of the main session builds T30 to T34 | A separate Sonnet session, as agreed | The app refused to start a session while the user is on Remote Control. Same model, same brief, fresh start | (no code) |
+Agreed limits: no push or merge, no change to an existing test, no change to the scoring rules in [plan.md](plan.md), no new package, no download except the weather file, at most 10 Qwen calls. Anything beyond that is skipped and written under "Waiting for you".
 
-## Commands that mattered
+## Decisions
 
-Downloads, Qwen runs, anything deleted. The full list is in each session's history.
+| # | Who | Decision | Other option | Why | Commit |
+|---|---|---|---|---|---|
+| 1 | A | All sessions share this folder and branch, one at a time | A branch per session | Nothing to merge at the end | - |
 
-| Command | What it did |
-|---|---|
+## Commands that matter
 
-## Skipped, waiting for the user
+| Who | Command | What it did |
+|---|---|---|
 
-- The code review in a fresh session: the app cannot start one while the user is on Remote Control. Until it runs, results are marked "not reviewed yet".
+## Waiting for you
+
+Nothing yet.
