@@ -296,3 +296,36 @@ def test_returning_the_table_unchanged_finds_nothing_and_breaks_nothing(
     for kind, s in scored.types.items():
         assert (s.fixed, s.softened, s.removed, s.found) == (0, 0, 0, 0), kind
     assert (scored.broken, scored.lost) == (0, 0)
+
+
+# Changes of form that real cleaning code makes and that change no value.
+SAME_VALUES = {
+    "seattle-weather": """
+import pandas as pd
+
+def clean(df):
+    return df.assign(date=pd.to_datetime(df["date"]), weather=df["weather"].astype("category"))
+""",
+    "gapminder": """
+def clean(df):
+    return df.assign(year=df["year"].astype("float64"), pop=df["pop"].astype("Int64"),
+                     country=df["country"].astype("category"))
+""",
+}
+
+
+@needs_box
+@pytest.mark.parametrize("table", list(SAME_VALUES))
+def test_another_form_of_the_same_value_breaks_nothing(table: str, tmp_path: Path) -> None:
+    plant(TABLES / f"{table}.csv", tmp_path, seed=11, recipe=RECIPES[table])
+    result = run_box(SAME_VALUES[table], tmp_path / "messy.csv")
+    assert isinstance(result, Table), result
+    out = tmp_path / "out"
+    out.mkdir()
+
+    save_table(result, out, len(result.rows))
+    scored = score(TABLES / f"{table}.csv", tmp_path, out)
+
+    for kind, s in scored.types.items():
+        assert (s.fixed, s.softened, s.removed, s.found) == (0, 0, 0, 0), kind
+    assert (scored.broken, scored.lost) == (0, 0)

@@ -93,6 +93,7 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | B | `uv run python -m eval.full run --cleaners rules`, then `uv run python -m eval.full summary` | Simple rules on the 6 messy tables there are (weather, Gapminder), free |
 | next | `uv run --env-file ../../../.env python -m eval.full run --tables county-sales --seeds 99`, then `uv run python -m eval.full summary --tables county-sales --seeds 99` | The trial (paid, 3 calls plus retries). Needs county sales added first and Docker running |
 | next | `uv run --env-file ../../../.env python -m eval.full run`, then `uv run python -m eval.full summary` | The full run (paid, 36 calls plus retries). The same command goes on after a stop. Summary also lands in `runs/eval-full/summary.txt` |
+| next | After any change to planting, cleaners, the box or a prompt: delete the table folders in `runs/eval-full/`, never `calls.jsonl` | A folder counts as finished if the messy file is the same, so it does not notice such a change. `calls.jsonl` is the 60-call count |
 
 ## Waiting for you
 
