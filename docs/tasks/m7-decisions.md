@@ -95,9 +95,9 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 142 | B | A Docker command that fails or answers nonsense is a `BoxError`, also if it surfaces as a `ValueError` inside the coder's check: the run stops and no try is counted | Count it as a bad answer | It would mark the AI "failed" for Docker's trouble | 3e7f181 (review) |
 | 143 | B | **Negative numbers are marked like extreme numbers** (**the user's yes, 2026-12-25**); one line of `tests/test_eval_score_full.py` corrected with that yes (`BY_HAND["negative"]`) | Keep them missed | Closer to the real value is better, and the two kinds should be judged alike | 449ad7f (negatives) |
 | 144 | B | How far off negatives still are is shown in its own block, per table; the summary adds "Negative numbers softened" | One block for both | A x10 number and a minus sign are different distances | 449ad7f (negatives) |
-| 145 | A | The replies of the full run are saved in `eval/results/full-run-replies/` | Keep them only in `runs/` | Anyone can repeat the run free. They hold only words about public tables | (T43) |
-| 146 | A | An "all mistakes found" line in the results, counted by a separate script; the four tables count equally | Only the lines per type | The project goal is about finding mistakes overall. The results say it depends on the mix we planted | (T43) |
-| 147 | A | The README is not changed yet | Add the scores now | The user has not seen them | (T43) |
+| 145 | A | The replies of the full run are saved in `eval/results/full-run-replies/` | Keep them only in `runs/` | Anyone can repeat the run free. They hold only words about public tables | 3cdb838 (T43) |
+| 146 | A | An "all mistakes found" line in the results, counted by a separate script; the four tables count equally | Only the lines per type | The project goal is about finding mistakes overall. The results say it depends on the mix we planted | 3cdb838 (T43) |
+| 147 | A | The README is not changed yet | Add the scores now | The user has not seen them | 3cdb838 (T43) |
 
 ## Full run: commands that matter
 
