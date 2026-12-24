@@ -29,6 +29,8 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 | 19 | A | The real run went ahead before the code review | Wait for the user | The app starts no new session while the user is away. A scoring bug can be fixed and scored again free; the results say "not reviewed yet" | 54f98c8 (T35) |
 | 20 | A | The scores were counted again by a separate script that uses nothing from `eval/` | Trust the scorer until the review | Both cleaners match on every number | 54f98c8 (T35) |
 | 21 | A | The two real Qwen replies are saved in `eval/results/first-run-replies/` | Keep them only in `runs/`, which is not committed | Anyone can repeat the run free. They hold only words about the public weather table | 54f98c8 (T35) |
+| 22 | B | `eval.score` scores only folders that hold `messy.sha256` | Also score a folder with cleaned files | `eval.run` writes the hash last, so a run that stopped with an error has none | 3ebe553 (review) |
+| 23 | B | A planted word emptied to `''` or only spaces is **removed** | Mark it missed | The plan: an emptied cell is removed. No score of the first run changed | 3ebe553 (review) |
 
 ## Commands that matter
 
@@ -38,6 +40,10 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 | B | `uv run python -m eval.run seattle-weather --cleaner rules` then `uv run python -m eval.score seattle-weather` | First score table, simple rules only, no AI |
 | A | `uv run --env-file ../../../.env python -m eval.run seattle-weather --cleaner system` then `uv run python -m eval.score seattle-weather` | T35, the real run: 2 calls, 4,234 tokens in, 1,421 out, no retry. `.env` is in the main folder, three levels up. Run from this folder's top. If it fails after the Inspector call, `seed-1/system/replies/` holds only part: move that folder away before asking again |
 | A | `$env:EDA_AGENT_REPLIES="runs/eval/seattle-weather/seed-1/system/replies"; uv run python -m eval.run seattle-weather --cleaner system; Remove-Item Env:EDA_AGENT_REPLIES` | Ran the saved real replies again, free (from the committed copy): same cleaned file, same score table |
+
+## Known limits
+
+- The "Did the Inspector name it?" line can miss a problem: for extreme numbers, an `impossible_value` flag from the rules that Qwen kept does not count, even if Qwen meant the planted value (row 13). Found in the code review, left as it is: the line is not part of the score.
 
 ## Waiting for you
 
