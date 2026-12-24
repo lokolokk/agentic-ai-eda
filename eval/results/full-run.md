@@ -9,10 +9,10 @@ Four clean tables, three rounds each: 12 messy tables with 2,616 planted mistake
 
 ## The short version
 
-1. **The approval step works.** The careful manager cut the damage from 1.91% to 0.22% of good cells, and the lost rows from 1.82% to none.
-2. **Our system breaks far less good data than simple rules** (0.22% against 3.23%) and fixes misspellings that rules cannot (97% against 0%).
+1. **The approval step works.** The careful manager cut the damage from 1.91% to 0.22% of good cells, and the lost rows from 1.82% to none. The price: about 46% of the negative numbers stay in the table.
+2. **With the careful manager, our system breaks far less good data than simple rules** (0.22% against 3.23%). With yes to all the gap is smaller (1.91%), and on cars it broke more than the rules. Either way it fixes misspellings that rules cannot (97% against 0%).
 3. **It does not find more mistakes than simple rules overall.** With yes to all it ties (77.6% against 76.9%); with the careful manager it finds fewer (71.8%). The project goal of beating the rules on finding mistakes is **not met**.
-4. **It is not shown to be safer than AI writing any code.** Both break about 0.2% of good cells. Ours was steadier (± 0.03 against ± 0.28). The free code found the most mistakes (79.9%).
+4. **It is not shown to be safer than AI writing any code**, so the second project goal is **not met** either. Both break about 0.2% of good cells. Ours was steadier (± 0.03 against ± 0.28). The free code found the most mistakes (79.9%).
 
 ## Scores
 
@@ -53,10 +53,10 @@ Average of the four tables in each round, ± how much that moved over the 3 roun
 - **Our AI deletes rows with a negative number.** It has no way to empty one cell, so it proposed "drop rows where wind < 0". The manager refused all 32 of these. The free code simply emptied the cell, which costs nothing else.
 - **Spaces were missed for a silly reason.** In 3 of the 12 tables the AI set a real "extra spaces" flag aside, or answered it with the wrong fix; in 2 it did that with only-spaces cells. Example: "harmless since padded values are only blanks", while 20 country names had a space. Trimming loses nothing, so code could always do it.
 - **Nobody fixes a typo the AI cannot see.** In long columns (142 countries, about 270 suppliers) the AI sees 5 values. The free code could have searched for near-identical names, but did not.
-- **Limits for extreme numbers also hit real ones.** On Canada cars our system pulled in large engines, 232 real cells even with the manager.
-- **Extreme sales, rain and wind stayed.** Our AI thinks they may be real, and from the summary alone nobody can tell. The rules changed them all, and broke 15,942 real county cells doing it.
-- **The free code is a gamble.** In one Gapminder round it worked out that values were 10 times too big and divided them: 23 of 40 extremes exactly right. In another it deleted 40 rows with a missing country. On county sales it emptied real returns as "impossible".
-- **Both AIs made the same wrong guess** on weather: `sn` and `snu` (really `sun`) became `snow`.
+- **Limits for extreme numbers also hit real ones.** On Canada cars our system pulled in large engines, cylinder counts and fuel use that were real: 232 cells even with the manager.
+- **Extreme sales, rain and wind were never noticed.** Our AI did not list them as a problem in any of the 6 tables. In the first run it did notice extreme rain and wind, and left them as plausible. It did notice extreme income in Gapminder in 2 of 3 rounds, and left that. The rules changed almost all of them, and broke 15,942 real county cells doing it.
+- **The free code is a gamble.** In one Gapminder round it worked out that values were 10 times too big and divided them: 23 of 40 extremes exactly right. In another it deleted 40 rows whose country or continent was missing. On county sales it emptied real returns as "impossible".
+- **Both AIs made the same wrong guess** on weather: `sn` and `snu` (really `sun`) became `snow`. A person might guess the same, so part of that miss is our test being unfair.
 
 ## Mistakes followed by hand (round 11)
 
@@ -71,7 +71,7 @@ Average of the four tables in each round, ± how much that moved over the 3 roun
 
 ## Can these numbers be trusted?
 
-- A fresh session reviewed the code before the run and found no wrong score.
+- A fresh session reviewed the code before the run and found no wrong score. The fixes made after that review were tested, but not reviewed again.
 - A separate script, sharing no code with the scorer, counted every mark and every broken cell again: no difference in 16 table and cleaner pairs.
 - A free replay of the saved replies, in a separate copy with no key, gave the same summary.
 
@@ -92,4 +92,4 @@ uv run python -m eval.full run
 uv run python -m eval.full summary
 ```
 
-The three Qwen settings must be set, but any value will do: every answer is already saved.
+The three Qwen settings must be set, but no real key is needed, because every answer is already saved. Tested with `DASHSCOPE_API_KEY=none`, `QWEN_BASE_URL=http://127.0.0.1:9` and `QWEN_MODEL=qwen4-max`.
