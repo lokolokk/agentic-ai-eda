@@ -67,22 +67,23 @@ Plan: [plan.md, "Full run"](plan.md#full-run-planned-2026-12-24-waiting-for-the-
 ### T36: Three more clean tables (M)
 
 - [ ] Canada cars, Gapminder and county sales (September 2020) in `eval/tables/`, as CSV, with source, license, credit line, hash and every row we removed (the 11 county rows with no supplier)
-- [ ] A test proves each is clean: no missing values, no repeated rows, no spaces at the edges, no two spellings of one word, sensible ranges
+- [ ] County sales: the site sends 1,000 rows unless asked for more, so set the limit and confirm 11,578 rows before removing any; save the query and the date
+- [ ] A test proves each is clean: no missing values, no repeated rows, no spaces at the edges, no two spellings of one word, sensible ranges; `ingest` reads codes such as item codes as text, not numbers
 - Check: counts match plain DuckDB. If a table needs more than the listed removals, stop and ask
 - Files: `eval/tables/`, `tests/test_eval_tables_full.py`
 
 ### T37: Plant for any table (M)
 
 - [ ] One recipe per table (rules 13 to 16); two new types, only spaces and negative
-- Check: the old planting tests pass unchanged; for each table and seed the messy file differs from the clean one only where the key says; every type is under 5% of the rows
+- Check: the old planting tests pass unchanged; for each table and seed the messy file differs from the clean one only where the key says; every type is under 5% of the rows; each column has the same type as in the clean table after `ingest`; the "AI sees all" columns hold at most 20 values; no wrong spelling breaks rule 14
 - Files: `eval/plant.py`, `eval/recipes.py`, `tests/test_eval_plant_full.py`
 - Depends on: T36
 
 ### T38: Score the new cases (M)
 
-- [ ] Marks for the two new types, emptied and deleted apart, two misspelling lines
-- [ ] Average ± spread over rounds, per type and over all tables
-- Check: a tiny table counted by hand; the perfect and do-nothing cleaners on every table; the first-run table does not move
+- [ ] Marks for the two new types, emptied and deleted apart, two lines each for misspellings and capitals
+- [ ] The summary: % of good cells broken, tables counted equally in each round, then average ± spread over rounds
+- Check: a tiny table counted by hand; the perfect and do-nothing cleaners on every table (doing nothing finds 0, only-spaces cells included); the first-run table does not move
 - Files: `eval/score.py`, `eval/summary.py`, `tests/test_eval_score_full.py`
 - Depends on: T37
 
@@ -90,21 +91,21 @@ Plan: [plan.md, "Full run"](plan.md#full-run-planned-2026-12-24-waiting-for-the-
 
 - [ ] Simple rules with the two changes in the plan; the first run's rules still give the first run's score
 - [ ] One AI answer, two policies: yes to all and the careful manager
-- Check: a fix on 5% of the rows passes and one just above is refused; deleting rows by a condition is refused at any size; still 2 Qwen calls for both policies
+- Check: a fix on exactly 5% of the rows passes and one row more is refused (count ÷ rows, not the rounded percentage); an issue the AI set aside is never restored; deleting rows by a condition is refused at any size; still 2 Qwen calls for both policies
 - Files: `eval/cleaners.py`, `eval/manager.py`, `tests/test_eval_manager.py`
 - Depends on: T38
 
 ### T40: The locked box (M)
 
 - [ ] A pinned Docker image and one function that runs given code on a messy table
-- Check: tests with hostile code: it cannot get online, read a file from this computer, see a setting, change the messy table, or write outside its folder; an endless loop and a memory hog are stopped. No box is left running
+- Check: tests with hostile code: it cannot get online, read a file from this computer, see a setting, change the messy table, or write outside its folder; an endless loop, a memory hog, thousands of processes and a huge output are stopped. No box is left running. `return df` on all four tables finds 0 and breaks 0
 - Files: `eval/box/Dockerfile`, `eval/box.py`, `tests/test_eval_box.py`
 - Depends on: T36
 
 ### T41: The AI that writes any code (M)
 
-- [ ] Prompt, one reply field with the code, the row-label rule, and an error sent back on a crash (rules 20 and 21)
-- Check: with saved replies: good code is scored right; a crash is retried; reset row labels are noticed; three bad tries give "failed"
+- [ ] Prompt, one reply field with the code, the row-label rule, and an error sent back on a crash (rules 20 and 21). Through the existing `ask()`, with the box run as its `check`; `Prompt` is built in `eval/`, because `load_prompt` reads only `src/`
+- Check: with saved replies: good code is scored right; a crash is retried; reset or repeated row labels, new rows and missing columns are refused; no cell value is in the error sent back; three bad tries give "failed"
 - Files: `eval/coder.py`, `eval/prompts/coder_v1.txt`, `tests/test_eval_coder.py`, `tests/replies/eval_coder/`
 - Depends on: T38, T40
 
@@ -112,6 +113,7 @@ Plan: [plan.md, "Full run"](plan.md#full-run-planned-2026-12-24-waiting-for-the-
 
 - [ ] One command for all tables, rounds and cleaners; it goes on where it stopped, and never passes 60 Qwen calls over all restarts
 - [ ] One command that prints the summary and writes it for the results file
+- [ ] A sender that plays saved replies first and then calls Qwen: today's replay stops at a missing reply, and a restarted recording overwrites reply 1
 - Check: a full pass on saved or fake replies; a stop at the limit in the middle, then going on with no call made twice
 - Files: `eval/full.py`, `tests/test_eval_full.py`
 - Depends on: T39, T41
@@ -122,7 +124,8 @@ Plan: [plan.md, "Full run"](plan.md#full-run-planned-2026-12-24-waiting-for-the-
 
 ### T43: Trial, then the full run (S), by the planning session
 
-- [ ] Trial: all cleaners on one weather table with a seed not used in the full run; check by hand that nothing is broken
+- [ ] Everything free first: planting and simple rules on all 12 tables
+- [ ] Trial: all cleaners on county sales (weather already worked with real Qwen) with a seed not used in the full run. It checks that the parts work together, not the scores
 - [ ] The full run; report calls and tokens
 - [ ] `eval/results/full-run.md`: summary, one table per dataset, what went wrong and why, mistakes followed by hand, limits
 - Check: a separate script counts the scores again; scoring the saved run again gives the same summary

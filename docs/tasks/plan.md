@@ -137,36 +137,37 @@ Nothing here is built. Tasks: [todo.md](todo.md), T36 to T43. Order agreed with 
 |---|---|---|
 | 1 | **Simple rules no longer lowercase everything.** Words that differ only in capitals become the most common form (`WINE`, `Wine` → `WINE`) | The other tables have real capitals (`Asia`, `Acura`). Lowercasing would break every one of them and make the rules look far worse than they are. On weather the result is the same as before |
 | 2 | **Simple rules also turn only-spaces cells into missing.** | A normal rule, and that mistake type is new |
-| 3 | **An only-spaces cell counts as fixed when it becomes missing**, or gets its original word back | Missing is the honest answer |
+| 3 | **An only-spaces cell counts as fixed when it becomes missing**, or gets its original word back. Left as spaces, it is missed and not found. Planted in text columns only | Missing is the honest answer. In a number column, one such cell would turn the whole column into text: the wrong-type mistake we left out |
 | 4 | **"Removed" is shown in two parts: emptied, and whole row deleted.** Neither counts as fixed | The AI writing code may empty a wrong number, which textbooks recommend. Deleting the row also loses good cells |
-| 5 | **Misspellings get two lines:** columns where our AI sees every value (20 or fewer), and columns where it sees only the 5 most common | One line would hide the weak spot. In the second kind our system can hardly fix any, because it may only rename values it was shown |
+| 5 | **Misspellings and capitals get two lines each:** columns where our AI sees every value (20 or fewer), and columns where it sees only the 5 most common | One line would hide the weak spot. In the second kind our system can hardly fix any, because it may only rename values it was shown |
 | 6 | **A cleaner that gives no usable result after 3 tries** is scored as if it did nothing, and marked "failed" | Leaving it out would make it look better |
+| 7 | **Good cells broken is a percentage in the summary**, and the four tables count equally | County sales has 11,500 rows and would drown the other three |
 
 ### Build rules (on top of rules 1 to 12)
 
 | # | Rule | Why |
 |---|---|---|
-| 13 | Each table has a small recipe: which columns get which mistakes. The first run's recipe stays the default. | Its tests and its saved replies keep working |
-| 14 | 40 mistakes per type, 16 on the cars table (701 rows). Spelling gets that many in each of its two kinds of column. Still at most one per row. | Every type stays under 5% of the rows |
-| 15 | Negative numbers are planted only where they can never be real: rain, wind, engine size, fuel use, CO2, life expectancy, population, income. Never in county sales. | County sales has real negatives |
-| 16 | Extreme numbers follow rule 5. If too few cells in a column fit, the other number columns take the rest, and the answer key shows it. | In Gapminder only the largest countries' population × 10 leaves the real range |
+| 13 | Each table has a small recipe: which columns get which mistakes. A column where the AI should see every value holds at most 20 different ones after planting. Every column keeps its clean type after `ingest`. The first run's recipe stays the default. | Its tests and its saved replies keep working |
+| 14 | 40 mistakes per type, 16 on the cars table (701 rows). Spelling gets that many in each of its two kinds of column. Still at most one per row. A wrong spelling is never another real value, never as close to two real ones (Niger, Nigeria), and never a one-letter code. | Every type stays under 5% of the rows |
+| 15 | Negative numbers are planted only where they can never be real: rain, wind, engine size, fuel use, CO2, life expectancy, population, income. Never a zero, and never in county sales. | County sales has real negatives |
+| 16 | Extreme numbers follow rule 5 and stay under 1% of the rows in each column. If too few cells in a column fit, the other number columns take the rest, and the answer key shows it. | In Gapminder only the largest countries' population × 10 leaves the real range |
 | 17 | Our AI is asked once per messy table. Both approval policies use that same answer. | A fair comparison, and no extra calls |
 | 18 | The manager is only asked about fixes that wait for a person. Lossless ones run by themselves, as in the app. | We measure the system as it is |
 | 19 | The locked box: no internet, the messy table read-only, one empty output folder, no other files, no settings or keys passed in, not an admin user, limits on time and memory. Tests try to break each of these. | Nobody has checked the code the AI writes |
 | 20 | The AI writes one function, `clean(df)`, and must keep the row labels. The labels are unusual numbers, so a reset is noticed and sent back as an error. | Rows must be matched by number, never by position |
-| 21 | It gets the same summary and the same rule flags as our Inspector, the same model and the same 3 tries. A crash is sent back as one line. | Only the freedom to write code differs |
+| 21 | It gets the same summary and the same rule flags as our Inspector, the same kinds of problems named in its prompt, the same model and the same 3 tries. After a crash it gets only the error's type and line number. | Only the freedom to write code differs. Error messages can quote cell values our own AI never saw |
 | 22 | Rounds use seeds 11, 12 and 13. Limits, seeds and prompts are fixed before the real run. If the trial forces a change, all scores start again from zero. | No tuning after seeing scores |
 | 23 | Every reply is saved and calls are counted across restarts. | The run can stop and go on without paying twice |
 
 ### What the result will show
 
-For each cleaner: found, fixed, softened, emptied, deleted and missed per mistake type, good cells broken, rows lost and how far off, per table. Then one summary over all four tables as average ± spread over the 3 rounds. The model runs at temperature 0, so the spread comes from different mistakes, not from Qwen changing its mind.
+For each cleaner: found, fixed, softened, emptied, deleted and missed per mistake type, good cells broken, rows lost and how far off, per table. Then one summary: the average of the four tables in each round, shown as average ± spread over the 3 rounds. The model runs at temperature 0, so the spread comes from different mistakes, not from Qwen changing its mind.
 
 ### Task order
 
 ```
 T36 tables → T37 plant → T38 score → T39 rules + manager → T40 locked box → T41 AI code → T42 full-run command
-→ review by a new session → fixes → T43 trial on 1 table, then the full run → STOP: look together
+→ review by a new session → fixes → T43 free parts, trial on 1 table, then the full run → STOP: look together
 ```
 
 T36 to T42 go in one pass by the build session, one commit per task.
@@ -187,7 +188,7 @@ None: every new test goes in a new file. Docker tests are skipped where the imag
 
 ### Paid Qwen calls (free quota)
 
-Trial 3, then 36 if nothing is retried; 60 at most in all.
+Trial 3, then 36 if nothing is retried. The limit of 60 leaves 21 for retries.
 
 ### Risks
 
