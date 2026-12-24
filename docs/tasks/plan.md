@@ -106,32 +106,112 @@ Only T35: 2 calls, plus a retry if a reply is not valid. It waits for the user's
 | Our system scores worse than hoped | Report it. The run exists to find out |
 | One run of one table can be luck | The results say so. Averages come with the full run |
 
-## Full run: decisions so far (talk still open, no tasks yet)
+## Full run (planned 2026-12-24, waiting for the user's review)
 
-Order agreed with the user on 2026-12-24: **full run first, then improve**, then the same run again for a before and after.
+Nothing here is built. Tasks: [todo.md](todo.md), T36 to T43. Order agreed with the user: **full run first, then improve**, then the same run again for a before and after.
+
+```
+4 clean tables × 3 rounds = 12 messy tables, each cleaned four ways:
+
+  messy table ─┬─ simple rules ────────────────────────────→ score
+               ├─ our AI suggests once ─┬─ yes to all ─────→ score
+               │                        └─ careful manager → score
+               └─ AI writes any code, run in a locked box ─→ score
+```
+
+### What was decided (user, 2026-12-24)
 
 | Topic | Decision |
 |---|---|
-| Tables | Four: Seattle weather, Canada fuel ratings 2025, Gapminder, and one month of Montgomery County [warehouse and retail sales](https://data.montgomerycountymd.gov/d/v76h-r7br) (public domain; September 2020 was checked by counts: 11,578 rows). Dry beans, online shoppers and Seoul bikes are left out |
-| Rounds | 3 per table, so 12 messy tables |
-| Careful manager | Refuses a fix that touches more than 5% of the rows, or that deletes rows that are not exact repeats. The 5% is set before any score is seen, and fewer than 5% of each mistake type is planted |
-| The AI writing any code | Runs in Docker: no internet, only the messy table and one empty output folder, a time and memory limit |
-| What that AI sees | The same summary our own AI sees, so only the freedom to write code differs |
-| Sessions | The planning session (Opus) does the runs, the same build session (Sonnet) builds, a new session (Sonnet) reviews before the real run |
+| Tables | Seattle weather, Canada fuel ratings 2025, Gapminder, and Montgomery County [warehouse and retail sales](https://data.montgomerycountymd.gov/d/v76h-r7br) for September 2020 |
+| Rounds | 3 per table: new random mistakes each time |
+| Mistakes | The four from the first run, plus cells with only spaces and impossible (negative) values |
+| Careful manager | Refuses a fix that touches more than 5% of the rows, or deletes rows that are not exact repeats |
+| The AI writing any code | Runs in Docker, and sees the same summary our own AI sees |
+| Qwen calls | 60 at most, the trial included. At the limit the run stops and asks |
+| Sessions | Planning session (Opus) does the runs; the same build session (Sonnet) builds; a new session (Sonnet) does one medium review before the real run |
 
-**After the full run, in the improvement step (the user asked to keep this in mind):** show some rows to **our own** AI and compare before and after. It answers whether not seeing the rows is what limits it (rain and wind in the first run).
+### New while planning: needs the user's yes
 
-Still to decide: the other four mistake types, and the limit on Qwen calls.
+| # | What | Why |
+|---|---|---|
+| 1 | **Simple rules no longer lowercase everything.** Words that differ only in capitals become the most common form (`WINE`, `Wine` → `WINE`) | The other tables have real capitals (`Asia`, `Acura`). Lowercasing would break every one of them and make the rules look far worse than they are. On weather the result is the same as before |
+| 2 | **Simple rules also turn only-spaces cells into missing.** | A normal rule, and that mistake type is new |
+| 3 | **An only-spaces cell counts as fixed when it becomes missing**, or gets its original word back | Missing is the honest answer |
+| 4 | **"Removed" is shown in two parts: emptied, and whole row deleted.** Neither counts as fixed | The AI writing code may empty a wrong number, which textbooks recommend. Deleting the row also loses good cells |
+| 5 | **Misspellings get two lines:** columns where our AI sees every value (20 or fewer), and columns where it sees only the 5 most common | One line would hide the weak spot. In the second kind our system can hardly fix any, because it may only rename values it was shown |
+| 6 | **A cleaner that gives no usable result after 3 tries** is scored as if it did nothing, and marked "failed" | Leaving it out would make it look better |
+
+### Build rules (on top of rules 1 to 12)
+
+| # | Rule | Why |
+|---|---|---|
+| 13 | Each table has a small recipe: which columns get which mistakes. The first run's recipe stays the default. | Its tests and its saved replies keep working |
+| 14 | 40 mistakes per type, 16 on the cars table (701 rows). Spelling gets that many in each of its two kinds of column. Still at most one per row. | Every type stays under 5% of the rows |
+| 15 | Negative numbers are planted only where they can never be real: rain, wind, engine size, fuel use, CO2, life expectancy, population, income. Never in county sales. | County sales has real negatives |
+| 16 | Extreme numbers follow rule 5. If too few cells in a column fit, the other number columns take the rest, and the answer key shows it. | In Gapminder only the largest countries' population × 10 leaves the real range |
+| 17 | Our AI is asked once per messy table. Both approval policies use that same answer. | A fair comparison, and no extra calls |
+| 18 | The manager is only asked about fixes that wait for a person. Lossless ones run by themselves, as in the app. | We measure the system as it is |
+| 19 | The locked box: no internet, the messy table read-only, one empty output folder, no other files, no settings or keys passed in, not an admin user, limits on time and memory. Tests try to break each of these. | Nobody has checked the code the AI writes |
+| 20 | The AI writes one function, `clean(df)`, and must keep the row labels. The labels are unusual numbers, so a reset is noticed and sent back as an error. | Rows must be matched by number, never by position |
+| 21 | It gets the same summary and the same rule flags as our Inspector, the same model and the same 3 tries. A crash is sent back as one line. | Only the freedom to write code differs |
+| 22 | Rounds use seeds 11, 12 and 13. Limits, seeds and prompts are fixed before the real run. If the trial forces a change, all scores start again from zero. | No tuning after seeing scores |
+| 23 | Every reply is saved and calls are counted across restarts. | The run can stop and go on without paying twice |
+
+### What the result will show
+
+For each cleaner: found, fixed, softened, emptied, deleted and missed per mistake type, good cells broken, rows lost and how far off, per table. Then one summary over all four tables as average ± spread over the 3 rounds. The model runs at temperature 0, so the spread comes from different mistakes, not from Qwen changing its mind.
+
+### Task order
+
+```
+T36 tables → T37 plant → T38 score → T39 rules + manager → T40 locked box → T41 AI code → T42 full-run command
+→ review by a new session → fixes → T43 trial on 1 table, then the full run → STOP: look together
+```
+
+T36 to T42 go in one pass by the build session, one commit per task.
+
+### Downloads (a yes to this plan covers these, nothing else)
+
+| What | Source | License | Size |
+|---|---|---|---|
+| Canada fuel ratings 2025 | [open.canada.ca](https://open.canada.ca/data/en/dataset/98f1a129-f628-4ce4-b24d-6f16bf24dd64) | Open Government Licence - Canada (credit needed) | about 61 kB |
+| Gapminder | [jennybc/gapminder](https://github.com/jennybc/gapminder), `gapminder.tsv` | CC0; Gapminder's own data CC BY 4.0 (credit needed) | 82 kB |
+| County sales, September 2020 only | [Montgomery County](https://data.montgomerycountymd.gov/d/v76h-r7br) | Public domain | about 1 MB (my estimate) |
+| Docker image `python:3.12-slim-bookworm`, pinned by its digest | [Docker Hub, official image](https://hub.docker.com/_/python) | Python license, plus Debian packages under their own | 45 MB |
+| `pandas` 3.1.2, `numpy` 2.5.5 and the small packages they need, only inside that image | [PyPI](https://pypi.org/project/pandas/) | BSD-3 (numpy also bundles MIT, Zlib, 0BSD and CC0 parts) | about 30 MB |
+
+### Tests that may change
+
+None: every new test goes in a new file. Docker tests are skipped where the image is missing, so GitHub's checks do not run them.
+
+### Paid Qwen calls (free quota)
+
+Trial 3, then 36 if nothing is retried; 60 at most in all.
+
+### Risks
+
+| Risk | What we do |
+|---|---|
+| A new table is not clean | Check it first (T36). Rows we remove are listed in its README. If it needs more than that, stop and ask |
+| The AI's code breaks the row labels | Rule 20 notices it and asks again |
+| Docker is not running | The full-run command checks first and stops with one clear line |
+| The careful manager never refuses anything | A possible result. We report it |
+| The county table has odd rows (deposits, supplies) | Kept as they are: real, not mistakes |
+
+### After the full run: the improvement step
+
+- Show some rows to **our own** AI and compare before and after (the user asked to keep this in mind). It answers whether not seeing the rows is what limits it.
+- Let it make a wrong number empty.
+- Then a small separate test for missing values and wrong types.
 
 ## Later, not in this plan
 
 Each gets its own talk:
 
-- **Full run:** about 6 tables, 3 rounds with averages, the careful manager beside yes to all, the AI writing any code (needs a safe place to run), the other four mistake types, columns with more than 20 different values.
 - **Real mess:** the hospital table's mistakes turned out to be planted too, so choose again; beers is not checked yet.
-- **Make a wrong number empty:** a new fix, added after the first scores so we can measure if it helps.
 - **Question test** (InfiAgent-DABench) and **ranking words** ("most", "smallest").
-- **Not answered yet:** measuring that the proposed `Quantity` fix varies from run to run. The full run's 3 rounds could cover it.
+- **Not answered yet:** measuring that the proposed `Quantity` fix varies from run to run. The full run does not cover it: each messy table is asked about once.
 
 ---
 

@@ -58,6 +58,81 @@ Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops
 
 - [ ] The user looks at both columns; then the talk about the full run
 
+## Full run (planned 2026-12-24)
+
+Plan: [plan.md, "Full run"](plan.md#full-run-planned-2026-12-24-waiting-for-the-users-review). T36 to T42 in one pass by the build session, one commit per task: tests first, then `/verify`.
+
+- [ ] The user has read the full-run plan and said yes
+
+### T36: Three more clean tables (M)
+
+- [ ] Canada cars, Gapminder and county sales (September 2020) in `eval/tables/`, as CSV, with source, license, credit line, hash and every row we removed (the 11 county rows with no supplier)
+- [ ] A test proves each is clean: no missing values, no repeated rows, no spaces at the edges, no two spellings of one word, sensible ranges
+- Check: counts match plain DuckDB. If a table needs more than the listed removals, stop and ask
+- Files: `eval/tables/`, `tests/test_eval_tables_full.py`
+
+### T37: Plant for any table (M)
+
+- [ ] One recipe per table (rules 13 to 16); two new types, only spaces and negative
+- Check: the old planting tests pass unchanged; for each table and seed the messy file differs from the clean one only where the key says; every type is under 5% of the rows
+- Files: `eval/plant.py`, `eval/recipes.py`, `tests/test_eval_plant_full.py`
+- Depends on: T36
+
+### T38: Score the new cases (M)
+
+- [ ] Marks for the two new types, emptied and deleted apart, two misspelling lines
+- [ ] Average ± spread over rounds, per type and over all tables
+- Check: a tiny table counted by hand; the perfect and do-nothing cleaners on every table; the first-run table does not move
+- Files: `eval/score.py`, `eval/summary.py`, `tests/test_eval_score_full.py`
+- Depends on: T37
+
+### T39: Simple rules and the careful manager (M)
+
+- [ ] Simple rules with the two changes in the plan; the first run's rules still give the first run's score
+- [ ] One AI answer, two policies: yes to all and the careful manager
+- Check: a fix on 5% of the rows passes and one just above is refused; deleting rows by a condition is refused at any size; still 2 Qwen calls for both policies
+- Files: `eval/cleaners.py`, `eval/manager.py`, `tests/test_eval_manager.py`
+- Depends on: T38
+
+### T40: The locked box (M)
+
+- [ ] A pinned Docker image and one function that runs given code on a messy table
+- Check: tests with hostile code: it cannot get online, read a file from this computer, see a setting, change the messy table, or write outside its folder; an endless loop and a memory hog are stopped. No box is left running
+- Files: `eval/box/Dockerfile`, `eval/box.py`, `tests/test_eval_box.py`
+- Depends on: T36
+
+### T41: The AI that writes any code (M)
+
+- [ ] Prompt, one reply field with the code, the row-label rule, and an error sent back on a crash (rules 20 and 21)
+- Check: with saved replies: good code is scored right; a crash is retried; reset row labels are noticed; three bad tries give "failed"
+- Files: `eval/coder.py`, `eval/prompts/coder_v1.txt`, `tests/test_eval_coder.py`, `tests/replies/eval_coder/`
+- Depends on: T38, T40
+
+### T42: The full-run command (M)
+
+- [ ] One command for all tables, rounds and cleaners; it goes on where it stopped, and never passes 60 Qwen calls over all restarts
+- [ ] One command that prints the summary and writes it for the results file
+- Check: a full pass on saved or fake replies; a stop at the limit in the middle, then going on with no call made twice
+- Files: `eval/full.py`, `tests/test_eval_full.py`
+- Depends on: T39, T41
+
+### Review (after T42)
+
+- [ ] One `/code-review medium` on the new `eval/` code in a new Sonnet session (needs the user's click); the build session fixes what holds up
+
+### T43: Trial, then the full run (S), by the planning session
+
+- [ ] Trial: all cleaners on one weather table with a seed not used in the full run; check by hand that nothing is broken
+- [ ] The full run; report calls and tokens
+- [ ] `eval/results/full-run.md`: summary, one table per dataset, what went wrong and why, mistakes followed by hand, limits
+- Check: a separate script counts the scores again; scoring the saved run again gives the same summary
+- Files: `eval/results/`, `docs/architecture.md`, `README.md`
+- Depends on: the review
+
+### Checkpoint G (after T43)
+
+- [ ] The user looks at the results; then the talk about the improvement step
+
 ---
 
 # Todo: milestone 6, chat and the app
