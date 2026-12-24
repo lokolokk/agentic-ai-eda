@@ -47,4 +47,4 @@ Agreed limits: no push or merge, no change to an existing test, no change to the
 
 ## Waiting for you
 
-- **The code review (Session C).** The app needs your click to start it. Nothing else was skipped.
+- Nothing is waiting. The code review ran on 2026-12-24 (user's click): no serious bug, two small fixes (rows 22 and 23).

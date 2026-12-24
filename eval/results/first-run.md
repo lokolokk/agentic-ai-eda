@@ -1,6 +1,6 @@
 # First eval run (2026-12-24)
 
-One clean table (Seattle weather, 1,461 days), 160 mistakes planted (seed 1), cleaned two ways and compared with the answer key. "Our system" is real Qwen (`qwen4-max`, 2 calls, 4,234 tokens in, 1,421 out) with every proposed fix approved. **The eval code has not been reviewed by a second session yet.** The numbers were counted a second time by a separate script and match.
+One clean table (Seattle weather, 1,461 days), 160 mistakes planted (seed 1), cleaned two ways and compared with the answer key. "Our system" is real Qwen (`qwen4-max`, 2 calls, 4,234 tokens in, 1,421 out) with every proposed fix approved. A fresh session reviewed the eval code and found no serious bug; two small fixes moved no number. Two separate scorers, written without the eval's own scoring code, gave the same marks.
 
 ## Scores
 
