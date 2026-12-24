@@ -1,8 +1,8 @@
 # Todo: milestone 7, the eval
 
-Plan: [plan.md](plan.md). First small run only. One task at a time; stop after each. Each task: tests first, then `/verify`, one `/code-review low`, a commit (not pushed). The milestone 6 and app lists are kept below.
+Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops (see the plan). Each task: tests first, then `/verify`, a commit (not pushed). One review at the end instead of one per task. The milestone 6 and app lists are kept below.
 
-- [ ] The user has read the plan and said yes
+- [x] The user has read the plan and said yes (2026-12-24)
 
 ### T30: The clean table (S)
 

@@ -1,6 +1,6 @@
 # Plan: milestone 7, the eval (planned 2026-12-24)
 
-Source: [M7 intent in prd.md](../prd.md#milestone-7-intent-confirmed-2026-12-24), [ADR-0011](../adr/0011-evaluate-on-injected-errors.md). Tasks: [todo.md](todo.md), T30 to T35. **Waiting for the user's review: nothing is built.** The milestone 6 and app plans are kept below.
+Source: [M7 intent in prd.md](../prd.md#milestone-7-intent-confirmed-2026-12-24), [ADR-0011](../adr/0011-evaluate-on-injected-errors.md). Tasks: [todo.md](todo.md), T30 to T35. **Approved by the user on 2026-12-24.** The milestone 6 and app plans are kept below.
 
 This plan covers only the **first small run**: one table, four mistake types, two cleaners. The full run gets its own talk after the first scores.
 
@@ -29,7 +29,7 @@ Good cells broken        60              4
 
 ## How the score works
 
-The idea of the marks was agreed on 2026-12-24. Rows marked **new** or **reworded** changed while planning and need the user's yes.
+The idea of the marks was agreed on 2026-12-24. Rows marked **new** or **reworded** changed while planning and got the user's yes the same day.
 
 | Word | Meaning | Example |
 |---|---|---|
@@ -82,7 +82,7 @@ T30 clean table → T31 plant → T32 score → T33 simple rules → STOP: first
                                              → T34 our system (saved replies) → T35 real run → STOP: look together
 ```
 
-One task at a time, stopping after each for the user's go.
+The user is away while this is built (agreed 2026-12-24): T30 to T34 go in one pass with no stops, in a build session (Sonnet). Then one `/code-review medium` on `eval/` and its tests in a fresh session (Sonnet), fixes by the build session, and T35 from the main session with at most 10 Qwen calls. Every choice not settled in this plan goes in [m7-decisions.md](m7-decisions.md), with how to undo it. Commit `before-eval` (a local tag) is the way back.
 
 ## Tests that may change
 
