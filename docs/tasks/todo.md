@@ -97,7 +97,7 @@ Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in
 
 ### T40: The locked box (M)
 
-- [ ] A pinned Docker image and one function that runs given code on a messy table
+- [x] A pinned Docker image and one function that runs given code on a messy table
 - Check: tests with hostile code: it cannot get online, read a file from this computer, see a setting, change the messy table, or write outside its folder; an endless loop, a memory hog, thousands of processes and a huge output are stopped. No box is left running. `return df` on all four tables finds 0 and breaks 0
 - Files: `eval/box/Dockerfile`, `eval/box.py`, `tests/test_eval_box.py`
 - Depends on: T36

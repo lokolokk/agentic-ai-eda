@@ -70,11 +70,17 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 117 | B | Negative numbers count as named if Qwen kept the flag about negative values, or named an outlier or an impossible value itself; the run saves the flags for this | Count any impossible-value issue | A kept flag about zeros says nothing about negatives | T38 |
 | 118 | B | Simple rules add the blank step only for a column that has only-spaces cells; capital forms are counted without edge spaces, ties go to lowercase | Always add it | A step with nothing to do would only add noise | T39 |
 | 119 | B | The careful manager's "no" is saved as a decision from `you` | A new source name | `src/` must not change, and it stands in for a person | T39 |
+| 120 | B | Box limits: 120 s, 1 GB memory with no swap, 128 processes, 2 CPUs, 50 MB of output, a 64 MB scratch folder | Looser or tighter | Far above what an 11,567-row table needs, small for this computer | T40 |
+| 121 | B | The code and row labels go in on stdin and the result comes out on stdout; only the copy of the table is mounted | Mount a writable folder | A Windows mount has no size limit, so the box writes nothing to this computer | T40 |
+| 122 | B | `/out` is a folder in memory the code may write to; nothing is read back from it | Read results from it | Rule 19 asks for one empty output folder | T40 |
+| 123 | B | In the box, whole numbers load as `int64`, decimals as `float64`, everything else (dates too) as text | Parse dates | What a plain `read_csv` gives anyone | T40 |
+| 124 | B | The image's name holds a hash of its files, and code runs only in that image | A fixed name | A changed box is never mistaken for the old one | T40 |
 
 ## Full run: commands that matter
 
 | Who | Command | What it did |
 |---|---|---|
+| B | `docker pull python:3.12-slim-bookworm`, then `uv run python -m eval.box build` | The box image, from the pinned digest and 4 packages pinned by hash |
 
 ## Waiting for you
 
