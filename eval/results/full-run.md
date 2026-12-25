@@ -82,6 +82,8 @@ Average of the four tables in each round, ± how much that moved over the 3 roun
 - Planted mistakes are easier than real ones. Two of the tables are well known, and Qwen may remember them.
 - The careful manager is a rule, not a person. Its 5% was set before any score was seen.
 - Missing values and wrong types were not tested.
+- Our Inspector's prompt gives "negative quantities that are really returns" as an example of a false alarm. The free code's prompt only says a flag may be a false alarm. So the 46 county returns it emptied may come from our missing hint, not from free code as such.
+- Only one model was tested, so these scores cannot say how much comes from Qwen and how much from the pipeline around it.
 
 ## Run it again, free
 
