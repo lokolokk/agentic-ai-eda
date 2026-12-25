@@ -1,17 +1,59 @@
-# Handoff: milestone 7, the eval
+# Handoff: milestone 7, the improvement step
 
-Written 2026-12-23, first two sections updated 2026-12-24. Claims below may be stale: check the repo before relying on them. Earlier hand-overs are in git history (`git log -p docs/tasks/handoff.md`).
+Updated 2026-12-25, after the full eval run. Everything below "What M6 left" is older: check it against the repo.
 
 ## Where things stand
 
 - M1 to M6, the app and the new look are merged (PR #9, `7ca6591`).
-- M7 is on the local branch `m7-eval`, not pushed. Both runs are done: `eval/results/first-run.md` and `eval/results/full-run.md`. The next step is the talk about the results (Checkpoint G), then the improvement step in `plan.md`.
-- Old branches lost their `claude/` prefix and random ending on 2026-12-23 (`claude/m6-build-938a60` is now `m6-build`).
+- M7 is on the local branch `m7-eval`, **not pushed, no PR**. Way back: tags `before-eval` and `before-full-run`.
+- Two eval runs are done and reviewed: [first run](../../eval/results/first-run.md), [full run](../../eval/results/full-run.md). Choices made on the way: [m7-decisions.md](m7-decisions.md).
+- Full-run result in one line: the approval step prevents most damage (good cells broken 1.91% → 0.22%), but our system does **not yet** beat simple rules on finding mistakes (71.8% with the careful manager, 77.6% with yes to all, rules 76.9%), nor free code on damage. Both PRD goals: not met.
+- Qwen calls: 39 of the agreed 60 are used, counted in `runs/eval-full/calls.jsonl`. `runs/` is not in git and lives only in this worktree: never delete it.
 
-## Next
+## Next: the improvement step (talk first, nothing is planned or built)
 
-1. Look at the full-run results with the user, agree on the improvements, then run the same eval again for a before and after.
-2. Still unticked from the app: Checkpoint D and the click-through in T29.
+The user is choosing the order. Three candidates, one at a time, the eval again after each:
+
+| | Improvement | Why | My estimate for "found", careful manager |
+|---|---|---|---|
+| **A** (recommended first) | A new fix that empties a wrong number, instead of deleting its row | 1,844 of the 2,227 good cells broken by yes to all came from deleted rows; the manager refuses those, so 46% of negatives stay | +5 to 6 points |
+| **B** | Code always trims spaces and empties only-spaces cells | The AI set a real spaces flag aside in 3 of 12 tables, an only-spaces one in 2 | +3 to 4 points |
+| **C** | Show our own AI some rows | The user asked twice to keep this in mind. The AI never noticed extreme rain, wind or sales in the full run | unknown |
+
+A and B together might reach about 81%, above the rules. These are estimates, not results. The user understands A (empties only the wrong cell, the other 5 stay) and was told it raises "found" and "emptied", not "fixed".
+
+**What was offered to the user, last message:** run only our system again on the same 12 messy tables (rules and free code are reused); try weather first; B may need no Qwen calls; at the very end, one check on freshly planted mistakes for the old and the new version (about 48 calls), because A and B were chosen by looking at these 12 tables. A new call limit has to be agreed. Then: "Shall I write a short plan for A and B?" They answered by asking for this new session, so ask for the go again.
+
+Things the plan for A and B must settle:
+
+- `src/` changes this time: a new operation needs the schema, planner prompt, impact, clean, cell check, approval texts and the app. Make `planner_v2.txt`; do not edit `planner_v1.txt` in place.
+- Which existing tests change (needs the user's yes, line by line), and which recorded replies go stale and need paid re-recording.
+- Keep the "before": the full-run results replay only with the code at `b4d304d`, and `eval.full` treats a table folder as finished if its messy file is the same. The "after" needs its own folder, and the call count must go on.
+- The careful manager's rule stays as it is, and so do the scoring rules.
+- A's risk: the AI empties real negatives (county returns). Our Inspector prompt names returns as an example of a false alarm; the free code's prompt does not (a limit written in `full-run.md`).
+
+## How we work in M7 (agreed with the user)
+
+- **Sessions:** the planning session (Opus) talks with the user, does the eval runs and writes up results; it writes no code. The build session (Sonnet, `local_103b0d54-ab87-4ac5-9005-386acecb897b`) writes and fixes all code. Reviews: a fresh session, Sonnet for `/code-review medium`, Haiku for low; one medium review before a real run. All share this worktree, one writer at a time.
+- Starting a session from an automated turn is refused: put up a card and ask the user for one click.
+- The build session reports to the session that started it (the previous planning session). When you message it, pass `notify_when_idle: true`, then read its result with `list_events`.
+- **Talk first.** Discuss each new step, one question at a time with a recommended answer, and give choices as a plain-text table (A, B, C), not a pop-up: the user often reads on another device and rejected the pop-up.
+- **Explain** with real examples from the project's own files and runs, in short plain words. The user is a data science major with ADHD and asks "why" before agreeing; answer that, then ask again.
+- **Check before you believe:** recount scores with a script that shares no code with `eval/score.py`. The ones used so far are in the shared notes folder, `m7-recount/` (`recount_full.py <rules|yes|careful|code>`, with `SEEDS="seed-11 ..."`; `detail.py`).
+- Be honest about results, limits and changed opinions. A wrong explanation in the first write-up of the full run was caught only by looking at what the Inspector really said.
+- Real Qwen runs: say the number of calls first, stay within the agreed limit, report calls and tokens. Command: `uv run --env-file ../../../.env python -m eval.full run` from this folder's top. Never read `.env`. The box needs Docker running; other containers belong to the user.
+
+## Still to come in M7
+
+- README: add the eval scores (waits until the user is happy with the results).
+- A small separate test for missing values and wrong types.
+- The real-mess test: hospital's mistakes are planted too, so choose another table; beers is not checked.
+- The question test (InfiAgent-DABench) and ranking words ("most", "smallest").
+- Comparing models (same pipeline, another Qwen model): came up on 2026-12-25, not decided.
+- Not answered: the `Quantity` fix that varies from run to run.
+- Before the PR: `/code-review medium`, then the user's yes to push. Still unticked from the app: Checkpoint D and the click-through in T29.
+
+## The app: notes
 
 Look and behavior: `design.md`, ADR-0020, `plan.md` Phase 6. Streamlit selectors that depend on 1.68's page structure are listed in `plan.md`, T22 trial results.
 
@@ -43,12 +85,6 @@ Look and behavior: `design.md`, ADR-0020, `plan.md` Phase 6. Streamlit selectors
   - `result.csv` defuses cells that start like a spreadsheet formula (`=`, `+`, `-`, `@`: a leading `'`);
   - typing the hint `y/n` (or `yes/no`, `y n`) at the approval prompt is no longer a yes (it asks again; `n/a` also asks again);
   - the PRD, ADR-0017 and plan rule 10 now say the 10-second SQL limit stops most queries.
-
-## M7: what it is
-
-The eval (ADR-0011): `eval/` injects known errors (seeded, each logged) into clean tables, runs the pipeline, and scores detection, repair and collateral damage against two baselines (rules-only, LLM writes free code), with a real-error control (still open: hospital's errors turned out to be planted, see ADR-0011) and an InfiAgent-DABench slice for the analysis layer. Results are mean ± std over 3 seeds, per error type. PRD: it is the headline result. Also in M7 (PRD "Out of scope" list): **ranking words** ("the smallest country shown", "next largest", "most", "highest") pass the claim check today, because code checks numbers, not words. Real Qwen runs use the user's free quota; still say what a run does and report calls and tokens.
-- The **planner rule** about a missing id (`planner_v1.txt`: never fill an id; a question about what the id names drops those rows) was checked on 2 real runs per case, not measured. The M7 eval on injected errors measures it.
-- The first small run is planned: `plan.md` and `todo.md`, top section. Decisions: `prd.md`, Milestone 7 intent.
 
 ## Known limits (not fixed in M6, ordered by what matters first)
 
