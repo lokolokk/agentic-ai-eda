@@ -232,3 +232,16 @@ def test_without_a_version_everything_is_as_before(
         "output_tokens",
         "finish_reason",
     }
+
+
+def test_a_reply_without_a_number_adds_no_tokens(qwen: Qwen, capsys: pytest.CaptureFixture) -> None:
+    assert _run("old") == 0
+    saved = _base() / "old" / "seattle-weather" / "seed-11" / "replies" / "code" / "coder.1.json"
+    reply = json.loads(saved.read_text(encoding="utf-8"))
+    del reply["call"]  # as a reply saved without --version is
+    saved.write_text(json.dumps(reply), encoding="utf-8")
+    capsys.readouterr()
+
+    assert _run("old", "--saved-only") == 0
+
+    assert "Tokens so far: 600 of" in capsys.readouterr().out

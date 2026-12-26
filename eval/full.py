@@ -84,7 +84,8 @@ class Ledger:
         paid: dict[int, int] = {}
         for path in self.versions.glob("*/*/*/replies/*/*.json"):
             reply = json.loads(path.read_text(encoding="utf-8"))
-            paid[reply["call"]] = (reply["input_tokens"] or 0) + (reply["output_tokens"] or 0)
+            if "call" in reply:  # without a number it was not a call of this count
+                paid[reply["call"]] = (reply["input_tokens"] or 0) + (reply["output_tokens"] or 0)
         return sum(paid.values())
 
     def take(self, what: str) -> int:
