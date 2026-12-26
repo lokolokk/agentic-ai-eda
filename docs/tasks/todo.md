@@ -202,16 +202,16 @@ One task, because the new operation makes the recorded replies stale until they 
 
 ### T49: Final check (S), paid, by the planning session
 
-- [ ] Free first: planting and simple rules on rounds 14 to 16
-- [ ] Old version from the tag `before-ab` (`git switch --detach before-ab`, then back with `git switch m7-eval`; `runs/` is not in git and stays): 24 calls
-- [ ] Version ab: 24 calls. Version a from the tag `after-a` with the replies of ab: 0 calls
+- [x] Free first: planting and simple rules on rounds 14 to 16
+- [x] Old version from the tag `before-ab` (`git switch --detach before-ab`, then back with `git switch m7-eval`; `runs/` is not in git and stays): 26 calls (2 retries)
+- [x] Version ab: 27 calls (3 retries). Version a from the tag `after-a` with the replies of ab: 0 calls
 - Check: the simple rules' scores are the same under all versions; the scores counted again; calls and tokens reported
 - Depends on: Checkpoint I
 
 ### T50: Write-up (S), by the planning session
 
-- [ ] `eval/results/improvement-run.md` as described in the plan, with the rules decided beforehand and whether each was met; the saved replies in `eval/results/`
-- [ ] `architecture.md`, `handoff.md`. The README waits until the user has seen the results
+- [x] `eval/results/improvement-run.md` as described in the plan, with the rules decided beforehand and whether each was met; the saved replies in `eval/results/`
+- [x] `architecture.md`, `handoff.md`. The README waits until the user has seen the results
 - Check: every number comes from a saved summary; six mistakes followed by hand
 - Depends on: T49
 

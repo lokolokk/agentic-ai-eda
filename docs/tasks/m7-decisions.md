@@ -98,6 +98,14 @@ Way back to before this code: the local tag `before-full-run`. Limits: the same 
 | 145 | A | The replies of the full run are saved in `eval/results/full-run-replies/` | Keep them only in `runs/` | Anyone can repeat the run free. They hold only words about public tables | 3cdb838 (T43) |
 | 146 | A | An "all mistakes found" line in the results, counted by a separate script; the four tables count equally | Only the lines per type | The project goal is about finding mistakes overall. The results say it depends on the mix we planted | 3cdb838 (T43) |
 | 147 | A | The README is not changed yet | Add the scores now | The user has not seen them | 3cdb838 (T43) |
+| 148 | A | Tokens are counted once per paid call: each saved DeepSeek reply keeps its number in the shared call file | Add up all saved replies | Replies are copied between versions; a plain sum would have hit the 500,000 limit falsely in the final check | e6f3756 (T44) |
+| 149 | A | In `planner_v2` an old rule points to "the missing id rule below" instead of "next rule" | Leave the plan's two changes only | The new rule sits in between, so the pointer was wrong | 9fb3a86 (T46) |
+| 150 | A | The test replies were recorded again with 13 Qwen calls, not 3 | Tell Qwen to leave zero prices alone | Qwen now empties 12 zero prices in the sample: no customer, no description. Two lines in existing tests added with the user's yes (2026-12-26) | db480ab, e7bc2cd (T46) |
+| 151 | B | A re-clean compares a condition on a number column as a number (`0` = `0.0`) (**the user's yes, 2026-12-26**) | Keep comparing text | The app asked twice about the same fix | e7bc2cd (T46) |
+| 152 | B | A paid run is refused if any version was answered by another model; a date must be one DuckDB can read | Only check the version's own folder; accept what Python reads | Found by the medium review | 6242131 (review) |
+| 153 | A | Not fixed: a re-clean may keep an old yes for whole numbers above 2^53 that differ only in how they are written | Fix it | Too rare to matter now | - |
+| 154 | B | Every answer of the AI to the two space flags is replaced by code's fix, except a trim that already runs by itself | Keep a wrong fix next to code's | It would run on top of it, such as filling the cells just emptied | d610a76, f6e1832 (T48) |
+| 155 | A | Version a is not asked again on rounds 14 to 16: it replays the answers of ab | 24 more calls | Planned that way; A and B send the AI the same questions | - (T49) |
 
 ## Full run: commands that matter
 

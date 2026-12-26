@@ -10,9 +10,18 @@ Updated 2026-12-26, after planning A and B. Everything below "What M6 left" is o
 - Full-run result in one line: the approval step prevents most damage (good cells broken 1.91% → 0.22%), but our system does **not yet** beat simple rules on finding mistakes (71.8% with the careful manager, 77.6% with yes to all, rules 76.9%), nor free code on damage. Both PRD goals: not met.
 - Qwen calls: 39 of the agreed 60 are used, counted in `runs/eval-full/calls.jsonl`. `runs/` is not in git and lives only in this worktree: never delete it.
 
-## Next: the improvement step (approved, T44 built)
+## The improvement step is done (T44 to T50, 2026-12-26)
 
-Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Tasks: [todo.md](todo.md), T44 to T50. **Approved by the user on 2026-12-26**, with the test changes in lines 1 to 3 under "Needs the user's yes". T44 is built and checked (`e6f3756`, `fdf3a23`), tag `before-ab`. T45 is done (2026-12-26): 42 calls and 113,295 tokens so far, scores in `runs/eval-deepseek/old/summary.txt`, counted again by a separate script with no difference. Checkpoint H: the user said go on. T46 is built and tested (`ed01f99` to `e7bc2cd`), Qwen's test replies are recorded again (13 calls). T47 is done: version a is scored (`runs/eval-deepseek/a`), tag `after-a` on `6242131`. T48 is done: B is built, tag `after-ab` on `f6e1832`; ab scores the same as a on rounds 11 to 13. Next: T49, the final check. On 2026-12-26 the user gave permission in advance for everything up to T50, within the plan's limits; a push, another existing test, or a stop rule in the plan still needs a yes. Session B is `local_7bc1bf0b-f3ad-4c96-b7e2-12851c0891c0`, waiting for T46.
+Results: [improvement-run.md](../../eval/results/improvement-run.md). Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Choices: [m7-decisions.md](m7-decisions.md), rows 148 to 155.
+
+- **Result in one line:** with the careful manager and A, our system finds 76.3% of the mistakes on new messy tables (old: 66.5%, simple rules: 77.1%) and breaks 0.06% of good cells (rules: 3.24%). B changed no score. PRD goal 1: still not met, by 0.8 point.
+- **Known cost of A:** in 2 of 6 county tables the AI emptied real returns (29 cells).
+- **Next: Checkpoint J with the user.** Then the talk about C (show our AI some rows), extreme numbers, a stronger model, and the rest of M7.
+- Commits: old = `fdf3a23` (tag `before-ab`), a = `6242131` (`after-a`), ab = `f6e1832` (`after-ab`). The tags are local.
+- DeepSeek: 119 of 130 calls and 342,701 of 500,000 tokens used, in `runs/eval-deepseek/`. More calls need a new yes.
+- The user's permission in advance (2026-12-26) covered T47 to T50 only. A push, another existing test, or new calls need a yes.
+- Session B (build) is `local_7bc1bf0b-f3ad-4c96-b7e2-12851c0891c0`, session C (review) `local_88c625fa-0d6d-4027-9460-bfb8a460814d`; both idle, nothing left to do.
+- Two test runs at the same time make the Docker box tests fail falsely (the stop hook runs `pytest -x` too): look for a running `pytest` first.
 
 Agreed with the user in chat on 2026-12-26:
 
@@ -43,7 +52,7 @@ Agreed with the user in chat on 2026-12-26:
 - The question test (InfiAgent-DABench) and ranking words ("most", "smallest").
 - Comparing models (same pipeline, another Qwen model): came up on 2026-12-25, not decided.
 - Not answered: the `Quantity` fix that varies from run to run.
-- Before the PR: `/code-review medium` on what changed after the tag `after-a`, then the user's yes to push. Still unticked from the app: Checkpoint D and the click-through in T29.
+- Before the PR: `/code-review medium` on what changed after the tag `after-a` (improvement B), then the user's yes to push. Still unticked from the app: Checkpoint D and the click-through in T29.
 
 ## The app: notes
 
