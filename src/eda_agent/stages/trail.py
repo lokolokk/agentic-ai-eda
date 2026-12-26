@@ -58,8 +58,10 @@ def trail(
         theirs = [op for op in plan.operations if not code_fix(op.issue_id)]
         lines.append(_plan_line(question, inspected, theirs))
         if own:
-            fixes = f"{len(own)} {'fix' if len(own) == 1 else 'fixes'}"
-            text = f"Added {fixes} for spaces that run by themselves"
+            if len(own) == 1:
+                text = "Added 1 fix for spaces that runs by itself"
+            else:
+                text = f"Added {len(own)} fixes for spaces that run by themselves"
             lines.append(TrailLine(CODE, text, [describe(op) for op in own]))
         if (asked := _approve_line(plan, decisions)) is not None:
             lines.append(asked)

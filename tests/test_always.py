@@ -320,3 +320,13 @@ def test_the_cells_are_cleaned_and_the_report_says_code_did_it(run: dict) -> Non
         ("You decided", "Approved 0 of 1"),
     ]
     assert lines[0].detail == ["drop rows where qty < 0"]
+
+
+def test_one_code_fix_is_said_as_one() -> None:
+    plan, inspected = always_fix(planned([]), FLAGS[:1], said([]))
+
+    lines = trail(
+        question=None, inspected=inspected, plan=plan, decisions=[], cleaning=None, insights=None
+    )
+
+    assert lines[1].text == "Added 1 fix for spaces that runs by itself"
