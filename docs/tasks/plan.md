@@ -315,16 +315,17 @@ Here A, B and C are sessions, not the improvements with the same letters.
 | Session | Model | Job |
 |---|---|---|
 | **A**, planning | Opus | Talks with the user, does every paid run and the write-up. No code |
-| **B**, one new build session for T44, T46 and T48 | Sonnet | Builds, tests, commits, and fixes what a review finds |
-| **C**, a new one for each review | Haiku for low, Sonnet for medium | Only reads, then reports to A |
+| **B**, one new build session for T44, T46 and T48 | Sonnet | Builds, tests, commits, runs its own `/code-review low` on T44 and T48, and fixes what a review finds |
+| **C**, one fresh review session, once | Sonnet | One `/code-review medium` when T44 and T46 are done. Only reads, then reports to A |
 
 ```
-B builds T44 → C low    → B fixes → A: T45
-B builds T46 → C medium → B fixes → A: T47
-B builds T48 → C low    → B fixes → A: scores ab, then T49 and T50
+B builds T44, own low review, fixes             → A: T45
+B builds T46 → C medium on T44 and T46 → B fixes → A: T47
+B builds T48, own low review, fixes             → A: scores ab, then T49 and T50
 ```
 
-- One review per task, never two over the same code. The medium one covers the changes in `src/` and `eval/` since `before-ab`.
+- A fresh review session comes once per phase, not once per task (user, 2026-12-26). It comes before T47, because a bug in A found later would waste 24 calls. It covers the changes in `src/` and `eval/` since commit `79bfaea`. T46 gets no low review, because the medium one follows at once.
+- The medium review before the PR covers only what changed in `src/` and `app/` after the tag `after-a`.
 - A starts B and C and keeps them linked, because it needs their results. Not the old build session of T30 to T42: it is linked to an old planning session and could wake that one.
 - All work in this folder on `m7-eval`, one at a time: `runs/` is not in git and exists only here. B and C are idle while A runs anything, above all during T49, when A switches to an older tag.
 

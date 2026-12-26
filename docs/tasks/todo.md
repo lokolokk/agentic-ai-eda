@@ -138,7 +138,7 @@ Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in
 
 ## Improvement step: A and B (planned 2026-12-26)
 
-Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Each build task: tests first, then `/verify`, one commit, not pushed, then one review in a new session (who does what: "Sessions" in the plan).
+Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Each build task: tests first, then `/verify`, one commit, not pushed (who builds and who reviews: "Sessions" in the plan).
 
 - [x] The user said yes to this plan and to lines 1 to 3 under "Needs the user's yes" (2026-12-26). Line 4 is asked when it happens
 
@@ -149,7 +149,7 @@ Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-202
 - [ ] A command that prints the model's name and nothing else from the settings
 - Check: `test_eval_full.py` passes unchanged; new tests: another model is refused, the count goes on over two folders, both limits stop the run before the call is sent; no change in `src/`
 - Files: `eval/full.py`, `tests/test_eval_versions.py`
-- Review: one `/code-review low` (Haiku). Then, after its fixes: local tag `before-ab`
+- Review: one `/code-review low` in the build session. Then, after its fixes: local tag `before-ab`
 
 ### T45: Trial, then the old version (S), paid, by the planning session
 
@@ -178,7 +178,7 @@ One task, because the new operation makes the recorded replies stale until they 
 
 ### T47: Run version a (S), paid, by the planning session
 
-- [ ] Before the run: one `/code-review medium` (Sonnet) on the changes in `src/` and `eval/` since `before-ab`, and its fixes. It is the only review of T46. Then the local tag `after-a`
+- [ ] Before the run: one `/code-review medium` in a fresh Sonnet session, on the changes in `src/` and `eval/` since commit `79bfaea` (T44 and T46), and its fixes. T46 gets no other review. Then the local tag `after-a`
 - [ ] Rounds 11 to 13: 24 calls
 - Check: the simple rules' scores are the same as in old; how many Inspector answers differ from old; real county negatives emptied; the scores counted again
 - Depends on: T46
@@ -190,7 +190,7 @@ One task, because the new operation makes the recorded replies stale until they 
 - [ ] ADR-0013, `architecture.md`, glossary
 - Check: the real failures as tests: flag set aside and no fix (county 12), set aside with the right fix (Gapminder 11), set aside with the wrong fix (Gapminder 13), kept but skipped (county 13); never two of one kind on one column; a clean table gets nothing; a dismissed negative flag still waits for a person; recorded tests pass unchanged
 - Files: `stages/always.py`, `steps.py`, `approval.py`, `stages/report.py`, `tests/test_always.py`
-- Review: one `/code-review low` (Haiku). Then, after its fixes: local tag `after-ab`
+- Review: one `/code-review low` in the build session. Then, after its fixes: local tag `after-ab`
 - [ ] Score ab free: copy the saved replies of `a` into `ab`, run with `--saved-only`
 - Check: 0 calls, and no "no longer fits"; extra spaces and only-spaces cells are 100% fixed
 - Depends on: T47

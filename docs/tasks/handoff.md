@@ -24,7 +24,7 @@ Agreed with the user in chat on 2026-12-26:
 
 ## How we work in M7 (agreed with the user)
 
-- **Sessions:** the table is in the plan, ["Sessions"](plan.md#sessions). Session A (planning, Opus) starts session B (one new build session, Sonnet) and a new C for each review (Haiku for low, Sonnet for medium), and keeps them linked. All share this worktree, one writer at a time. Do not message the old build session (`local_103b0d54-...`): it is linked to an old planning session.
+- **Sessions:** the table is in the plan, ["Sessions"](plan.md#sessions). Session A (planning, Opus) starts session B (one new build session, Sonnet), which runs its own `/code-review low`, and later one fresh session C (Sonnet) for the single medium review before T47. Both stay linked. All share this worktree, one writer at a time. Do not message the old build session (`local_103b0d54-...`): it is linked to an old planning session.
 - **Why so:** the planning chat stays free of code, usage limits matter to the user, and each linked session wakes the one that started it, which then reads its whole chat again. So give session B a complete brief, let it finish a task in one turn, and start nothing that A does not need back. The full "link or detach" rule is in `CLAUDE.md` on the branch `prompt-cleanup`, not yet here.
 - Put in every brief for B: the task in `todo.md` and its plan section, never edit an existing test without the user's yes, no Claude attribution in commits, no push, no model calls, never delete `runs/`.
 - Starting a session from an automated turn is refused: put up a card and ask the user for one click.
@@ -43,7 +43,7 @@ Agreed with the user in chat on 2026-12-26:
 - The question test (InfiAgent-DABench) and ranking words ("most", "smallest").
 - Comparing models (same pipeline, another Qwen model): came up on 2026-12-25, not decided.
 - Not answered: the `Quantity` fix that varies from run to run.
-- Before the PR: `/code-review medium`, then the user's yes to push. Still unticked from the app: Checkpoint D and the click-through in T29.
+- Before the PR: `/code-review medium` on what changed after the tag `after-a`, then the user's yes to push. Still unticked from the app: Checkpoint D and the click-through in T29.
 
 ## The app: notes
 
