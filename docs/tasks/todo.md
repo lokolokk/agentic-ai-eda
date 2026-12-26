@@ -192,7 +192,7 @@ One task, because the new operation makes the recorded replies stale until they 
 - Check: the real failures as tests: flag set aside and no fix (county 12), set aside with the right fix (Gapminder 11), set aside with the wrong fix (Gapminder 13), kept but skipped (county 13); never two of one kind on one column; a clean table gets nothing; a dismissed negative flag still waits for a person; recorded tests pass unchanged
 - Files: `stages/always.py`, `steps.py`, `approval.py`, `stages/report.py`, `tests/test_always.py`
 - Review: one `/code-review low` in the build session. Then, after its fixes: local tag `after-ab`
-- [ ] Score ab free: copy the saved replies of `a` into `ab`, run with `--saved-only`
+- [x] Score ab free (2026-12-26: 0 calls; every score the same as a, because the AI had already fixed every space in these 12 tables): copy the saved replies of `a` into `ab`, run with `--saved-only`
 - Check: 0 calls, and no "no longer fits"; extra spaces and only-spaces cells are 100% fixed
 - Depends on: T47
 
