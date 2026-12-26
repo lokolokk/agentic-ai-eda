@@ -169,10 +169,10 @@ Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-202
 
 One task, because the new operation makes the recorded replies stale until they are recorded again.
 
-- [ ] `empty_cells_where` from the schema to the cleaned file: schema and its checks, the Planner's checks, count, words for the card, cleaning order, and the re-clean rule that lets one column have two of them (`steps.py`, `_left_out`)
-- [ ] `planner_v2.txt` with the two changes in the plan
+- [x] `empty_cells_where` from the schema to the cleaned file: schema and its checks, the Planner's checks, count, words for the card, cleaning order, and the re-clean rule that lets one column have two of them (`steps.py`, `_left_out`)
+- [x] `planner_v2.txt` with the two changes in the plan
 - [ ] Recorded test replies made again by the planning session, with `qwen4-max` (the user's yes covers at most 20 calls and 80,000 tokens)
-- [ ] ADR-0014 (order), `prd.md` (nine operations), `architecture.md`, glossary
+- [x] ADR-0014 (order), `prd.md` (nine operations), `architecture.md`, glossary
 - Check: on a tiny table, `wind < 0` empties exactly those cells and removes no row; a missing value stays as it is; with a limit on the same column the cell ends empty; `is_missing` and an empty value are refused; text with `<` is refused; the cell check passes it, and undoes a faulty one; the careful manager allows 5% and refuses one row more; recorded tests pass
 - Files: `schemas.py`, `agents/planner.py`, `prompts/planner_v2.txt`, `stages/impact.py`, `stages/clean.py`, `approval.py`, `steps.py`, `tests/test_empty_cells.py`
 - Depends on: Checkpoint H

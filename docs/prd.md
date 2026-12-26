@@ -167,7 +167,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - `--question` only re-ranks issues and fixes in M3. It is answered in M5, after cleaning. The eval runs without it.
   - Issues: code rules flag the obvious ones. The LLM ranks, explains and adds issues; code drops additions whose column or kind is unknown. The LLM may soft-dismiss a rule flag with a reason; the user sees it and can restore it.
   - Profile adds: counts of negatives, zeros, leading or trailing spaces, and inf/nan; top values, value shapes (letters → A, digits → 9), std, text length min/max, blank count (empty or whitespace-only text; CSV ingest already turns empty cells into missing), constant flag, all-unique flag. Text columns with 20 distinct values or fewer list all values; otherwise the 5 most common. A text column where every value is different lists none, and shapes are skipped for values longer than 20 characters. Stored values are cut to 50 characters. The LLM labels what a column means in Inspector.
-  - Fix whitelist (8): `trim_whitespace`, `parse_type`, `drop_duplicates`, `fill_missing`, `merge_categories`, `cap_outliers`, `drop_rows_where`, `blank_to_missing` (whitespace-only text becomes missing; renamed from `empty_to_missing` on 2026-12-12 because empty cells already load as missing). Code decides which are lossless (auto) and which ask.
+  - Fix whitelist (9 since 2026-12-26: `empty_cells_where` makes the cells of one column missing where a condition holds and keeps the rows; it always asks; 8 before): `trim_whitespace`, `parse_type`, `drop_duplicates`, `fill_missing`, `merge_categories`, `cap_outliers`, `drop_rows_where`, `blank_to_missing` (whitespace-only text becomes missing; renamed from `empty_to_missing` on 2026-12-12 because empty cells already load as missing). Code decides which are lossless (auto) and which ask.
   - Approval: one destructive fix at a time, y/n/note. `--yes` approves all. A note is recorded only; `n` always skips the fix.
   - Tests: hand-written fake replies for odd cases, recorded Qwen replies for normal runs, `pytest -m live` by hand.
   - The user approved updating 5 existing tests (`test_stub_agents`, `test_graph`, `test_report`, `test_profile`, `test_cli`), expected values only.
@@ -193,7 +193,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
 - **Why now:** charts and insights (M5) must run on cleaned data, and the eval (M7) needs the exact count of damaged cells.
 - **Success:** the sample cleans end to end on saved replies with counts that match hand counts; `/verify` passes; the PR has green CI and is merged by the user.
 - **Decisions (interview and grill, 2026-12-14):**
-  - Fixed order by kind: merge, trim, blank→missing, drop duplicates, drop rows, cap, fill, convert (ADR-0014). The ranking only decides the prompt order.
+  - Fixed order by kind: merge, trim, blank→missing, drop duplicates, drop rows, empty cells, cap, fill, convert (ADR-0014). The ranking only decides the prompt order.
   - The number on a prompt is a promise: fill values and cap limits are applied exactly as shown, never recomputed.
   - A cell check after every operation compares every cell (hidden row number). Changes outside the operation's scope undo it and cleaning goes on (ADR-0005). Planned vs actual counts are shown, never a failure; more than planned is marked ⚠.
   - Convert turns values that don't fit into missing; the prompt now says how many before you answer. Duplicates or new missing values left after convert are shown in the report.

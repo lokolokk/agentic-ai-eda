@@ -21,6 +21,7 @@ from eda_agent.approval import check_answers, describe, plan_changes, sort_opera
 from eda_agent.config import Config
 from eda_agent.llm import Sender
 from eda_agent.schemas import (
+    CONDITION_OPERATIONS,
     ChartSpec,
     CleaningLog,
     CleaningPlan,
@@ -512,8 +513,8 @@ def _left_out(dropped: list[Operation], changed: list[Operation], old: SavedPlan
     same column, another setting) cannot: the two would run on top of each other. The counts are the
     old plan's, measured on the same input. New ids, because the new plan uses I1, I2... again."""
     lines = {line.operation.issue_id: line for line in old.operations}
-    # Two row filters on one column can both run; any other operation is one setting per column.
-    replaced = {(o.op, o.column) for o in changed if o.op != "drop_rows_where"}
+    # Two conditions on one column can both run; any other operation is one setting per column.
+    replaced = {(o.op, o.column) for o in changed if o.op not in CONDITION_OPERATIONS}
     out: list[Pending] = []
     for operation in dropped:
         if (operation.op, operation.column) in replaced:

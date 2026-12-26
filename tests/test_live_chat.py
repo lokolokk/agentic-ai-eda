@@ -3,9 +3,10 @@
 Run by hand: uv run --env-file <env> pytest -m live tests/test_live_chat.py
 
 The pipeline's first reply of each agent is replayed from tests/replies/recorded/sample (free, and
-it stops with "stale" if a prompt changed since). Everything else is asked of real Qwen and saved
-with its fingerprint into tests/replies/recorded/sample_chat/: the router's picks, the chat's
-insight writes, and a re-clean's inspector, planner, chart and insight calls. The run folder is
+it stops with "stale" if a prompt changed since). Everything else is saved with its fingerprint
+into tests/replies/recorded/sample_chat/: the router's picks, the chat's insight writes, and a
+re-clean's inspector, planner, chart and insight calls. A reply already saved there that still
+fits what is asked is kept; only the rest is asked of real Qwen. The run folder is
 kept in runs/checkpoint_b/ (not committed) so the files can be read by hand.
 """
 
@@ -41,9 +42,10 @@ MESSAGES = (
 )
 
 
-def pipeline_then_record(real: Sender, old: Path, fresh: Path) -> Sender:
-    """Each agent's first call replays the saved pipeline reply; every later call is asked of
-    Qwen and saved under its own number (the numbers count per agent across the whole run)."""
+def pipeline_then_record(real: Sender, old: Path, chat: Path, fresh: Path) -> Sender:
+    """Each agent's first call replays the saved pipeline reply. A later call gets the reply saved
+    for it in `chat` if the fingerprint is the same, else Qwen is asked. All are saved in `fresh`
+    under their own numbers (the numbers count per agent across the whole run)."""
     replay = replay_sender(old)
     used: dict[str, int] = {}
     fresh.mkdir(parents=True, exist_ok=True)
@@ -54,7 +56,13 @@ def pipeline_then_record(real: Sender, old: Path, fresh: Path) -> Sender:
         if number == 1 and name in KEPT:
             answer = replay(messages, name, schema)  # raises "stale" if a prompt changed
         else:
-            answer = real(messages, name, schema)
+            saved = chat / f"{name}.{number}.json"
+            mark = saved.with_suffix(".sha256")
+            asked = fingerprint(messages, schema)
+            if mark.is_file() and mark.read_text(encoding="utf-8").strip() == asked:
+                answer = Answer(saved.read_text(encoding="utf-8"), None, None, "stop")
+            else:
+                answer = real(messages, name, schema)
         path = fresh / f"{name}.{number}.json"
         path.write_text(answer.text or "", encoding="utf-8")
         path.with_suffix(".sha256").write_text(fingerprint(messages, schema), encoding="utf-8")
@@ -69,7 +77,9 @@ def test_record_one_chat_on_the_sample(tmp_path: Path) -> None:
     run_dir = Path("runs") / "checkpoint_b"
     shutil.rmtree(run_dir, ignore_errors=True)
     run_dir.mkdir(parents=True)
-    send = pipeline_then_record(qwen_sender(config), RECORDED / "sample", fresh)
+    send = pipeline_then_record(
+        qwen_sender(config), RECORDED / "sample", RECORDED / "sample_chat", fresh
+    )
 
     state = run_pipeline_state(SAMPLE, run_dir, config=config, decide=approve_all, send=send)
     graph = build_chat_graph(config, send)

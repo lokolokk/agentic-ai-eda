@@ -34,6 +34,7 @@ ORDER = (
     "blank_to_missing",
     "drop_duplicates",
     "drop_rows_where",
+    "empty_cells_where",
     "cap_outliers",
     "fill_missing",
     "parse_type",
@@ -91,6 +92,14 @@ def _drop_rows_where(op: Operation, _: Impact, src: Source) -> Sql:
     return f"SELECT * FROM {src.name} WHERE ({test}) IS NOT TRUE", params
 
 
+def _empty_cells_where(op: Operation, _: Impact, src: Source) -> Sql:
+    col = quote(op.column)
+    test, params = condition(col, src.types[op.column], op)
+    # A missing value matches no test, so it takes the ELSE and stays missing.
+    case = f"CASE WHEN {test} THEN NULL ELSE {col} END"
+    return f"SELECT * REPLACE ({case} AS {col}) FROM {src.name}", params
+
+
 def _cap(op: Operation, impact: Impact, src: Source) -> Sql:
     if impact.cap_low is None or impact.cap_high is None:
         return f"SELECT * FROM {src.name}", []  # nothing to cap with (an empty column)
@@ -128,6 +137,7 @@ APPLY: dict[str, Apply] = {
     "blank_to_missing": _blank_to_missing,
     "drop_duplicates": _drop_duplicates,
     "drop_rows_where": _drop_rows_where,
+    "empty_cells_where": _empty_cells_where,
     "cap_outliers": _cap,
     "fill_missing": _fill,
     "parse_type": _convert,

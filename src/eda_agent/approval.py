@@ -28,6 +28,8 @@ def describe(operation: Operation) -> str:
             if operation.operator == "is_missing":
                 return f"drop rows where {column} is missing"
             return f"drop rows where {column} {operation.operator} {operation.value}"
+        case "empty_cells_where":
+            return f"empty {column} cells where {column} {operation.operator} {operation.value}"
         case "trim_whitespace":
             return f"trim spaces in {column}"
         case "blank_to_missing":
@@ -69,6 +71,7 @@ def action_text(p: Pending) -> str:
 _VERBS = {
     "drop_duplicates": "remove",
     "drop_rows_where": "remove",
+    "empty_cells_where": "empty",
     "trim_whitespace": "trim",
     "blank_to_missing": "blank",
     "parse_type": "convert",

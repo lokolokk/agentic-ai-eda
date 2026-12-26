@@ -57,6 +57,8 @@ def _measure(
         case "drop_rows_where":
             unit = "rows"
             found = count(*condition(col, dtype, op))
+        case "empty_cells_where":
+            found = count(*condition(col, dtype, op))
         case "fill_missing":
             found = count(f"{col} IS NULL")
             fill_value = _fill_value(con, col, op, dtype)

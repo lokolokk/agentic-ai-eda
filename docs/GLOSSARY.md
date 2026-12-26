@@ -65,7 +65,7 @@ An operation that keeps every value's meaning, so it runs without approval.
 _Avoid_: Safe fix, auto fix
 
 **Destructive operation**:
-An operation that drops or changes values, so it waits for the user's approval.
+An operation that drops, empties or changes values, so it waits for the user's approval.
 _Avoid_: Risky fix
 
 **Scope**:
