@@ -217,7 +217,10 @@ One task, because the new operation makes the recorded replies stale until they 
 
 ### Checkpoint J (after T50)
 
-- [ ] The user looks at the results; then the talk about C, a stronger model, and the rest of M7
+- [x] The user looked at the results and stopped the evaluation here (2026-12-26). Not done, on purpose: C, a stronger model, the extreme-number flag, and the smaller tests
+- [x] Results in the README (draft, for the user to read)
+- [ ] `/code-review medium` on improvement B (`after-a..HEAD`, `src/` and `app/`), and its fixes
+- [ ] The user's yes to push and open the pull request
 
 ---
 

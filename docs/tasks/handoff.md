@@ -16,7 +16,8 @@ Results: [improvement-run.md](../../eval/results/improvement-run.md). Plan: [pla
 
 - **Result in one line:** with the careful manager and A, our system finds 76.3% of the mistakes on new messy tables (old: 66.5%, simple rules: 77.1%) and breaks 0.06% of good cells (rules: 3.24%). B changed no score. PRD goal 1: still not met, by 0.8 point.
 - **Known cost of A:** in 2 of 6 county tables the AI emptied real returns (29 cells).
-- **Next: Checkpoint J with the user.** Then the talk about C (show our AI some rows), extreme numbers, a stronger model, and the rest of M7.
+- **The user stopped the evaluation here (2026-12-26):** this is a resume project, and more eval adds little for a reader. Next: finish M7 (review of B, README, pull request), then M8, the public demo.
+- **Idea kept for later, not planned:** code flags values more than twice a column's 99% mark, the AI judges, a person approves. Free test on rounds 11 to 13: 92% of the planted extremes caught, about 300 real cells flagged, almost all in county sales. It misses wrong values that are not far out, too-low values, and columns with more than 1% wrong. A real test needs a new table and mistakes other than times 10.
 - Commits: old = `fdf3a23` (tag `before-ab`), a = `6242131` (`after-a`), ab = `f6e1832` (`after-ab`). The tags are local.
 - DeepSeek: 119 of 130 calls and 342,701 of 500,000 tokens used, in `runs/eval-deepseek/`. More calls need a new yes.
 - The user's permission in advance (2026-12-26) covered T47 to T50 only. A push, another existing test, or new calls need a yes.
@@ -44,9 +45,8 @@ Agreed with the user in chat on 2026-12-26:
 - Be honest about results, limits and changed opinions. A wrong explanation in the first write-up of the full run was caught only by looking at what the Inspector really said.
 - Real model runs: say the number of calls first, stay within the agreed limit, report calls and tokens. Command: `uv run --env-file ../../../.env python -m eval.full run` from this folder's top. For DeepSeek, set `QWEN_MODEL` in the terminal first, check it with `... python -m eval.full model`, and add `--version old|a|ab` to `run` and `summary` (without it the command plays Qwen's replies in `runs/eval-full`). Set the variable, check the name and run in one command: a version's first run has no `model.txt` yet, so a wrong model would not be refused. Never read `.env`. The box needs Docker running; other containers belong to the user.
 
-## Still to come in M7
+## Not done in M7 (stopped by the user on 2026-12-26)
 
-- README: add the eval scores (waits until the user is happy with the results).
 - A small separate test for missing values and wrong types.
 - The real-mess test: hospital's mistakes are planted too, so choose another table; beers is not checked.
 - The question test (InfiAgent-DABench) and ranking words ("most", "smallest").
