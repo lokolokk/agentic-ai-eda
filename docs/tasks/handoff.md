@@ -12,7 +12,7 @@ Updated 2026-12-26, after planning A and B. Everything below "What M6 left" is o
 
 ## Next: the improvement step (approved, T44 built)
 
-Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Tasks: [todo.md](todo.md), T44 to T50. **Approved by the user on 2026-12-26**, with the test changes in lines 1 to 3 under "Needs the user's yes". T44 is built and checked (`e6f3756`, `fdf3a23`), tag `before-ab`. T45 is done (2026-12-26): 42 calls and 113,295 tokens so far, scores in `runs/eval-deepseek/old/summary.txt`, counted again by a separate script with no difference. Next: Checkpoint H with the user. Session B is `local_7bc1bf0b-f3ad-4c96-b7e2-12851c0891c0`, waiting for T46.
+Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Tasks: [todo.md](todo.md), T44 to T50. **Approved by the user on 2026-12-26**, with the test changes in lines 1 to 3 under "Needs the user's yes". T44 is built and checked (`e6f3756`, `fdf3a23`), tag `before-ab`. T45 is done (2026-12-26): 42 calls and 113,295 tokens so far, scores in `runs/eval-deepseek/old/summary.txt`, counted again by a separate script with no difference. Checkpoint H: the user said go on. T46 is built and tested (`ed01f99` to `e7bc2cd`), Qwen's test replies are recorded again (13 calls). On 2026-12-26 the user gave permission in advance for everything up to T50, within the plan's limits; a push, another existing test, or a stop rule in the plan still needs a yes. Session B is `local_7bc1bf0b-f3ad-4c96-b7e2-12851c0891c0`, waiting for T46.
 
 Agreed with the user in chat on 2026-12-26:
 
