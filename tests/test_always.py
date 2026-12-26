@@ -9,6 +9,8 @@ from pathlib import Path
 import duckdb
 import pytest
 from fakes import FakeSend, config
+from test_clean import planned as line
+from test_clean import saved, table
 
 from eda_agent import steps
 from eda_agent.approval import plan_changes, runs_alone, sort_operations
@@ -25,6 +27,8 @@ from eda_agent.schemas import (
     SkippedIssue,
 )
 from eda_agent.stages.always import always_fix
+from eda_agent.stages.clean import clean
+from eda_agent.stages.impact import measure
 from eda_agent.stages.report import report
 from eda_agent.stages.trail import trail
 
@@ -340,3 +344,124 @@ def test_a_wrong_fix_under_an_issue_the_inspector_added_is_replaced_too() -> Non
     fixed, _ = always_fix(plan, FLAGS, said([added], dismissed=("F2", "F3")))
 
     assert shape(fixed) == ONE_OF_EACH
+
+
+# --- a spelling fix under a flag's issue ---
+
+
+def merge(issue_id: str, *pairs: tuple[str, str]) -> Operation:
+    return op(issue_id, "merge_categories", mapping=[{"old": o, "new": n} for o, n in pairs])
+
+
+@pytest.mark.parametrize(
+    "pairs",
+    [
+        [("Germany ", "Germany"), ("Germny", "Germany")],
+        # The trim leaves a no-break space, so only the merge takes it away.
+        [("Germany\xa0", "Germany")],
+    ],
+)
+def test_a_merge_that_does_more_than_trim_stays_and_still_waits(pairs: list) -> None:
+    kept = [issue("I1", "F2", "whitespace")]
+
+    fixed, inspected = always_fix(planned([merge("I1", *pairs)]), FLAGS, said(kept))
+
+    assert shape(fixed) == [("I1", "merge_categories", "country"), *ONE_OF_EACH]
+    impacts = [Impact(issue_id=o.issue_id, count=1, unit="cells", pct=1) for o in fixed.operations]
+    pending, _ = sort_operations(fixed, impacts, inspected)
+    assert [p.issue_id for p in pending] == ["I1"]
+
+
+def test_a_merge_that_only_trims_is_replaced() -> None:
+    kept = [issue("I1", "F2", "whitespace")]
+    only = merge("I1", (" Germany\t", "Germany"), ("Peru ", "Peru"))
+
+    fixed, _ = always_fix(planned([only]), FLAGS, said(kept))
+
+    assert shape(fixed) == ONE_OF_EACH
+
+
+def test_a_merge_under_a_flag_set_aside_is_dropped() -> None:
+    plan = planned([merge("F2", ("Germny", "Germany"))])
+
+    fixed, _ = always_fix(plan, FLAGS, said([BLANK_KEPT], dismissed=("F2",)))
+
+    assert shape(fixed) == ONE_OF_EACH
+
+
+# --- an issue whose answer code took over ---
+
+
+@pytest.mark.parametrize(
+    ("kind", "answer"),
+    [("missing", "blank_to_missing"), ("spelling_variants", "trim_whitespace")],
+)
+def test_an_issue_left_with_no_fix_is_listed_with_a_reason(kind: str, answer: str) -> None:
+    kept = [issue("I1", "F2", "whitespace"), issue("I2", "", kind)]
+    plan = planned([op("I1", "trim_whitespace"), op("I2", answer)])
+
+    fixed, _ = always_fix(plan, FLAGS, said(kept))
+
+    assert [o.issue_id for o in fixed.operations] == ["I1", "C1"]
+    assert [(s.issue_id, s.reason) for s in fixed.skipped] == [
+        ("I2", "code fixes the spaces itself; no other fix was proposed")
+    ]
+
+
+# --- what the card promises once code empties the only-spaces cells first ---
+
+SPACES = [("   ",), ("   ",), ("   ",), (None,), ("a",)]  # one column, `name`
+
+
+def promised(tmp_path: Path, issue_id: str, operation: Operation) -> tuple:
+    """(impacts, log) of code's (or the AI's) emptying together with `operation`."""
+    path = table(tmp_path, {"name": "VARCHAR"}, SPACES)
+    empty = op(issue_id, "blank_to_missing", "name")
+    impacts = measure(path, CleaningPlan(operations=[empty, operation]))
+    lines = [
+        line(o, count=i.count, fill_value=i.fill_value)
+        for o, i in zip([empty, operation], impacts, strict=True)
+    ]
+    return impacts, clean(path, saved(*lines), tmp_path)
+
+
+def test_a_drop_of_missing_counts_the_cells_code_empties_first(tmp_path: Path) -> None:
+    drop = op("I2", "drop_rows_where", "name", operator="is_missing")
+
+    impacts, log = promised(tmp_path, "C1", drop)
+
+    assert (impacts[0].count, impacts[1].count, impacts[1].pct) == (3, 4, 80.0)
+    assert [(o.actual, o.more_than_planned) for o in log.operations] == [(3, False), (4, False)]
+
+
+def test_a_fill_counts_those_cells_and_never_fills_with_spaces(tmp_path: Path) -> None:
+    fill = op("I2", "fill_missing", "name", method="most_common")
+
+    impacts, log = promised(tmp_path, "C1", fill)
+
+    assert (impacts[1].count, impacts[1].fill_value) == (4, "a")
+    assert [(o.actual, o.more_than_planned) for o in log.operations] == [(3, False), (4, False)]
+
+
+def test_with_no_emptying_by_code_the_counts_are_as_before(tmp_path: Path) -> None:
+    path = table(tmp_path, {"name": "VARCHAR"}, SPACES)
+    drop = op("I2", "drop_rows_where", "name", operator="is_missing")
+    fill = op("I3", "fill_missing", "name", method="most_common")
+    theirs = op("I1", "blank_to_missing", "name")  # the AI's own, which may be refused
+
+    impacts = measure(path, CleaningPlan(operations=[theirs, drop, fill]))
+
+    assert [(i.count, i.fill_value) for i in impacts] == [(3, None), (1, None), (1, "   ")]
+
+
+def test_a_merge_never_gives_only_spaces_cells_a_word() -> None:
+    # Merges run before code empties those cells, so such a pair would win over code's fix.
+    with_one = planned([merge("I1", ("   ", "Unknown"), ("Germny", "Germany"))])
+    only_that = planned([merge("I1", ("   ", "Unknown"))])
+
+    kept, _ = always_fix(with_one, FLAGS, said([BLANK_KEPT]))
+    dropped, _ = always_fix(only_that, FLAGS, said([BLANK_KEPT]))
+
+    assert shape(kept) == [("I1", "merge_categories", "country"), *ONE_OF_EACH]
+    assert [(p.old, p.new) for p in kept.operations[0].mapping] == [("Germny", "Germany")]
+    assert shape(dropped) == ONE_OF_EACH

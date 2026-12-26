@@ -10,7 +10,7 @@ from pathlib import Path
 
 import duckdb
 
-from eda_agent.schemas import CleaningPlan, Impact, Operation, is_lossless
+from eda_agent.schemas import CleaningPlan, Impact, Operation, code_fix, is_lossless
 from eda_agent.stages.profile import NUMBER_TYPES
 
 COMPARE = {"==": "=", "!=": "<>", "<": "<", "<=": "<=", ">": ">", ">=": ">="}
@@ -28,11 +28,27 @@ def quote(name: str) -> str:
 
 def measure(parquet_path: Path, plan: CleaningPlan) -> list[Impact]:
     """One Impact per operation, in plan order. Changes nothing."""
+    # Code's own emptying runs first and nobody can refuse it, so what follows finds more missing.
+    emptied = {
+        o.column for o in plan.operations if o.op == "blank_to_missing" and code_fix(o.issue_id)
+    }
     with duckdb.connect() as con:
-        con.read_parquet(str(parquet_path)).create_view("data")
-        rows = con.execute("SELECT count(*) FROM data").fetchall()[0][0]
-        types = {name: dtype for name, dtype, *_ in con.execute("DESCRIBE data").fetchall()}
-        return [_measure(con, op, types, rows) for op in plan.operations]
+        con.read_parquet(str(parquet_path)).create_view("input")
+        rows = con.execute("SELECT count(*) FROM input").fetchall()[0][0]
+        types = {name: dtype for name, dtype, *_ in con.execute("DESCRIBE input").fetchall()}
+        impacts = []
+        for op in plan.operations:
+            seen = "SELECT * FROM input"
+            sees_missing = op.op == "fill_missing" or (
+                op.op == "drop_rows_where" and op.operator == "is_missing"
+            )
+            if sees_missing and op.column in emptied:
+                col = quote(op.column)
+                blank = f"CASE WHEN regexp_matches({col}, '{BLANK}') THEN NULL ELSE {col} END"
+                seen = f"SELECT * REPLACE ({blank} AS {col}) FROM input"
+            con.execute(f"CREATE OR REPLACE VIEW data AS {seen}")
+            impacts.append(_measure(con, op, types, rows))
+        return impacts
 
 
 def _measure(
