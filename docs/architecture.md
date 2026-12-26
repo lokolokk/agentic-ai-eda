@@ -45,6 +45,7 @@ flowchart TD
 | Rules | stage | `stages/rules.py` | `Profile` → flags with ids (duplicates, missing, negatives, zeros, extra spaces, blanks) |
 | Inspector | agent | `agents/inspector.py` | `Profile` + rule-based flags → ranked, explained `Issue` list |
 | Plan | agent | `agents/planner.py` | issues → `CleaningPlan` of whitelisted operations (validated JSON) |
+| Always | stage | `stages/always.py` | plan + flags + Inspector result → the same, with one trim or one empty-the-blanks fix for every column flagged for spaces; these run without asking ([ADR-0013](adr/0013-rules-flag-llm-adds-and-soft-dismisses.md)) |
 | Measure | stage | `stages/impact.py` | plan + Parquet → rows or cells each operation would touch (nothing changes) |
 | Approve | graph node | `graph.py` | plan → user decision per operation (`interrupt()`) |
 | Clean | stage | `stages/clean.py` | Parquet + `SavedPlan` → cleaned Parquet and CSV, in a fixed order; runs the cell check after each operation and undoes one that went out of scope |

@@ -42,6 +42,7 @@ from eda_agent.schemas import (
     TotalsTable,
     Turn,
 )
+from eda_agent.stages.always import always_fix
 from eda_agent.stages.clean import clean
 from eda_agent.stages.draw import chart_page
 from eda_agent.stages.impact import measure
@@ -152,7 +153,8 @@ def planner_step(state: PipelineState, *, out_dir: Path, config: Config, send: S
         log_path=_log(out_dir),
         send=send,
     )
-    return {"plan": plan}
+    plan, inspected = always_fix(plan, state["flags"], state["inspected"])
+    return {"plan": plan, "inspected": inspected}
 
 
 def measure_step(state: PipelineState) -> dict:

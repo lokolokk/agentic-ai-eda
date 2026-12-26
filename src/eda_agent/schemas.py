@@ -314,6 +314,11 @@ class CleaningLog(BaseModel):
     operations: list[CleanedOperation]
 
 
+def code_fix(issue_id: str) -> bool:
+    """A fix code added on its own (`stages/always.py`): C1, C2. The AI's ids are I and F."""
+    return issue_id.startswith("C")
+
+
 def is_lossless(operation: Operation, *, all_convert: bool) -> bool:
     """Code decides, never the LLM. `all_convert` comes from measuring the data."""
     if operation.op == "trim_whitespace":

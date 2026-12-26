@@ -64,6 +64,10 @@ _Avoid_: Menu, allowed list
 An operation that keeps every value's meaning, so it runs without approval.
 _Avoid_: Safe fix, auto fix
 
+**Code's fix**:
+An operation code adds itself after the Planner, for edge spaces and only-spaces cells (numbered C1, C2). It runs without approval, whatever the LLM said.
+_Avoid_: Auto fix, forced fix
+
 **Destructive operation**:
 An operation that drops, empties or changes values, so it waits for the user's approval.
 _Avoid_: Risky fix

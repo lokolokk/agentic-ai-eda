@@ -186,9 +186,9 @@ One task, because the new operation makes the recorded replies stale until they 
 
 ### T48: B, code always fixes spaces (M)
 
-- [ ] The function after the Planner, and `C1`, `C2` running by themselves
-- [ ] The report, the trail and the app show these fixes as done by code, and the report does not list such a flag as set aside
-- [ ] ADR-0013, `architecture.md`, glossary
+- [x] The function after the Planner, and `C1`, `C2` running by themselves
+- [x] The report, the trail and the app show these fixes as done by code, and the report does not list such a flag as set aside
+- [x] ADR-0013, `architecture.md`, glossary
 - Check: the real failures as tests: flag set aside and no fix (county 12), set aside with the right fix (Gapminder 11), set aside with the wrong fix (Gapminder 13), kept but skipped (county 13); never two of one kind on one column; a clean table gets nothing; a dismissed negative flag still waits for a person; recorded tests pass unchanged
 - Files: `stages/always.py`, `steps.py`, `approval.py`, `stages/report.py`, `tests/test_always.py`
 - Review: one `/code-review low` in the build session. Then, after its fixes: local tag `after-ab`

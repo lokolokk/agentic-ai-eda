@@ -18,6 +18,7 @@ from eda_agent.schemas import (
     Pending,
     PlannedOperation,
     RedoAsk,
+    code_fix,
 )
 
 
@@ -136,8 +137,9 @@ def sort_operations(
 ) -> tuple[list[Pending], list[Decision]]:
     """Split the plan into (operations waiting for the user, decisions made by code).
 
-    An operation runs by itself only if it is lossless AND its issue was kept. The operation
-    for a dismissed issue always waits: approving it also restores the issue.
+    An operation runs by itself if code added it (`stages/always.py`), or if it is lossless AND
+    its issue was kept. The operation for a dismissed issue always waits: approving it also
+    restores the issue.
     """
     by_impact = {i.issue_id: i for i in impacts}
     kept = {i.id: i for i in inspected.issues}
@@ -147,7 +149,7 @@ def sort_operations(
     for operation in plan.operations:
         found = by_impact[operation.issue_id]
         issue = kept.get(operation.issue_id)
-        if issue is not None and found.lossless:
+        if code_fix(operation.issue_id) or (issue is not None and found.lossless):
             auto.append(Decision(issue_id=operation.issue_id, approved=True, source="auto"))
             continue
         pending.append(

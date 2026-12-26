@@ -14,7 +14,9 @@ from eda_agent.schemas import (
     CleaningPlan,
     Decision,
     InspectorResult,
+    Operation,
     SavedInsights,
+    code_fix,
 )
 from eda_agent.stages.mask import HIDDEN
 from eda_agent.stages.stations import TOOL_NAMES
@@ -52,7 +54,13 @@ def trail(
 ) -> list[TrailLine]:
     lines = []
     if plan is not None:
-        lines.append(_plan_line(question, inspected, plan))
+        own = [op for op in plan.operations if code_fix(op.issue_id)]
+        theirs = [op for op in plan.operations if not code_fix(op.issue_id)]
+        lines.append(_plan_line(question, inspected, theirs))
+        if own:
+            fixes = f"{len(own)} {'fix' if len(own) == 1 else 'fixes'}"
+            text = f"Added {fixes} for spaces that run by themselves"
+            lines.append(TrailLine(CODE, text, [describe(op) for op in own]))
         if (asked := _approve_line(plan, decisions)) is not None:
             lines.append(asked)
     if cleaning is not None:
@@ -70,12 +78,12 @@ def trail(
 
 
 def _plan_line(
-    question: str | None, inspected: InspectorResult | None, plan: CleaningPlan
+    question: str | None, inspected: InspectorResult | None, operations: list[Operation]
 ) -> TrailLine:
-    planned = f"{len(plan.operations)} {'fix' if len(plan.operations) == 1 else 'fixes'}"
+    planned = f"{len(operations)} {'fix' if len(operations) == 1 else 'fixes'}"
     found = f"Found {_n(len(inspected.issues), 'issue')} and planned " if inspected else "Planned "
     text = found + planned + (" for your question" if question else "")
-    return TrailLine(AI, text, [describe(op) for op in plan.operations])
+    return TrailLine(AI, text, [describe(op) for op in operations])
 
 
 def _approve_line(plan: CleaningPlan, decisions: Sequence[Decision]) -> TrailLine | None:

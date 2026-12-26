@@ -12,3 +12,12 @@ The Inspector starts from flags raised by code rules on the profile. The LLM ran
 - **Rules find, LLM only ranks and explains:** rejected. Detection would equal the rules-only baseline, so the eval could at best tie it (PRD success line).
 - **LLM finds everything, no rules:** rejected. It can miss obvious issues such as duplicate rows and gives different lists from run to run.
 - **LLM may delete flags outright:** rejected. A wrong dismissal would vanish without anyone seeing it.
+
+## Changed 2026-12-26: code fixes spaces itself
+
+For the two flags about spaces (edge spaces, only-spaces cells) the LLM no longer has a say. After the Planner, code makes sure each flagged column has one trim or one empty-the-blanks fix (`stages/always.py`). Its own fixes are numbered C1, C2, ... and run by themselves.
+
+- **Why:** in the full run the AI left many of them in: it set the flag aside, skipped the issue, or picked a fix that does nothing for spaces. A cell of spaces holds no data, so there is nothing for a person or a model to judge.
+- A trim on an issue the Inspector kept stays as the Planner wrote it (it already ran by itself). Every other answer to these two flags is replaced, also a wrong one such as filling only-spaces cells with the most common value: it would run on top of code's fix. So a `parse_type` or a row drop that the Planner attached to such a flag is lost too.
+- Such a flag is no longer listed as set aside, and its cells are emptied without a yes/no card. They are shown under "Runs by itself".
+- All other flags, and which operations are lossless, stay as they were. No prompt or reply schema changed.
