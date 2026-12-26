@@ -33,14 +33,14 @@
       "by": "Description",
       "time_step": "",
       "measure": "Quantity",
-      "times": "UnitPrice",
+      "times": "",
       "total": "sum",
       "top": 10,
       "filter_column": "",
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Top 10 products by money spent (Quantity × UnitPrice)"
+      "title": "Units sold (Quantity) by product description, top 10"
     },
     {
       "type": "histogram",
@@ -54,7 +54,7 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Spread of Quantity per invoice line"
+      "title": "Spread of units sold per line (Quantity)"
     },
     {
       "type": "bar",
@@ -68,7 +68,7 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Top 10 customers by money spent (Quantity × UnitPrice)"
+      "title": "Money spent (Quantity × UnitPrice) by customer, top 10"
     },
     {
       "type": "histogram",
@@ -82,7 +82,7 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Spread of UnitPrice across invoice lines"
+      "title": "Spread of price per unit (UnitPrice)"
     }
   ]
 }

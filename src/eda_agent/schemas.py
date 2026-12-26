@@ -71,7 +71,9 @@ OpName = Literal[
     "cap_outliers",
     "drop_rows_where",
     "blank_to_missing",
+    "empty_cells_where",
 ]
+CONDITION_OPERATIONS = ("drop_rows_where", "empty_cells_where")  # column, operator, value
 FILL_METHODS = ("median", "mean", "most_common", "fixed")
 CAP_METHODS = ("iqr", "percentile_1_99")
 WHOLE_TABLE = ""  # a column of "" means the whole table
@@ -149,9 +151,11 @@ class Operation(Reply):
     op: OpName
     column: str = Field(description="column name, or '' for drop_duplicates (whole table)")
     operator: Literal["", "==", "!=", "<", "<=", ">", ">=", "is_missing"] = Field(
-        description="drop_rows_where only"
+        description="drop_rows_where and empty_cells_where only; is_missing is for drop_rows_where"
     )
-    value: str = Field(description="drop_rows_where value, or fill_missing fixed value")
+    value: str = Field(
+        description="drop_rows_where or empty_cells_where value, or fill_missing fixed value"
+    )
     method: Literal["", *FILL_METHODS, *CAP_METHODS] = Field(
         description="fill_missing: median, mean, most_common or fixed; cap_outliers: iqr or "
         "percentile_1_99 (code computes the limits)"
@@ -179,10 +183,12 @@ class Operation(Reply):
             raise ValueError(f"cap_outliers method must be one of {', '.join(CAP_METHODS)}")
         if self.op == "fill_missing" and self.method == "fixed" and not self.value:
             raise ValueError("fill_missing with fixed needs value")
-        if self.op == "drop_rows_where" and self.operator != "is_missing" and not self.value:
-            raise ValueError(f"drop_rows_where with {self.operator} needs value")
+        if self.op == "empty_cells_where" and self.operator == "is_missing":
+            raise ValueError("empty_cells_where cannot use is_missing: the cell is already empty")
+        if self.op in CONDITION_OPERATIONS and self.operator != "is_missing" and not self.value:
+            raise ValueError(f"{self.op} with {self.operator} needs value")
         # Clear what this operation does not use: noise, not worth a paid retry.
-        uses_value = self.op == "drop_rows_where" or (
+        uses_value = self.op in CONDITION_OPERATIONS or (
             self.op == "fill_missing" and self.method == "fixed"
         )
         for name, empty in (("operator", ""), ("method", ""), ("target_type", ""), ("mapping", [])):
@@ -202,6 +208,7 @@ _PARAMETERS: dict[str, tuple[str, ...]] = {
     "cap_outliers": ("method",),
     "drop_rows_where": ("operator",),
     "blank_to_missing": (),
+    "empty_cells_where": ("operator",),
 }
 
 
@@ -305,6 +312,11 @@ class CleaningLog(BaseModel):
     rows_before: int
     rows_after: int
     operations: list[CleanedOperation]
+
+
+def code_fix(issue_id: str) -> bool:
+    """A fix code added on its own (`stages/always.py`): C1, C2. The AI's ids are I and F."""
+    return issue_id.startswith("C")
 
 
 def is_lossless(operation: Operation, *, all_convert: bool) -> bool:

@@ -21,6 +21,7 @@ from eda_agent.schemas import (
     SavedInsights,
     SavedPlan,
     TotalsTable,
+    code_fix,
 )
 from eda_agent.stages.before_after import before_after
 from eda_agent.stages.check import show
@@ -40,7 +41,9 @@ def _how(decision: Decision, *, was_dismissed: bool) -> str:
 
 
 def _by(decision: Decision) -> str:
-    return "code, lossless" if decision.source == "auto" else decision.source
+    if decision.source != "auto":
+        return decision.source
+    return "code, always" if code_fix(decision.issue_id) else "code, lossless"
 
 
 def numbers_view(

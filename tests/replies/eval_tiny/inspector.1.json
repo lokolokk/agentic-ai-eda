@@ -1,0 +1,16 @@
+{
+  "column_meanings": [
+    {"column": "day", "meaning": "date"},
+    {"column": "temp", "meaning": "temperature"},
+    {"column": "weather", "meaning": "kind of weather"}
+  ],
+  "issues": [
+    {"flag_id": "F1", "kind": "duplicate", "column": "", "severity": "HIGH", "explanation": "A repeated row counts one day twice."},
+    {"flag_id": "F3", "kind": "whitespace", "column": "weather", "severity": "MEDIUM", "explanation": "A space splits one word in two."},
+    {"flag_id": "", "kind": "spelling_variants", "column": "weather", "severity": "MEDIUM", "explanation": "One word is written several ways."},
+    {"flag_id": "", "kind": "outlier", "column": "temp", "severity": "LOW", "explanation": "One temperature is far above the rest."}
+  ],
+  "dismissed": [
+    {"flag_id": "F2", "reason": "A temperature below zero is real."}
+  ]
+}

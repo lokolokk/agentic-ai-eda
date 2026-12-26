@@ -9,7 +9,7 @@
       "method": "",
       "target_type": "",
       "mapping": [],
-      "reason": "Exact repeated row double-counts quantity and revenue; removing it restores correct totals."
+      "reason": "Exact repeated row double-counts quantities and revenue; removing it restores correct totals."
     },
     {
       "issue_id": "I4",
@@ -26,15 +26,15 @@
   "skipped": [
     {
       "issue_id": "I2",
-      "reason": "No question needs customer grouping; dropping rows loses sales, filling an id is forbidden."
+      "reason": "No question needs customer grouping; ids must never be filled, dropping loses valid sales."
     },
     {
       "issue_id": "I3",
-      "reason": "Cannot invent a product description; most_common would mislabel the row and dropping loses a sale."
+      "reason": "No operation can recover the true description; filling or dropping would damage real sales data."
     },
     {
       "issue_id": "F3",
-      "reason": "Negative quantity matches cancellation invoice C536368; returns are real transactions."
+      "reason": "Negative quantity matches cancellation invoice C536368; a legitimate return, not an error."
     }
   ]
 }

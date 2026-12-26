@@ -86,6 +86,22 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - M6 also restyles the HTML report, which looks plain today (user asked, 2026-12-17).
 - **SQL direction for M6 (user chose, 2026-12-17):** Qwen may write its own read-only SQL over the cleaned data, to ask questions the fixed chart and table form cannot. It gets summaries back, never rows, and claims are still checked against the result table. Not PowerShell or Python. This reverses "no LLM-written code in the app" for SQL only, so M6 writes an ADR for it (supersedes that part of ADR-0006) and settles how DuckDB is locked down (no other files, no writes) and how "summaries only" is enforced.
 
+### Milestone 7 intent (confirmed 2026-12-24)
+
+- **Outcome:** a score table that shows how well the system cleans, beside other ways to clean the same files.
+- **User:** the owner presenting; a recruiter reading the README.
+- **Why now:** the cleaning is built, but nothing says how good it is. Cleaning comes before analysis, so it is scored first; charts and chat answers come later.
+- **Success of the first small run:** a table the user trusts, for simple rules and our system, on one clean table with known planted mistakes. A low score is still a success if it is right.
+- **Constraint:** our own code, no eval framework (the output is a table, so scoring is comparing cells). Neither cleaner sees the answer key.
+- **Out of scope for the first run:** everything under "Later" in [plan.md](tasks/plan.md).
+- **Decisions:**
+  - **Order:** the cleaning test first, small. The real-mess test, the question test and ranking words follow, each with its own talk.
+  - **First table:** Seattle weather (about 1,461 rows, public domain).
+  - **Mistakes:** repeated rows, extra spaces, spelling variants, extreme numbers. Missing values, blank cells, wrong types and impossible values come with the full run.
+  - **Marks:** fixed (exactly the original), softened (closer, not the original), missed; plus how far off for extreme numbers, and good cells broken. "Softened" is our own word, not a standard one, so the results explain it.
+  - **Approval:** yes to all in the first run; yes to all and a careful manager (a rule-based reject policy) in the full run, on the same AI suggestions.
+  - **Cleaners:** simple rules and our system first. The AI writing any code joins in the full run, because its code needs a safe place to run.
+
 ### Milestone 6 intent (confirmed 2026-12-17)
 
 - **Outcome:** upload a table, get clean data and a business report (findings, charts, checked numbers), then keep asking questions.
@@ -151,7 +167,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - `--question` only re-ranks issues and fixes in M3. It is answered in M5, after cleaning. The eval runs without it.
   - Issues: code rules flag the obvious ones. The LLM ranks, explains and adds issues; code drops additions whose column or kind is unknown. The LLM may soft-dismiss a rule flag with a reason; the user sees it and can restore it.
   - Profile adds: counts of negatives, zeros, leading or trailing spaces, and inf/nan; top values, value shapes (letters → A, digits → 9), std, text length min/max, blank count (empty or whitespace-only text; CSV ingest already turns empty cells into missing), constant flag, all-unique flag. Text columns with 20 distinct values or fewer list all values; otherwise the 5 most common. A text column where every value is different lists none, and shapes are skipped for values longer than 20 characters. Stored values are cut to 50 characters. The LLM labels what a column means in Inspector.
-  - Fix whitelist (8): `trim_whitespace`, `parse_type`, `drop_duplicates`, `fill_missing`, `merge_categories`, `cap_outliers`, `drop_rows_where`, `blank_to_missing` (whitespace-only text becomes missing; renamed from `empty_to_missing` on 2026-12-12 because empty cells already load as missing). Code decides which are lossless (auto) and which ask.
+  - Fix whitelist (9 since 2026-12-26: `empty_cells_where` makes the cells of one column missing where a condition holds and keeps the rows; it always asks; 8 before): `trim_whitespace`, `parse_type`, `drop_duplicates`, `fill_missing`, `merge_categories`, `cap_outliers`, `drop_rows_where`, `blank_to_missing` (whitespace-only text becomes missing; renamed from `empty_to_missing` on 2026-12-12 because empty cells already load as missing). Code decides which are lossless (auto) and which ask.
   - Approval: one destructive fix at a time, y/n/note. `--yes` approves all. A note is recorded only; `n` always skips the fix.
   - Tests: hand-written fake replies for odd cases, recorded Qwen replies for normal runs, `pytest -m live` by hand.
   - The user approved updating 5 existing tests (`test_stub_agents`, `test_graph`, `test_report`, `test_profile`, `test_cli`), expected values only.
@@ -177,7 +193,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
 - **Why now:** charts and insights (M5) must run on cleaned data, and the eval (M7) needs the exact count of damaged cells.
 - **Success:** the sample cleans end to end on saved replies with counts that match hand counts; `/verify` passes; the PR has green CI and is merged by the user.
 - **Decisions (interview and grill, 2026-12-14):**
-  - Fixed order by kind: merge, trim, blank→missing, drop duplicates, drop rows, cap, fill, convert (ADR-0014). The ranking only decides the prompt order.
+  - Fixed order by kind: merge, trim, blank→missing, drop duplicates, drop rows, empty cells, cap, fill, convert (ADR-0014). The ranking only decides the prompt order.
   - The number on a prompt is a promise: fill values and cap limits are applied exactly as shown, never recomputed.
   - A cell check after every operation compares every cell (hidden row number). Changes outside the operation's scope undo it and cleaning goes on (ADR-0005). Planned vs actual counts are shown, never a failure; more than planned is marked ⚠.
   - Convert turns values that don't fit into missing; the prompt now says how many before you answer. Duplicates or new missing values left after convert are shown in the report.

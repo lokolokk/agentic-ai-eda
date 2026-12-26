@@ -2,8 +2,8 @@
 
 Which operations Qwen chose comes from the recording, which is input. The sizes are hand counts:
 tiny has 6 rows, 1 repeated, and 4 CustomerID cells that are filled in; the sample has 5000 rows,
-79 repeated, 962 Description cells with extra spaces and 5000 - 1205 = 3795 filled CustomerID cells
-(see samples/README.md).
+79 repeated, 962 Description cells with extra spaces, 5000 - 1205 = 3795 filled CustomerID cells and
+12 cells with a zero UnitPrice (see samples/README.md).
 """
 
 import shutil
@@ -34,6 +34,7 @@ EXPECTED = {
         ("trim_whitespace", "Description"): (962, 19.24, "auto"),
         ("drop_duplicates", ""): (79, 1.58, "--yes"),
         ("parse_type", "CustomerID"): (3795, 75.9, "auto"),
+        ("empty_cells_where", "UnitPrice"): (12, 0.24, "--yes"),
     },
 }
 

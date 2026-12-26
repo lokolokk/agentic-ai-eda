@@ -1,3 +1,381 @@
+# Plan: milestone 7, the eval (planned 2026-12-24)
+
+Source: [M7 intent in prd.md](../prd.md#milestone-7-intent-confirmed-2026-12-24), [ADR-0011](../adr/0011-evaluate-on-injected-errors.md). Tasks: [todo.md](todo.md), T30 to T35. **Approved by the user on 2026-12-24.** The milestone 6 and app plans are kept below.
+
+This plan covers only the **first small run**: one table, four mistake types, two cleaners. The full run gets its own talk after the first scores.
+
+## Overview
+
+```
+clean table  →  plant mistakes, save the answer key  →  messy.csv
+                                                          ├─ simple rules → cleaned → score
+                                                          └─ our system   → cleaned → score
+```
+
+What you type and see (numbers made up):
+
+```
+uv run python -m eval.run seattle-weather --cleaner rules
+uv run python -m eval.score
+
+                    Simple rules    Our system
+Repeated rows         40 of 40       40 of 40   fixed
+Extra spaces          40 of 40       40 of 40   fixed
+Capital letters       10 of 10       10 of 10   fixed
+Misspellings           0 of 30       25 of 30   fixed
+Extreme numbers        0 of 40        0 of 40   fixed (40 and 38 softened)
+Good cells broken        60              4
+```
+
+## How the score works
+
+The idea of the marks was agreed on 2026-12-24. Rows marked **new** or **reworded** changed while planning and got the user's yes the same day.
+
+| Word | Meaning | Example |
+|---|---|---|
+| **Fixed** | Exactly the original value again | `rian` → `rain` |
+| **Softened** (reworded: was "no longer extreme") | Extreme numbers only: changed and closer to the original, but not equal | `150` → `35`, and also `150` → `120` |
+| **Missed** (reworded: a wrong fix counts here) | Still wrong: unchanged, or changed to another wrong value | `rian` stays, or becomes `sun` |
+| **Removed** (new) | The mistake is gone only because its whole row was removed, or the cell was emptied. Never counts as fixed | the row with `150` is deleted |
+| **Found** (new) | The cleaner changed or removed the planted cell, right or wrong. The same rule for every cleaner. [Raha](https://github.com/BigDaMa/raha/blob/master/raha/dataset.py) counts changed cells the same way; counting removed ones is our addition | `150` → `35` is found, not fixed |
+| **How far off** | Extreme numbers only: average distance from the original, per column (°C and mm are never mixed) | 35 against 15 is off by 20 |
+| **Good cells broken** (reworded: removed rows count) | Cells with no planted mistake that differ from the clean table. The good cells of a wrongly removed row count too, and rows lost are also shown alone | a real rainy day pulled down to a limit |
+
+- **Repeated rows:** fixed if exactly one copy is left, whichever one. No copy left counts as a lost row.
+- **Extra line for our system:** whether the Inspector named the problem. It tells "the AI never noticed" from "it noticed but picked no fix". It is not part of the score.
+
+## Build rules
+
+| # | Rule | Why |
+|---|---|---|
+| 1 | Planting is seeded: same seed, same messy file, same answer key. | Anyone can repeat the run |
+| 2 | 40 mistakes of each type, at most one per row. Repeated rows are exact copies of rows with no other mistake. | A copy with a typo is no longer an exact copy, so no cleaner could remove it |
+| 3 | Spelling variants are 8 wrong forms: 2 in capitals (10 cells) and 6 misspellings (30 cells). The two are scored on separate lines. | Lowercasing fixes capitals but not misspellings. One mixed line would only show the mix we picked |
+| 4 | An extra space is one space at the end. The messy `weather` column never has more than 20 different values (5 real + 8 wrong + 5 with a space = 18). | Above 20, the AI sees only the 5 most common. This makes the first run easier for our system, and the results say so |
+| 5 | Extreme numbers go into all four number columns, 10 each. Each one lies outside that column's real range, and zeros are never picked. | 40 in one column would pull the 1% to 99% limit out to the planted values, and 0 × 10 is still 0 |
+| 6 | Rows are matched by number, never by position: `cleaned_rows.parquet` links a cleaned row to its messy row, and planting saves which clean row each messy row came from. The clean table goes through the same `ingest`, and values are compared by type. | `3` against `3.0` is not a broken cell |
+| 7 | Simple rules = trim spaces, lowercase text, remove repeated rows, limit extreme numbers (IQR) in every number column. They are fixed before any score is seen. | Tuning a rival after seeing scores is cheating, either way |
+| 8 | Simple rules are built as approved operations and run through the same `measure` and `clean` as our system. | Same row map and same limit code, so the only difference is who decides |
+| 9 | Our system calls the functions in `steps.py` from ingest to clean, with no question, and stops there. | No chart or insight calls: 2 Qwen calls per table, plus retries |
+| 10 | "Yes to all" is the existing `--yes` rule: approve every proposed fix, never restore an issue the AI set aside. | Already built and tested |
+| 11 | Neither cleaner gets the answer key. Cleaning and scoring are separate commands, and real Qwen replies are saved. | A scoring bug can be fixed without asking Qwen again |
+| 12 | `src/` and `app/` do not change. | We measure the system as it is |
+
+## Files
+
+```
+eval/
+├── tables/      # seattle-weather.csv + README (source, license, pinned commit, hash)
+├── plant.py     # plants mistakes, writes messy.csv and the answer key
+├── cleaners.py  # simple rules, our system
+├── score.py     # compares with the answer key, prints the table
+├── run.py       # plant + one cleaner, into runs/eval/ (not committed)
+└── results/     # the score table we keep
+```
+
+The clean table is committed (48 KB, public domain) so anyone can repeat the run. It cannot live in a folder called `data/`: git ignores that name at any depth. `pyproject.toml` gets `pythonpath = ["."]` for pytest, so tests can import `eval/`.
+
+## Task order
+
+```
+T30 clean table → T31 plant → T32 score → T33 simple rules → STOP: first score table, no AI
+                                             → T34 our system (saved replies) → T35 real run → STOP: look together
+```
+
+The user is away while this is built (agreed 2026-12-24): T30 to T34 go in one pass with no stops, in a build session (Sonnet). Then one `/code-review medium` on `eval/` and its tests in a fresh session (Sonnet), fixes by the build session, and T35 from the main session with at most 10 Qwen calls. Every choice not settled in this plan goes in [m7-decisions.md](m7-decisions.md), with how to undo it. Commit `before-eval` (a local tag) is the way back.
+
+## Tests that may change
+
+None. Every test here is a new file.
+
+## Paid Qwen calls (free quota)
+
+Only T35: 2 calls, plus a retry if a reply is not valid. It waits for the user's go and reports calls and tokens.
+
+## Downloads
+
+`seattle-weather.csv` from [vega-datasets](https://github.com/vega/vega-datasets), 48,219 bytes, U.S. government data (public domain). The user said yes on 2026-12-23. It happens in T30.
+
+## Risks
+
+| Risk | What we do |
+|---|---|
+| The table is not as clean as it looks | T30 checks it first. If it fails, stop and pick another table |
+| A bug in the scorer gives a wrong but believable score | Test it on a tiny table counted by hand, plus two fake cleaners: a perfect one (all fixed, 0 broken) and one that does nothing (0 fixed, 0 broken) |
+| Limiting extreme numbers also changes real rainy or windy days | Expected. It counts as good cells broken, and we report it instead of tuning it away |
+| Our system scores worse than hoped | Report it. The run exists to find out |
+| One run of one table can be luck | The results say so. Averages come with the full run |
+
+## Full run (approved 2026-12-24)
+
+Tasks: [todo.md](todo.md), T36 to T43. Order agreed with the user: **full run first, then improve**, then the same run again for a before and after.
+
+```
+4 clean tables × 3 rounds = 12 messy tables, each cleaned four ways:
+
+  messy table ─┬─ simple rules ────────────────────────────→ score
+               ├─ our AI suggests once ─┬─ yes to all ─────→ score
+               │                        └─ careful manager → score
+               └─ AI writes any code, run in a locked box ─→ score
+```
+
+### What was decided (user, 2026-12-24)
+
+| Topic | Decision |
+|---|---|
+| Tables | Seattle weather, Canada fuel ratings 2025, Gapminder, and Montgomery County [warehouse and retail sales](https://data.montgomerycountymd.gov/d/v76h-r7br) for September 2020 |
+| Rounds | 3 per table: new random mistakes each time |
+| Mistakes | The four from the first run, plus cells with only spaces and impossible (negative) values |
+| Careful manager | Refuses a fix that touches more than 5% of the rows, or deletes rows that are not exact repeats |
+| The AI writing any code | Runs in Docker, and sees the same summary our own AI sees |
+| Qwen calls | 60 at most, the trial included. At the limit the run stops and asks |
+| Sessions | Planning session (Opus) does the runs; the same build session (Sonnet) builds; a new session (Sonnet) does one medium review before the real run |
+
+### New while planning (the user said yes, 2026-12-24)
+
+| # | What | Why |
+|---|---|---|
+| 1 | **Simple rules no longer lowercase everything.** Words that differ only in capitals become the most common form (`WINE`, `Wine` → `WINE`) | The other tables have real capitals (`Asia`, `Acura`). Lowercasing would break every one of them and make the rules look far worse than they are. On weather the result is the same as before |
+| 2 | **Simple rules also turn only-spaces cells into missing.** | A normal rule, and that mistake type is new |
+| 3 | **An only-spaces cell counts as fixed when it becomes missing**, or gets its original word back. Left as spaces, it is missed and not found. Planted in text columns only | Missing is the honest answer. In a number column, one such cell would turn the whole column into text: the wrong-type mistake we left out |
+| 4 | **"Removed" is shown in two parts: emptied, and whole row deleted.** Neither counts as fixed | The AI writing code may empty a wrong number, which textbooks recommend. Deleting the row also loses good cells |
+| 5 | **Misspellings and capitals get two lines each:** columns where our AI sees every value (20 or fewer), and columns where it sees only the 5 most common | One line would hide the weak spot. In the second kind our system can hardly fix any, because it may only rename values it was shown |
+| 6 | **A cleaner that gives no usable result after 3 tries** is scored as if it did nothing, and marked "failed" | Leaving it out would make it look better |
+| 7 | **Good cells broken is a percentage in the summary**, and the four tables count equally | County sales has 11,500 rows and would drown the other three |
+| 8 | **Negative numbers are marked like extreme numbers** (user, 2026-12-25): closer to the original but not equal is softened. How far off they still are is shown on lines of its own | A rain value of -5 pulled to 0 is better than left at -5, and calling both missed hid that |
+
+### Build rules (on top of rules 1 to 12)
+
+| # | Rule | Why |
+|---|---|---|
+| 13 | Each table has a small recipe: which columns get which mistakes. A column where the AI should see every value holds at most 20 different ones after planting. Every column keeps its clean type after `ingest`. The first run's recipe stays the default. | Its tests and its saved replies keep working |
+| 14 | 40 mistakes per type, 16 on the cars table (701 rows). Spelling gets that many in each of its two kinds of column. Still at most one per row. A wrong spelling is never another real value, never as close to two real ones (Niger, Nigeria), and never a one-letter code. | Every type stays under 5% of the rows |
+| 15 | Negative numbers are planted only where they can never be real: rain, wind, engine size, fuel use, CO2, life expectancy, population, income. Never a zero, and never in county sales. | County sales has real negatives |
+| 16 | Extreme numbers follow rule 5 and stay under 1% of the rows in each column. If too few cells in a column fit, the other number columns take the rest, and the answer key shows it. | In Gapminder only the largest countries' population × 10 leaves the real range |
+| 17 | Our AI is asked once per messy table. Both approval policies use that same answer. | A fair comparison, and no extra calls |
+| 18 | The manager is only asked about fixes that wait for a person. Lossless ones run by themselves, as in the app. | We measure the system as it is |
+| 19 | The locked box: no internet, the messy table read-only, one empty output folder, no other files, no settings or keys passed in, not an admin user, limits on time and memory. Tests try to break each of these. | Nobody has checked the code the AI writes |
+| 20 | The AI writes one function, `clean(df)`, and must keep the row labels. The labels are unusual numbers, so a reset is noticed and sent back as an error. | Rows must be matched by number, never by position |
+| 21 | It gets the same summary and the same rule flags as our Inspector, the same kinds of problems named in its prompt, the same model and the same 3 tries. After a crash it gets only the error's type and line number. | Only the freedom to write code differs. Error messages can quote cell values our own AI never saw |
+| 22 | Rounds use seeds 11, 12 and 13. Limits, seeds and prompts are fixed before the real run. If the trial forces a change, all scores start again from zero. | No tuning after seeing scores |
+| 23 | Every reply is saved and calls are counted across restarts. | The run can stop and go on without paying twice |
+
+### What the result will show
+
+For each cleaner: found, fixed, softened, emptied, deleted and missed per mistake type, good cells broken, rows lost and how far off, per table. Then one summary: the average of the four tables in each round, shown as average ± spread over the 3 rounds. The model runs at temperature 0, so the spread comes from different mistakes, not from Qwen changing its mind.
+
+### Task order
+
+```
+T36 tables → T37 plant → T38 score → T39 rules + manager → T40 locked box → T41 AI code → T42 full-run command
+→ review by a new session → fixes → T43 free parts, trial on 1 table, then the full run → STOP: look together
+```
+
+T36 to T42 go in one pass by the build session, one commit per task.
+
+### Downloads (a yes to this plan covers these, nothing else)
+
+| What | Source | License | Size |
+|---|---|---|---|
+| Canada fuel ratings 2025 | [open.canada.ca](https://open.canada.ca/data/en/dataset/98f1a129-f628-4ce4-b24d-6f16bf24dd64) | Open Government Licence - Canada (credit needed) | about 61 kB |
+| Gapminder | [jennybc/gapminder](https://github.com/jennybc/gapminder), `gapminder.tsv` | CC0; Gapminder's own data CC BY 4.0 (credit needed) | 82 kB |
+| County sales, September 2020 only | [Montgomery County](https://data.montgomerycountymd.gov/d/v76h-r7br) | Public domain | about 1 MB (my estimate) |
+| Docker image `python:3.12-slim-bookworm`, pinned by its digest | [Docker Hub, official image](https://hub.docker.com/_/python) | Python license, plus Debian packages under their own | 45 MB |
+| `pandas` 3.1.2, `numpy` 2.5.5 and the small packages they need, only inside that image | [PyPI](https://pypi.org/project/pandas/) | BSD-3 (numpy also bundles MIT, Zlib, 0BSD and CC0 parts) | about 30 MB |
+
+### Tests that may change
+
+None: every new test goes in a new file. Docker tests are skipped where the image is missing, so GitHub's checks do not run them.
+
+### Paid Qwen calls (free quota)
+
+Trial 3, then 36 if nothing is retried. The limit of 60 leaves 21 for retries.
+
+### Risks
+
+| Risk | What we do |
+|---|---|
+| A new table is not clean | Check it first (T36). Rows we remove are listed in its README. If it needs more than that, stop and ask |
+| The AI's code breaks the row labels | Rule 20 notices it and asks again |
+| Docker is not running | The full-run command checks first and stops with one clear line |
+| The careful manager never refuses anything | A possible result. We report it |
+| The county table has odd rows (deposits, supplies) | Kept as they are: real, not mistakes |
+
+### After the full run: the improvement step
+
+- Show some rows to **our own** AI and compare before and after (the user asked to keep this in mind). It answers whether not seeing the rows is what limits it.
+- Let it make a wrong number empty.
+- Then a small separate test for missing values and wrong types.
+
+## Improvement step: A and B (planned 2026-12-26)
+
+Tasks: [todo.md](todo.md), T44 to T50. **Approved by the user on 2026-12-26**, with the first three lines under "Needs the user's yes" and the session setup below. The first DeepSeek call still needs its own yes.
+
+**Question:** do two changes to our system make it find more mistakes without breaking more good cells?
+
+| | Change | Example from the full run |
+|---|---|---|
+| **A** | A new fix that empties one wrong cell, so the rest of the row stays | Weather wind `-4.5`: the AI could only delete the row, the manager refused, `-4.5` stayed |
+| **B** | Code always trims edge spaces and empties only-spaces cells, whatever the AI says about them | Gapminder round 11: 20 country names had a space, and the AI set the flag aside |
+
+### Versions and steps
+
+| Version | A | B | Code |
+|---|---|---|---|
+| **old** | no | no | tag `before-ab` |
+| **a** | yes | no | tag `after-a` |
+| **ab** (the new version) | yes | yes | tag `after-ab` |
+
+| Step | What | Calls | Tokens (from the Qwen run) |
+|---|---|---|---|
+| 0 | Trial: 3 calls on county sales with the spare seed 99 | 3 | about 10,000 |
+| 1 | **old** and the free code on the 12 messy tables (rounds 11 to 13) | 36 | about 123,000 |
+| 2 | Build A, then **a** on the same 12 tables | 24 | about 93,000 |
+| 3 | Build B, then **ab** on the same 12 tables, with the replies saved in step 2 | 0 | 0 |
+| 4 | Final check: **old** and **ab** on 12 new messy tables (rounds 14 to 16, never used). **a** is scored too, free, from the replies of **ab** | 48 | about 186,000 |
+| | **Total** | **111** | **about 412,000** |
+
+The new messy tables are the same four clean tables with newly planted mistakes.
+
+### The model
+
+- Every AI answer in the eval comes from `deepseek-v4.1-flash-1017` (user, 2026-12-26). The free quota of `qwen4-max` is nearly used up; this model has 1,000,000 free tokens with stop-on-exhaust on, **until 2027-01-17**. All runs finish before that day: a second model halfway would spoil the comparison.
+- Limit: **130 calls and 500,000 tokens**, over all steps. At either limit the run stops and asks. After steps 0 to 4, 19 calls are left for retries, which is less than one more run of 12 tables: a second try at A's prompt needs a new yes.
+- The app keeps `qwen4-max`. Only the eval changes, through `QWEN_MODEL`.
+- Alibaba's docs list strict `json_schema` for this model, but one page names only the Beijing region and our key is for Singapore. The trial settles it. If it fails, stop and ask: a looser answer format would be another harness.
+
+### Only one thing changes per comparison
+
+| Compare | Stays the same | Shows |
+|---|---|---|
+| old on Qwen (done) and old on DeepSeek | Harness | The model |
+| old, a and ab, all on DeepSeek | Model | The harness (A, then B) |
+| Our system and the free code, both on DeepSeek | Model | Our harness against almost none |
+
+Never compared: old on Qwen with ab on DeepSeek. Every result names its model and its version. The baseline is old on DeepSeek, not the 71.8% from Qwen.
+
+### Decided before any score is seen
+
+| When | Rule |
+|---|---|
+| After step 1 | **A stays** if the AI again proposes to delete rows for negative numbers and the manager refuses it. **B stays** if any flag for spaces or only-spaces cells goes unfixed. If not, stop and ask the user |
+| Steps 2 and 3 | The simple rules' scores are the same in old, a and ab. If not, the harness moved: stop |
+| Final check: did it get better? | With the careful manager, ab finds more than old in **each** of the 3 rounds, and good cells broken is at most 0.1 point higher than old |
+| Final check: PRD goal 1 | With the careful manager, ab finds more than the simple rules and breaks no more good cells than they do |
+| A's risk | Count the real negatives in county sales (returns) that ab emptied. Reported whatever it is |
+
+PRD goal 2 (less damage than free code) is judged on rounds 11 to 13 only: the free code does not run on the new rounds.
+
+### Build rules (on top of rules 1 to 23)
+
+| # | Rule | Why |
+|---|---|---|
+| 24 | Each version has its own folder: `runs/eval-deepseek/old`, `a` and `ab`. It holds the model's name, and a run with another model is refused. One call count for all three | A saved reply does not say which model gave it. In `runs/eval-full` a DeepSeek run would silently play Qwen's replies |
+| 25 | `runs/eval-full` and its limit of 60 stay as they are | It is the Qwen "before", and its tests pin 60 |
+| 26 | Each version is asked anew, also the Inspector, although A does not change its question | The full size the user asked for. It also shows how much the AI's answers move by themselves |
+| 27 | The careful manager, the scoring, the planting and the simple rules do not change | The same ruler for every version |
+| 28 | The new prompt text names no table, column or number from the eval, and is final before step 2 | No tuning on the test |
+| 29 | Nobody makes or looks at rounds 14 to 16 before step 4, except a free check that planting works | They must be new to everyone who builds |
+
+### A: how it is built
+
+A ninth operation, `empty_cells_where`: column, operator (`==`, `!=`, `<`, `<=`, `>`, `>=`) and value. The cells where it holds become missing.
+
+- It waits for a yes like any other fix ("Would empty 20 cells (1.33%)"). The careful manager's 5% rule covers it with no change.
+- It runs after `drop_rows_where` and before `cap_outliers`. The other way round, the limit turns `-4.5` into another number first, and the condition no longer matches.
+- `planner_v2.txt` is `planner_v1.txt` with two changes (v1 stays as it is):
+  - in the list: "empty_cells_where: make the cells of one column missing where a condition holds; the rest of each row stays. Needs column, operator (==, !=, <, <=, >, >=) and value. < <= > >= need a number or date column."
+  - in the rules: "When a value cannot be right and nothing shows the true one, empty the cell with empty_cells_where. Use drop_rows_where only when the whole row is wrong, or for rows the question cannot use (next rule). Skip a value that may be real."
+- Expected side effect: the AI may also empty extreme numbers it used to pull in. "Softened" goes down and "emptied" goes up; "found" stays the same.
+
+### B: how it is built
+
+A plain function that runs right after the Planner, inside `planner_step`, so the app, the re-clean and the eval all get it.
+
+- For every column the rules flagged for edge spaces or only-spaces cells, the plan ends with one trim or one empty-the-blanks fix. Code adds what is missing, under ids of its own (`C1`, `C2`), and those run by themselves.
+- A trim the AI kept stays as it is: it already runs by itself. An only-spaces fix from the AI becomes code's. A right fix on a flag the AI set aside is taken over by code, so nobody is asked twice.
+- It must not change a prompt or a reply schema. Then the replies saved in step 2 still fit, and step 3 costs nothing. (Doing it before the profile would change what the AI and the free code see.)
+- `is_lossless` and the rule for other dismissed flags stay as they are.
+- **What the user sees:** only-spaces cells are emptied without a Yes/No card, and shown under "Runs by itself". ADR-0013 changes for these two kinds of flag.
+
+### Task order
+
+```
+T44 eval folders, model check, limits → tag before-ab
+→ T45 trial, then old + free code (39 calls)            → STOP: are A and B still right?
+→ T46 build A, record replies → medium review → tag after-a → T47 run a (24 calls)
+→ T48 build B → tag after-ab → score ab (0 calls)       → STOP: look together
+→ T49 final check (48 calls) → T50 write-up             → STOP: look together
+```
+
+### Sessions
+
+Here A, B and C are sessions, not the improvements with the same letters.
+
+| Session | Model | Job |
+|---|---|---|
+| **A**, planning | Opus | Talks with the user, does every paid run and the write-up. No code |
+| **B**, one new build session for T44, T46 and T48 | Sonnet | Builds, tests, commits, runs its own `/code-review low` on T44 and T48, and fixes what a review finds |
+| **C**, one fresh review session, once | Sonnet | One `/code-review medium` when T44 and T46 are done. Only reads, then reports to A |
+
+```
+B builds T44, own low review, fixes             → A: T45
+B builds T46 → C medium on T44 and T46 → B fixes → A: T47
+B builds T48, own low review, fixes             → A: scores ab, then T49 and T50
+```
+
+- A fresh review session comes once per phase, not once per task (user, 2026-12-26). It comes before T47, because a bug in A found later would waste 24 calls. It covers the changes in `src/` and `eval/` since commit `79bfaea`. T46 gets no low review, because the medium one follows at once.
+- The medium review before the PR covers only what changed in `src/` and `app/` after the tag `after-a`.
+- A starts B and C and keeps them linked, because it needs their results. Not the old build session of T30 to T42: it is linked to an old planning session and could wake that one.
+- All work in this folder on `m7-eval`, one at a time: `runs/` is not in git and exists only here. B and C are idle while A runs anything, above all during T49, when A switches to an older tag.
+
+### Needs the user's yes (1 to 3: yes, 2026-12-26)
+
+| # | What | Why | Recommended |
+|---|---|---|---|
+| 1 | `tests/test_planner.py:392`: `planner_v1` becomes `planner_v2` | The test names the prompt file in use | Yes |
+| 2 | Record the Planner's saved test replies again (`tests/replies/recorded/`), with `qwen4-max`: 3 calls if the plans come out the same, at most 20 calls and 80,000 tokens | A new operation changes the reply schema, so the saved replies are stale. These tests cover the app, which runs on Qwen; about 164,000 free tokens are left. Not counted in the 130 | Yes |
+| 3 | `tests/test_live_chat.py` keeps saved replies that still fit, as `tests/test_live.py` does | Today it asks all 9 again. It is the recorder, not a check | Yes |
+| 4 | Any number pinned in `test_recorded.py` or `test_recorded_chat.py` that moves after recording | A new real answer may differ | Shown line by line when it happens |
+
+Any other existing test that turns red: stop and ask.
+
+### The write-up
+
+`eval/results/improvement-run.md`: old, a and ab side by side, Qwen against DeepSeek for the old version, mistakes followed by hand, limits, and a section **"Is our harness the limit?"** (user, 2026-12-26), per type of mistake:
+
+| With another model | Likely limit |
+|---|---|
+| Free code gets better, ours does not | Our harness |
+| Neither gets better | What we show the AI (both see the same summary), or the test itself |
+| Both get better | The model |
+
+Only a hint: two models, and DeepSeek Flash may not be the stronger one.
+
+### Risks
+
+| Risk | What we do |
+|---|---|
+| The model ignores "thinking off" and uses far more tokens | The trial compares its output tokens with Qwen's. Far more: stop and ask |
+| A empties real negatives (returns) | Counted in every run. The prompt says to skip a value that may be real |
+| DeepSeek makes other mistakes than Qwen | The rule after step 1 |
+| Three rounds are few | The "each of the 3 rounds" rule, and the results say so |
+| The free quota ends on 2027-01-17 | Runs go before other M7 work |
+
+### Not in this plan
+
+Showing our AI some rows (C), a stronger model such as Opus 5.6, and ab on Qwen. Each is decided after the results.
+
+## Later, not in this plan
+
+Each gets its own talk:
+
+- **Real mess:** the hospital table's mistakes turned out to be planted too, so choose again; beers is not checked yet.
+- **Question test** (InfiAgent-DABench) and **ranking words** ("most", "smallest").
+- **Not answered yet:** measuring that the proposed `Quantity` fix varies from run to run. The full run does not cover it: each messy table is asked about once.
+
+---
+
 # Plan: milestone 6, chat and the app
 
 Source: [M6 intent and grill decisions in prd.md](../prd.md#milestone-6-intent-confirmed-2026-12-17), [ADR-0009](../adr/0009-llm-sees-summaries-only.md), [ADR-0016](../adr/0016-chat-is-a-router-loop-over-a-fixed-tool-set.md), [ADR-0017](../adr/0017-qwen-writes-read-only-sql-and-sees-summaries.md). Tasks: [todo.md](todo.md). Milestone 5 is merged (PR #6, `c457399`); its plan is in git history.

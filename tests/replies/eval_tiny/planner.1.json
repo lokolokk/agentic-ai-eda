@@ -1,0 +1,10 @@
+{
+  "operations": [
+    {"issue_id": "I1", "op": "drop_duplicates", "column": "", "operator": "", "value": "", "method": "", "target_type": "", "mapping": [], "reason": "Remove the repeated row."},
+    {"issue_id": "I2", "op": "trim_whitespace", "column": "weather", "operator": "", "value": "", "method": "", "target_type": "", "mapping": [], "reason": "Cut the space."},
+    {"issue_id": "I3", "op": "merge_categories", "column": "weather", "operator": "", "value": "", "method": "", "target_type": "", "mapping": [{"old": "RAIN", "new": "rain"}, {"old": "sunn", "new": "sun"}], "reason": "One spelling for each word."},
+    {"issue_id": "I4", "op": "cap_outliers", "column": "temp", "operator": "", "value": "", "method": "iqr", "target_type": "", "mapping": [], "reason": "Pull the far value in."},
+    {"issue_id": "F2", "op": "drop_rows_where", "column": "temp", "operator": "<", "value": "0", "method": "", "target_type": "", "mapping": [], "reason": "Only if below zero is wrong."}
+  ],
+  "skipped": []
+}

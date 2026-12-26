@@ -21,6 +21,7 @@ from eda_agent.agents.summary import (
 from eda_agent.config import Config
 from eda_agent.llm import Sender, ask, load_prompt
 from eda_agent.schemas import (
+    CONDITION_OPERATIONS,
     CleaningPlan,
     ColumnProfile,
     Flag,
@@ -31,6 +32,7 @@ from eda_agent.schemas import (
     PlannerReply,
     Profile,
 )
+from eda_agent.stages.impact import castable
 from eda_agent.stages.profile import NUMBER_TYPES
 
 DECIMAL_TYPES = {"FLOAT", "DOUBLE"}
@@ -54,7 +56,7 @@ def plan_operations(
     expected = {i.id: i.column for i in inspected.issues}
     expected |= {d.flag_id: by_id[d.flag_id].column for d in inspected.dismissed}
     reply = ask(
-        load_prompt("planner_v1"),
+        load_prompt("planner_v2"),
         describe(profile, [], question, notes=_notes(inspected, flags, names)),
         PlannerReply,
         config=config,
@@ -150,11 +152,9 @@ def _operation_problems(
             found.append(f"{op.issue_id} fill_missing with {op.method} needs a number column")
         if op.method == "fixed":
             found += _value_problems(op, column)
-    if op.op == "drop_rows_where":
+    if op.op in CONDITION_OPERATIONS:
         if op.operator in ORDERING and not (number or when):
-            found.append(
-                f"{op.issue_id} drop_rows_where with {op.operator} needs a number or date column"
-            )
+            found.append(f"{op.issue_id} {op.op} with {op.operator} needs a number or date column")
         elif op.operator not in ("is_missing", ""):
             found += _value_problems(op, column, whole=False)
     if op.op == "parse_type" and not text and op.target_type != "text":
@@ -194,7 +194,7 @@ def _value_problems(op: Operation, column: ColumnProfile, *, whole: bool = True)
         if op.value in all_shown_values(column) and op.value not in shown_values(column):
             return [_cut_value(op, op.value)]
     elif column.dtype == "DATE" or column.dtype.startswith("TIMESTAMP"):
-        if not _is_date(op.value):
+        if not _is_date(op.value, column.dtype):
             return [f"{op.issue_id} value {op.value} is not a date like 2010-12-01"]
     else:
         return [
@@ -211,12 +211,14 @@ def _cut_value(op: Operation, value: str) -> str:
     )
 
 
-def _is_date(value: str) -> bool:
+def _is_date(value: str, dtype: str) -> bool:
+    """A date both Python and DuckDB read. Python alone also takes 20101201 or an hour with no
+    minutes, and DuckDB would then stop the run at the count, with the same saved reply again."""
     try:
         datetime.fromisoformat(value)
     except ValueError:
         return False
-    return True
+    return castable(value, dtype)
 
 
 def _is_number(value: str) -> bool:

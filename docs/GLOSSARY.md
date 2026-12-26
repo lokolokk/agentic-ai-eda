@@ -64,8 +64,12 @@ _Avoid_: Menu, allowed list
 An operation that keeps every value's meaning, so it runs without approval.
 _Avoid_: Safe fix, auto fix
 
+**Code's fix**:
+An operation code adds itself after the Planner, for edge spaces and only-spaces cells (numbered C1, C2). It runs without approval, whatever the LLM said.
+_Avoid_: Auto fix, forced fix
+
 **Destructive operation**:
-An operation that drops or changes values, so it waits for the user's approval.
+An operation that drops, empties or changes values, so it waits for the user's approval.
 _Avoid_: Risky fix
 
 **Scope**:
@@ -161,6 +165,28 @@ _Avoid_: Badge, status, actor
 **Worth-showing note**:
 A line code writes under a chart whose table says too little for its form, such as "Only 2 days of data, so this compares the days. It can't show a trend." It changes how the chart is drawn, never the chart spec ([ADR-0018](adr/0018-worth-showing-is-a-code-rule-at-draw-time.md)).
 _Avoid_: Warning, caveat, disclaimer
+
+### Eval
+
+**Planted mistake**:
+An error the eval puts into a clean table on purpose and writes down in the answer key.
+_Avoid_: Injected error (except in ADR-0011), corruption, noise
+
+**Answer key**:
+The list of every planted mistake: row, column, type, original value and planted value. No cleaner sees it.
+_Avoid_: Ground truth, mask, error log
+
+**Cleaner**:
+One way of cleaning a table that the eval scores: simple rules, our system, or (in the full run) the AI writing any code.
+_Avoid_: Baseline, rival, competitor
+
+**Fixed, softened, missed**:
+The marks for one planted mistake: exactly the original again; an extreme or negative number that is closer but not the original; still wrong.
+_Avoid_: Repaired, partial, failed
+
+**Good cell broken**:
+A cell with no planted mistake that differs from the clean table after cleaning.
+_Avoid_: Collateral damage, false positive
 
 ### Tests
 

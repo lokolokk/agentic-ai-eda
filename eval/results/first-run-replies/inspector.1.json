@@ -1,0 +1,26 @@
+{
+  "column_meanings": [
+    {"column": "date", "meaning": "observation date"},
+    {"column": "precipitation", "meaning": "daily precipitation amount (mm)"},
+    {"column": "temp_max", "meaning": "daily maximum temperature (°C)"},
+    {"column": "temp_min", "meaning": "daily minimum temperature (°C)"},
+    {"column": "wind", "meaning": "daily wind speed"},
+    {"column": "weather", "meaning": "weather condition category"}
+  ],
+  "issues": [
+    {"flag_id": "", "kind": "outlier", "column": "temp_max", "severity": "HIGH", "explanation": "Max 261°C is physically impossible; inflates mean and std of max temperature."},
+    {"flag_id": "", "kind": "outlier", "column": "temp_min", "severity": "HIGH", "explanation": "Max 183°C is physically impossible; distorts min-temperature averages and ranges."},
+    {"flag_id": "", "kind": "spelling_variants", "column": "weather", "severity": "HIGH", "explanation": "Case variants and typos (RAIN, drizle, fgo, rian) split categories, corrupting weather counts."},
+    {"flag_id": "F7", "kind": "whitespace", "column": "weather", "severity": "MEDIUM", "explanation": "40 padded labels create duplicate categories unless trimmed before grouping."},
+    {"flag_id": "F1", "kind": "duplicate", "column": "", "severity": "MEDIUM", "explanation": "40 repeated rows double-count those days in totals and frequencies."},
+    {"flag_id": "", "kind": "outlier", "column": "precipitation", "severity": "MEDIUM", "explanation": "262 mm far above mean 3.9; verify extreme rainfall event before averaging."},
+    {"flag_id": "", "kind": "outlier", "column": "wind", "severity": "LOW", "explanation": "51 versus mean 3.4 may be a storm or unit error; check extremes."}
+  ],
+  "dismissed": [
+    {"flag_id": "F2", "reason": "Zero precipitation means dry days; 864 such days are normal."},
+    {"flag_id": "F3", "reason": "Maximum temperature below freezing is valid on cold winter days."},
+    {"flag_id": "F4", "reason": "0°C maximum is a legitimate freezing-day reading."},
+    {"flag_id": "F5", "reason": "Negative minimum temperatures down to -22°C are normal winter values."},
+    {"flag_id": "F6", "reason": "0°C minimum is a valid freezing-point reading."}
+  ]
+}

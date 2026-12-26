@@ -40,6 +40,8 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# `eval/` is not a package of the build: tests import it from the repo root.
+pythonpath = ["."]
 # Live tests call the paid Qwen API: run them by hand with `pytest -m live`.
 addopts = "-m 'not live' --strict-markers"
 markers = ["live: calls the real Qwen API (paid, needs a key)"]

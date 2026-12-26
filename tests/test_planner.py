@@ -389,7 +389,7 @@ def test_the_prompt_lists_the_whitelist_and_the_data_is_marked(tmp_path: Path) -
     run(send, tmp_path, question="which countries buy the most?")
 
     system, user = send.calls[0]
-    assert system["content"] == load_prompt("planner_v1").text
+    assert system["content"] == load_prompt("planner_v2").text
     for name in (
         "trim_whitespace",
         "parse_type",

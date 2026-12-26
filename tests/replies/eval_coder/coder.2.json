@@ -1,0 +1,1 @@
+{"code": "def clean(df):\n    words = df['weather'].str.strip()\n    words = words.replace({'RAIN': 'rain', 'sunn': 'sun', 'fgo': 'fog'})\n    temp = df['temp'].where(df['temp'] < 100, df['temp'] / 10)\n    return df.assign(weather=words, temp=temp).drop_duplicates()\n"}

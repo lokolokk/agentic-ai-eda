@@ -2,5 +2,5 @@
   "tool": "reclean",
   "chart": [],
   "sql": "",
-  "reason": "Churn needs identified customers, so rows with no CustomerID (24.5%) must be dropped rather than kept."
+  "reason": "Churn needs identified customers, so rows with no CustomerID (24.5%) must be dropped."
 }

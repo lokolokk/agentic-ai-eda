@@ -1,3 +1,229 @@
+# Todo: milestone 7, the eval
+
+Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops (see the plan). Each task: tests first, then `/verify`, a commit (not pushed). One review at the end instead of one per task. The milestone 6 and app lists are kept below.
+
+- [x] The user has read the plan and said yes (2026-12-24)
+
+### T30: The clean table (S)
+
+- [x] Download `seattle-weather.csv` at a pinned commit into `eval/tables/`, with a README: source, license, commit, hash
+- [x] A test proves it is clean: no missing values, no repeated rows, one row per date, no extra spaces, only the 5 weather words, sensible ranges
+- Check: the test passes; the counts match plain DuckDB. If the table is not clean, stop and pick another
+- Files: `eval/tables/`, `pyproject.toml`, `tests/test_eval_table.py`
+
+### T31: Plant the mistakes (M)
+
+- [x] 40 of each type, at most one per row, and an answer key with row, column, type, original and planted value (for a repeated row: which row it copies)
+- [x] A map from every messy row to its clean row, so T32 can compare
+- [x] Same seed gives the same file; another seed gives a different one
+- Check: on the real table, the messy file differs from the clean one only where the key says; `weather` has 20 or fewer different values; every extreme is outside the clean range; spaces and repeated rows are still there after `ingest`
+- Files: `eval/plant.py`, `tests/test_eval_plant.py`
+- Depends on: T30
+
+### T32: Score a result (M)
+
+- [x] Fixed, softened, missed, removed, found, how far off, good cells broken and rows lost, per mistake type
+- Check: a tiny table counted by hand covers every mark; the perfect cleaner gets all fixed and 0 broken; the do-nothing cleaner gets 0 fixed and 0 broken
+- Files: `eval/score.py`, `tests/test_eval_score.py`
+- Depends on: T31
+
+### T33: Simple rules, start to finish (M)
+
+- [x] The four rules run through `measure` and `clean`; the run and score commands print the table
+- Check: tests on a tiny table (`RAIN` is fixed, `rian` is not); a real run on the weather table with no AI calls; two mistakes of each type followed by hand
+- Files: `eval/cleaners.py`, `eval/run.py`, `eval/score.py`, `tests/test_eval_rules.py`
+- Depends on: T32
+
+### Checkpoint E (after T33)
+
+- [ ] The user sees the first score table (simple rules only) and says go on, change, or stop
+
+### T34: Our system in the eval (M)
+
+- [x] `steps.py` functions from ingest to clean, no question, yes to all; Qwen replies saved with the run
+- [x] An extra line says which planted problems the Inspector named
+- Check: a test with hand-written saved replies gives the score counted by hand; exactly 2 Qwen calls; nothing is approved that the AI set aside
+- Files: `eval/cleaners.py`, `eval/run.py`, `tests/test_eval_system.py`, `tests/replies/eval_tiny/`
+- Depends on: T33
+
+### T35: The first real run (S), only on the user's go
+
+- [x] Our system on the messy weather table with real Qwen; report calls and tokens
+- [x] `eval/results/first-run.md`: the score table, what was missed and why, and the limits (one table, one round, 8 wrong spellings); `architecture.md` updated
+- Check: scoring the saved run again gives the same table; two mistakes of each type followed by hand
+- Files: `eval/results/first-run.md`, `docs/architecture.md`
+- Depends on: T34
+
+### Checkpoint F (after T35)
+
+- [ ] The user looks at both columns; then the talk about the full run
+
+## Full run (planned 2026-12-24)
+
+Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in one pass by the build session, one commit per task: tests first, then `/verify`.
+
+- [x] The user has read the full-run plan and said yes (2026-12-24)
+
+### T36: Three more clean tables (M)
+
+- [x] Canada cars, Gapminder and county sales (September 2020) in `eval/tables/`, as CSV, with source, license, credit line, hash and every row we removed (the 11 county rows with no supplier)
+- [x] County sales: the site sends 1,000 rows unless asked for more, so set the limit and confirm 11,578 rows before removing any; save the query and the date
+- [x] A test proves each is clean: no missing values, no repeated rows, no spaces at the edges, no two spellings of one word, sensible ranges; `ingest` reads codes such as item codes as text, not numbers
+- Check: counts match plain DuckDB. If a table needs more than the listed removals, stop and ask
+- Files: `eval/tables/`, `tests/test_eval_tables_full.py`
+
+### T37: Plant for any table (M)
+
+- [x] One recipe per table (rules 13 to 16); two new types, only spaces and negative
+- Check: the old planting tests pass unchanged; for each table and seed the messy file differs from the clean one only where the key says; every type is under 5% of the rows; each column has the same type as in the clean table after `ingest`; the "AI sees all" columns hold at most 20 values; no wrong spelling breaks rule 14
+- Files: `eval/plant.py`, `eval/recipes.py`, `tests/test_eval_plant_full.py`
+- Depends on: T36
+
+### T38: Score the new cases (M)
+
+- [x] Marks for the two new types, emptied and deleted apart, two lines each for misspellings and capitals
+- [x] The summary: % of good cells broken, tables counted equally in each round, then average ± spread over rounds
+- Check: a tiny table counted by hand; the perfect and do-nothing cleaners on every table (doing nothing finds 0, only-spaces cells included); the first-run table does not move
+- Files: `eval/score.py`, `eval/summary.py`, `tests/test_eval_score_full.py`
+- Depends on: T37
+
+### T39: Simple rules and the careful manager (M)
+
+- [x] Simple rules with the two changes in the plan; the first run's rules still give the first run's score
+- [x] One AI answer, two policies: yes to all and the careful manager
+- Check: a fix on exactly 5% of the rows passes and one row more is refused (count ÷ rows, not the rounded percentage); an issue the AI set aside is never restored; deleting rows by a condition is refused at any size; still 2 Qwen calls for both policies
+- Files: `eval/cleaners.py`, `eval/manager.py`, `tests/test_eval_manager.py`
+- Depends on: T38
+
+### T40: The locked box (M)
+
+- [x] A pinned Docker image and one function that runs given code on a messy table
+- Check: tests with hostile code: it cannot get online, read a file from this computer, see a setting, change the messy table, or write outside its folder; an endless loop, a memory hog, thousands of processes and a huge output are stopped. No box is left running. `return df` on all four tables finds 0 and breaks 0
+- Files: `eval/box/Dockerfile`, `eval/box.py`, `tests/test_eval_box.py`
+- Depends on: T36
+
+### T41: The AI that writes any code (M)
+
+- [x] Prompt, one reply field with the code, the row-label rule, and an error sent back on a crash (rules 20 and 21). Through the existing `ask()`, with the box run as its `check`; `Prompt` is built in `eval/`, because `load_prompt` reads only `src/`
+- Check: with saved replies: good code is scored right; a crash is retried; reset or repeated row labels, new rows and missing columns are refused; no cell value is in the error sent back; three bad tries give "failed"
+- Files: `eval/coder.py`, `eval/prompts/coder_v1.txt`, `tests/test_eval_coder.py`, `tests/replies/eval_coder/`
+- Depends on: T38, T40
+
+### T42: The full-run command (M)
+
+- [x] One command for all tables, rounds and cleaners; it goes on where it stopped, and never passes 60 Qwen calls over all restarts
+- [x] One command that prints the summary and writes it for the results file
+- [x] A sender that plays saved replies first and then calls Qwen: today's replay stops at a missing reply, and a restarted recording overwrites reply 1
+- Check: a full pass on saved or fake replies; a stop at the limit in the middle, then going on with no call made twice
+- Files: `eval/full.py`, `tests/test_eval_full.py`
+- Depends on: T39, T41
+
+### Review (after T42)
+
+- [x] One `/code-review medium` on the new `eval/` code in a new Sonnet session (needs the user's click); the build session fixes what holds up
+
+### T43: Trial, then the full run (S), by the planning session
+
+- [x] Everything free first: planting and simple rules on all 12 tables
+- [x] Trial: all cleaners on county sales (weather already worked with real Qwen) with a seed not used in the full run. It checks that the parts work together, not the scores
+- [x] The full run; report calls and tokens
+- [x] `eval/results/full-run.md`: summary, one table per dataset, what went wrong and why, mistakes followed by hand, limits
+- Check: a separate script counts the scores again; scoring the saved run again gives the same summary
+- Files: `eval/results/`, `docs/architecture.md` (the README waits until the user has seen the results)
+- Depends on: the review
+
+### Checkpoint G (after T43)
+
+- [ ] The user looks at the results; then the talk about the improvement step
+
+## Improvement step: A and B (planned 2026-12-26)
+
+Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Each build task: tests first, then `/verify`, one commit, not pushed (who builds and who reviews: "Sessions" in the plan).
+
+- [x] The user said yes to this plan and to lines 1 to 3 under "Needs the user's yes" (2026-12-26). Line 4 is asked when it happens
+
+### T44: Eval folders, model check and limits (M)
+
+- [x] `eval.full` takes a folder for one version. That folder keeps the model's name and refuses another model. Without the option everything works as today (`runs/eval-full`, 60 calls)
+- [x] For the version folders: one call count next to them, a limit of 130 calls and 500,000 tokens (added up from the saved replies of all versions), checked before each call
+- [x] A command that prints the model's name and nothing else from the settings
+- Check: `test_eval_full.py` passes unchanged; new tests: another model is refused, the count goes on over two folders, both limits stop the run before the call is sent; no change in `src/`
+- Files: `eval/full.py`, `tests/test_eval_versions.py`
+- Review: one `/code-review low` in the build session. Then, after its fixes: local tag `before-ab` (done 2026-12-26, on `fdf3a23`)
+- For the runs of `a` and `ab`: add `--cleaners rules system`, otherwise the free code runs too (12 extra calls per 12 tables). When replies are copied between versions, copy only the `replies/` folders and `model.txt`, never `messy.sha256`: with it the run skips that cleaner
+
+### T45: Trial, then the old version (S), paid, by the planning session
+
+- [x] Ask the user before the first call. Print the model's name first: it must be `deepseek-v4.1-flash-1017`
+- [x] Trial (2026-12-26: passed, 3 calls, 8,021 tokens, 1,855 of them output): 3 calls, county sales, seed 99. Strict JSON works, thinking is off (output tokens close to Qwen's 2,467 for these 3 calls), a second run asks nothing
+- [x] Old version, simple rules and free code on rounds 11 to 13: 36 calls (39 with 3 retries; 42 calls and 113,295 tokens in total with the trial)
+- [x] Note in ADR-0011: the improvement step runs on DeepSeek, and why
+- Check: the simple rules' scores equal the full run's; a separate script counts the scores again; calls and tokens reported
+- Depends on: T44
+
+### Checkpoint H (after T45)
+
+- [ ] The rule "after step 1" in the plan, checked on DeepSeek's real answers; the user says go on, change, or stop
+
+### T46: A, empty one wrong cell (M)
+
+One task, because the new operation makes the recorded replies stale until they are recorded again.
+
+- [x] `empty_cells_where` from the schema to the cleaned file: schema and its checks, the Planner's checks, count, words for the card, cleaning order, and the re-clean rule that lets one column have two of them (`steps.py`, `_left_out`)
+- [x] `planner_v2.txt` with the two changes in the plan
+- [x] Recorded test replies made again (2026-12-26: 13 calls, 40,923 tokens) by the planning session, with `qwen4-max` (the user's yes covers at most 20 calls and 80,000 tokens)
+- [x] ADR-0014 (order), `prd.md` (nine operations), `architecture.md`, glossary
+- Check: on a tiny table, `wind < 0` empties exactly those cells and removes no row; a missing value stays as it is; with a limit on the same column the cell ends empty; `is_missing` and an empty value are refused; text with `<` is refused; the cell check passes it, and undoes a faulty one; the careful manager allows 5% and refuses one row more; recorded tests pass
+- Files: `schemas.py`, `agents/planner.py`, `prompts/planner_v2.txt`, `stages/impact.py`, `stages/clean.py`, `approval.py`, `steps.py`, `tests/test_empty_cells.py`
+- Depends on: Checkpoint H
+
+### T47: Run version a (S), paid, by the planning session
+
+- [x] Before the run: one `/code-review medium` in a fresh Sonnet session, on the changes in `src/` and `eval/` since commit `79bfaea` (T44 and T46), and its fixes. T46 gets no other review. Then the local tag `after-a`
+- [x] Rounds 11 to 13: 24 calls (2026-12-26, no retry; 66 of 130 in total). Careful manager: found 67.7% → 76.5%, good cells broken 0.10% → 0.06%, all planted negatives emptied, all 46 real county negatives kept. Simple rules 76.9%
+- Check: the simple rules' scores are the same as in old; how many Inspector answers differ from old; real county negatives emptied; the scores counted again
+- Depends on: T46
+
+### T48: B, code always fixes spaces (M)
+
+- [x] The function after the Planner, and `C1`, `C2` running by themselves
+- [x] The report, the trail and the app show these fixes as done by code, and the report does not list such a flag as set aside
+- [x] ADR-0013, `architecture.md`, glossary
+- Check: the real failures as tests: flag set aside and no fix (county 12), set aside with the right fix (Gapminder 11), set aside with the wrong fix (Gapminder 13), kept but skipped (county 13); never two of one kind on one column; a clean table gets nothing; a dismissed negative flag still waits for a person; recorded tests pass unchanged
+- Files: `stages/always.py`, `steps.py`, `approval.py`, `stages/report.py`, `tests/test_always.py`
+- Review: one `/code-review low` in the build session. Then, after its fixes: local tag `after-ab`
+- [x] Score ab free (2026-12-26: 0 calls; every score the same as a, because the AI had already fixed every space in these 12 tables): copy the saved replies of `a` into `ab`, run with `--saved-only`
+- Check: 0 calls, and no "no longer fits"; extra spaces and only-spaces cells are 100% fixed
+- Depends on: T47
+
+### Checkpoint I (after T48)
+
+- [ ] The user sees old, a and ab side by side and says go on, change, or stop
+
+### T49: Final check (S), paid, by the planning session
+
+- [x] Free first: planting and simple rules on rounds 14 to 16
+- [x] Old version from the tag `before-ab` (`git switch --detach before-ab`, then back with `git switch m7-eval`; `runs/` is not in git and stays): 26 calls (2 retries)
+- [x] Version ab: 27 calls (3 retries). Version a from the tag `after-a` with the replies of ab: 0 calls
+- Check: the simple rules' scores are the same under all versions; the scores counted again; calls and tokens reported
+- Depends on: Checkpoint I
+
+### T50: Write-up (S), by the planning session
+
+- [x] `eval/results/improvement-run.md` as described in the plan, with the rules decided beforehand and whether each was met; the saved replies in `eval/results/`
+- [x] `architecture.md`, `handoff.md`. The README waits until the user has seen the results
+- Check: every number comes from a saved summary; six mistakes followed by hand
+- Depends on: T49
+
+### Checkpoint J (after T50)
+
+- [x] The user looked at the results and stopped the evaluation here (2026-12-26). Not done, on purpose: C, a stronger model, the extreme-number flag, and the smaller tests
+- [ ] Results in the README: decided with the user after M7, together with the demo and how to present the project. A draft is in commit `99e7c03`
+- [x] `/code-review medium` on improvement B (`after-a..HEAD`, `src/` and `app/`), and its fixes (`1e9fc88`)
+- [ ] The user's yes to push and open the pull request
+
+---
+
 # Todo: milestone 6, chat and the app
 
 One task ≈ one commit. Each task: write the test first, make it pass, run `/verify`, commit, then stop for the user's go. Plan and build rules: [plan.md](plan.md). Expected values in tests come from hand counts or plain DuckDB, never from the code under test. Test changes need the user's OK (list in `plan.md`).
