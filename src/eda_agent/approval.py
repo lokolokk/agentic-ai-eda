@@ -4,9 +4,12 @@ Plain code, no LLM. Code decides which operations are lossless; Qwen never does 
 """
 
 import re
+from collections.abc import Collection
+from decimal import Decimal
 from typing import NamedTuple
 
 from eda_agent.schemas import (
+    CONDITION_OPERATIONS,
     CleaningPlan,
     Decision,
     Impact,
@@ -169,7 +172,10 @@ class PlanChanges(NamedTuple):
 
 
 def plan_changes(
-    old: list[PlannedOperation], new_plan: CleaningPlan, new_impacts: list[Impact]
+    old: list[PlannedOperation],
+    new_plan: CleaningPlan,
+    new_impacts: list[Impact],
+    numbers: Collection[str] = (),
 ) -> PlanChanges:
     """Compare a new plan with the old `plan.json` lines. Plain code, no LLM.
 
@@ -179,16 +185,17 @@ def plan_changes(
     again). Ids and reasons are ignored: a new Inspector run ranks issues and words reasons anew.
     Counts of rows do not matter either. Anything else is `changed`, and the old one is `dropped`.
     The pairs of a merge compare in order; asking again is the safe side. Matching is one to one.
+    `numbers` names the number columns: a condition on one compares its value as a number.
 
     This does not say which changed operations wait for the user: `sort_operations` does that
     (lossless ones run alone; it needs the new impacts and the new Inspector result).
     """
-    left = [(_key(line.operation, line.impact), line) for line in old]
+    left = [(_key(line.operation, line.impact, numbers), line) for line in old]
     by_id = {i.issue_id: i for i in new_impacts}
     kept: list[Decision] = []
     changed: list[Operation] = []
     for operation in new_plan.operations:
-        key = _key(operation, by_id.get(operation.issue_id))
+        key = _key(operation, by_id.get(operation.issue_id), numbers)
         found = next((n for n, (k, _) in enumerate(left) if k == key), None)
         if found is None:
             changed.append(operation)
@@ -198,14 +205,19 @@ def plan_changes(
     return PlanChanges(kept, changed, [line.operation for _, line in left])
 
 
-def _key(operation: Operation, impact: Impact | None) -> tuple:
+def _key(operation: Operation, impact: Impact | None, numbers: Collection[str]) -> tuple:
     """What an operation does: its settings, and the numbers code computed for it."""
+    value: str | Decimal = operation.value
+    # On a number column "0" and "0.0" are one condition; in text they are two values. Decimal,
+    # not float: two long whole numbers must not become one.
+    if operation.op in CONDITION_OPERATIONS and operation.column in numbers and value:
+        value = Decimal(value)
     computed = (impact.fill_value, impact.cap_low, impact.cap_high) if impact else None
     return (
         operation.op,
         operation.column,
         operation.operator,
-        operation.value,
+        value,
         operation.method,
         operation.target_type,
         tuple((pair.old, pair.new) for pair in operation.mapping),

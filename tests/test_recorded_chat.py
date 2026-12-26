@@ -111,6 +111,7 @@ def test_the_re_clean_asks_to_drop_the_rows_with_no_customer_and_keeps_the_old_a
     plan = [(o.issue_id, o.op, d.source) for o, d in _plan(attempt)]
     assert plan == [
         ("I1", "drop_rows_where", "you"), ("I3", "trim_whitespace", "auto"),
+        ("I4", "empty_cells_where", "--yes"),
         ("I5", "drop_duplicates", "--yes"),
     ]  # fmt: skip
     assert played["result"]["cleaning"].rows_after == 3716

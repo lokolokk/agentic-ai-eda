@@ -11,7 +11,14 @@ from test_planner import op as planner_op
 from test_planner import ranked, reply, run
 from test_reclean_cards import left_out
 
-from eda_agent.approval import action_text, describe, fix_title, impact_line, sort_operations
+from eda_agent.approval import (
+    action_text,
+    describe,
+    fix_title,
+    impact_line,
+    plan_changes,
+    sort_operations,
+)
 from eda_agent.llm import LLMError
 from eda_agent.schemas import (
     CleaningPlan,
@@ -221,3 +228,36 @@ def test_two_on_one_column_can_both_run_after_a_re_clean() -> None:
     above = below | {"operator": ">", "value": "100"}
 
     assert left_out([("F3", below)], [above]) == ["empty_cells_where <0"]
+
+
+def asked_again(name: str, old_value: str, new_value: str, numbers: set[str]) -> bool:
+    """Does a re-clean ask again when the new plan writes the condition with another value?"""
+    old = op(name, "wind", operator="==", value=old_value)
+    new = op(name, "wind", issue_id="I4", operator="==", value=new_value)
+    impact = Impact(issue_id="I4", count=1, unit="cells", pct=1)
+    changes = plan_changes([planned(old)], CleaningPlan(operations=[new]), [impact], numbers)
+    if changes.changed:
+        assert [o.value for o in changes.dropped] == [old_value]
+        return True
+    assert [d.issue_id for d in changes.kept] == ["I4"] and not changes.dropped
+    return False
+
+
+@pytest.mark.parametrize("name", ["empty_cells_where", "drop_rows_where"])
+@pytest.mark.parametrize(("old", "new"), [("0.0", "0"), ("-4.50", "-4.5"), ("1000", "1e3")])
+def test_one_number_written_two_ways_keeps_its_answer(name: str, old: str, new: str) -> None:
+    assert not asked_again(name, old, new, {"wind"})
+
+
+@pytest.mark.parametrize("name", ["empty_cells_where", "drop_rows_where"])
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [("0", "0.5"), ("9007199254740992", "9007199254740993")],  # equal if read as floats
+)
+def test_another_number_is_asked_again(name: str, old: str, new: str) -> None:
+    assert asked_again(name, old, new, {"wind"})
+
+
+@pytest.mark.parametrize("name", ["empty_cells_where", "drop_rows_where"])
+def test_on_a_text_column_the_two_ways_are_two_values(name: str) -> None:
+    assert asked_again(name, "0.0", "0", set())

@@ -46,7 +46,7 @@ from eda_agent.stages.clean import clean
 from eda_agent.stages.draw import chart_page
 from eda_agent.stages.impact import measure
 from eda_agent.stages.ingest import ingest
-from eda_agent.stages.profile import profile
+from eda_agent.stages.profile import NUMBER_TYPES, profile
 from eda_agent.stages.report import report, save_insights, write_plan
 from eda_agent.stages.rules import flag
 from eda_agent.stages.sql import (
@@ -479,7 +479,8 @@ def reclean_plan_step(state: ChatState, *, config: Config, send: Sender) -> dict
     old = SavedPlan.model_validate_json(
         (state["cleaned"].parent / "plan.json").read_text(encoding="utf-8")
     )
-    changes = plan_changes(old.operations, step["plan"], step["impacts"])
+    numbers = {c.name for c in state["profile"].columns if c.dtype in NUMBER_TYPES}
+    changes = plan_changes(old.operations, step["plan"], step["impacts"], numbers)
     pending, auto = sort_operations(
         CleaningPlan(operations=changes.changed), step["impacts"], step["inspected"]
     )
