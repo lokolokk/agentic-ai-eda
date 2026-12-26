@@ -330,3 +330,13 @@ def test_one_code_fix_is_said_as_one() -> None:
     )
 
     assert lines[1].text == "Added 1 fix for spaces that runs by itself"
+
+
+def test_a_wrong_fix_under_an_issue_the_inspector_added_is_replaced_too() -> None:
+    # Both flags set aside, and the Inspector raises its own issue about the same cells.
+    added = issue("I1", "", "blank")
+    plan = planned([op("I1", "fill_missing", method="most_common")])
+
+    fixed, _ = always_fix(plan, FLAGS, said([added], dismissed=("F2", "F3")))
+
+    assert shape(fixed) == ONE_OF_EACH

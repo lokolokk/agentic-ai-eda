@@ -17,8 +17,9 @@ def always_fix(
     over: they are no longer set aside."""
     wanted = [(FIXES[f.kind], f.column) for f in flags if f.kind in FIXES]
     taken = {f.id for f in flags if f.kind in FIXES}
-    # The ids the AI answered those flags under: a kept flag is an issue, a set-aside one is not.
-    answers = taken | {i.id for i in inspected.issues if i.flag_id in taken}
+    # The ids the AI answered those flags under: a set-aside flag's own, or an issue's. The
+    # Inspector may also add an issue that repeats a flag, and its fix is replaced too.
+    answers = taken | {i.id for i in inspected.issues if (FIXES.get(i.kind), i.column) in wanted}
     kept = {i.id for i in inspected.issues}
     stays: dict[tuple[str, str], Operation] = {}  # the AI's trim that already runs by itself
     for o in plan.operations:
@@ -37,9 +38,7 @@ def always_fix(
     missing = [key for key in wanted if key not in stays]
     operations += [_own(f"C{n}", name, column) for n, (name, column) in enumerate(missing, 1)]
 
-    # An issue the Inspector added itself may repeat a flag: code fixes that one too.
-    fixed = answers | {i.id for i in inspected.issues if (FIXES.get(i.kind), i.column) in wanted}
-    skipped = [s for s in plan.skipped if s.issue_id not in fixed]
+    skipped = [s for s in plan.skipped if s.issue_id not in answers]
     dismissed = [d for d in inspected.dismissed if d.flag_id not in taken]
     return (
         CleaningPlan(operations=operations, skipped=skipped),
