@@ -31,7 +31,7 @@ Agreed with the user in chat on 2026-12-26:
 - When you message B, pass `notify_when_idle: true`, then read its result with `list_events`. Check the commit yourself before you tell the user it is done.
 - **Talk first.** Discuss each new step, one question at a time with a recommended answer, and give choices as a plain-text table (A, B, C), not a pop-up: the user often reads on another device and rejected the pop-up.
 - **Explain** with real examples from the project's own files and runs, in short plain words. The user is a data science major with ADHD and asks "why" before agreeing; answer that, then ask again.
-- **Check before you believe:** recount scores with a script that shares no code with `eval/score.py`. The ones used so far are in the shared notes folder, `m7-recount/` (`recount_full.py <rules|yes|careful|code>`, with `SEEDS="seed-11 ..."`; `detail.py`).
+- **Check before you believe:** recount scores with a script that shares no code with `eval/score.py`. The ones used so far are in `runs/m7-recount/` (not in git; they read `runs/eval-full`, so change `R` at the top for the DeepSeek folders) (`recount_full.py <rules|yes|careful|code>`, with `SEEDS="seed-11 ..."`; `detail.py`).
 - Be honest about results, limits and changed opinions. A wrong explanation in the first write-up of the full run was caught only by looking at what the Inspector really said.
 - Real model runs: say the number of calls first, stay within the agreed limit, report calls and tokens. Command: `uv run --env-file ../../../.env python -m eval.full run` from this folder's top. For DeepSeek, set `QWEN_MODEL` in the terminal first and check the printed model name (T44). Never read `.env`. The box needs Docker running; other containers belong to the user.
 
