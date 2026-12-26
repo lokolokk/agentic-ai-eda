@@ -2,28 +2,7 @@
 
 An agentic pipeline that automates exploratory data analysis, built around cleaning that is **gated, verified and measured**: an LLM proposes whitelisted cleaning operations, a human approves the risky ones, code compares every cell it changed to check each change, and an evaluation on injected errors measures the result.
 
-> **Status:** milestone 7 of 8. The pipeline, the chat, the app and the evaluation are built. Next: the public demo.
-
-## Does it work? The evaluation
-
-To measure the cleaning, I took four clean public tables, planted mistakes in them (repeated rows, extra spaces, misspellings, extreme and negative numbers) and kept the answer key. Then I counted what each way of cleaning found, and how many correct cells it damaged.
-
-The first full run showed a weakness: for a wind speed of `-4.5`, the AI could only delete the whole row, and that was refused. So I added a fix that empties one wrong cell. The check on 12 newly planted tables:
-
-| | Before | After | Simple rules, no AI |
-|---|---|---|---|
-| Planted mistakes found | 66.5% | **76.3%** | 77.1% |
-| Correct cells damaged | 0.07% | **0.06%** | 3.24% |
-
-- **Approval matters.** In the first full run, the same AI answers damaged 1.91% of the correct cells when every fix was accepted, and 0.22% when a cautious rule could refuse.
-- **It does not beat simple rules on finding mistakes.** It does far less damage, and it fixes misspellings that rules cannot, but it misses most extreme numbers.
-- **It is not proven safer than letting the AI write its own code.** It damaged slightly more cells with one model and slightly fewer with the other.
-
-These scores come from planted mistakes in four tables, with an automatic rule in place of a person, and `deepseek-v4.1-flash-1017` as the model (the 1.91% and 0.22% are from `qwen4-max`, which the app uses). They cover the cleaning only: the numbers in each finding are checked by code, but the quality of the charts and answers has not been scored.
-
-**What I would do next:** let code flag values far above the rest of their column, and let the AI judge them. A quick test on the saved tables caught 92% of the planted extreme numbers.
-
-Details: [improvement run](eval/results/improvement-run.md), [full run](eval/results/full-run.md), [first run](eval/results/first-run.md).
+> **Status:** work in progress. Milestone 6 of 8: Qwen lists the issues in a CSV and proposes whitelisted fixes, you approve the risky ones, and code applies them to a copy and checks every cell it touched. Then Qwen picks charts and writes insights, code computes every number, and a claim whose numbers do not match is dropped. After the report you can chat in the terminal (`--chat`). The Streamlit app and the report restyle come after a UI design talk; the evaluation on injected errors is milestone 7.
 
 ## Run it
 
