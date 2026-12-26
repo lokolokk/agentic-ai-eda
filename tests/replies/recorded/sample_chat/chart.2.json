@@ -26,7 +26,7 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Money spent (Quantity × UnitPrice) per month"
+      "title": "Money spent (Quantity × UnitPrice) per month over InvoiceDate"
     },
     {
       "type": "bar",
@@ -40,7 +40,7 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Number of purchase lines by CustomerID, top 10 customers"
+      "title": "Number of purchase lines (rows) by CustomerID, top 10 customers"
     },
     {
       "type": "histogram",
@@ -54,7 +54,7 @@
       "operator": "",
       "value": "",
       "log_scale": false,
-      "title": "Spread of Quantity per line (negative values are returns)"
+      "title": "Spread of Quantity per line (units bought or returned)"
     },
     {
       "type": "bar",

@@ -14,7 +14,7 @@
       "table": "T1",
       "group": "United Kingdom",
       "value": "96.06",
-      "text": "The United Kingdom accounts for 96.06% of all money spent (Quantity × UnitPrice).",
+      "text": "The United Kingdom accounts for 96.06% of total money spent (Quantity × UnitPrice).",
       "answer": false
     },
     {
