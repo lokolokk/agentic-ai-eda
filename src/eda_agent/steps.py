@@ -8,6 +8,7 @@ arguments too, never state: state is checkpointed, and the key must not be store
 
 import csv
 import json
+import re
 from pathlib import Path
 from typing import TypedDict
 
@@ -17,7 +18,13 @@ from eda_agent.agents.inspector import inspect_profile
 from eda_agent.agents.planner import plan_operations
 from eda_agent.agents.router import MAX_HISTORY, remember, route
 from eda_agent.agents.summary import cleaning_notes, unfixed
-from eda_agent.approval import check_answers, describe, plan_changes, sort_operations
+from eda_agent.approval import (
+    PlanChanges,
+    check_answers,
+    describe,
+    plan_changes,
+    sort_operations,
+)
 from eda_agent.config import Config
 from eda_agent.llm import Sender
 from eda_agent.schemas import (
@@ -45,7 +52,7 @@ from eda_agent.schemas import (
 from eda_agent.stages.always import always_fix
 from eda_agent.stages.clean import clean
 from eda_agent.stages.draw import chart_page
-from eda_agent.stages.impact import measure
+from eda_agent.stages.impact import measure, same_rows
 from eda_agent.stages.ingest import ingest
 from eda_agent.stages.profile import NUMBER_TYPES, profile
 from eda_agent.stages.report import report, save_insights, write_plan
@@ -463,6 +470,18 @@ def rows_text(columns: list[str], rows: list[tuple], in_all: int, saved: Path) -
     return "\n".join(lines)
 
 
+QUESTION_WORDS = (
+    "which", "what", "how", "who", "when", "where", "why",
+    "is", "are", "do", "does", "did", "can", "could", "show", "list", "compare",
+)  # fmt: skip
+
+
+def is_question(message: str) -> bool:
+    """A question has a `?` or starts with a question word ("what's" counts, "can't" does not)."""
+    first = re.match(r"\s*([a-z'’]*)", message.lower()).group(1)
+    return "?" in message or first.removesuffix("'s").removesuffix("’s") in QUESTION_WORDS
+
+
 def reclean_plan_step(state: ChatState, *, config: Config, send: Sender) -> dict:
     """Re-clean, part 1 (plan rule 9): inspector and planner run again with the new message as the
     question, and code compares the new plan with the one the chat is reading.
@@ -483,6 +502,7 @@ def reclean_plan_step(state: ChatState, *, config: Config, send: Sender) -> dict
     )
     numbers = {c.name for c in state["profile"].columns if c.dtype in NUMBER_TYPES}
     changes = plan_changes(old.operations, step["plan"], step["impacts"], numbers)
+    changes = _same_rows_keep_their_yes(changes, old, step["parquet_path"])
     pending, auto = sort_operations(
         CleaningPlan(operations=changes.changed), step["impacts"], step["inspected"]
     )
@@ -509,6 +529,33 @@ def reclean_plan_step(state: ChatState, *, config: Config, send: Sender) -> dict
         ask=ask,
     )
     return {"redo": redo}
+
+
+def _same_rows_keep_their_yes(changes: PlanChanges, old: SavedPlan, data: Path) -> PlanChanges:
+    """A new condition that hits exactly the rows an approved old one hit is the same fix in other
+    words ("wind < 0" for "wind < -0.0001"): it keeps the yes. One to one, after the exact matches
+    of `plan_changes`. An old no is asked again."""
+    lines = {line.operation.issue_id: line for line in old.operations}
+    changed, dropped, kept = [], list(changes.dropped), list(changes.kept)
+    for new in changes.changed:
+        match = next(
+            (
+                o
+                for o in dropped
+                if new.op in CONDITION_OPERATIONS
+                and (o.op, o.column) == (new.op, new.column)
+                and lines[o.issue_id].decision.approved
+                and same_rows(data, o, new)
+            ),
+            None,
+        )
+        if match is None:
+            changed.append(new)
+            continue
+        dropped.remove(match)
+        decision = lines[match.issue_id].decision
+        kept.append(decision.model_copy(update={"issue_id": new.issue_id}))
+    return PlanChanges(kept, changed, dropped)
 
 
 def _left_out(dropped: list[Operation], changed: list[Operation], old: SavedPlan) -> list[Pending]:
@@ -557,9 +604,12 @@ def reclean_run_step(state: ChatState, *, config: Config, send: Sender) -> dict:
     """
     redo = state["redo"]
     out_dir = _next_attempt(state["run_dir"])
+    # An instruction ("empty the cells above 15") is not something to answer: the answer stays
+    # about the question from before.
+    question = state["message"] if is_question(state["message"]) else state["question"]
     step: dict = {
         **state,
-        "question": state["message"],
+        "question": question,
         "parquet_path": state["run_dir"] / "data.parquet",
         "inspected": redo.inspected,
         "plan": redo.plan,
@@ -598,7 +648,7 @@ def reclean_run_step(state: ChatState, *, config: Config, send: Sender) -> dict:
         "cleaning": step["cleaning"],
         "cleaned_profile": step["cleaned_profile"],
         "cleaned": cleaned,
-        "question": state["message"],
+        "question": question,
         "attempt": out_dir,
         "followup": None,
         "reply": "",

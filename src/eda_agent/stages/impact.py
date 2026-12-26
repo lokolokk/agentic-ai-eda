@@ -130,6 +130,22 @@ def condition(col: str, dtype: str, op: Operation) -> tuple[str, list]:
     return f"{col} {sql_operator} CAST(? AS {dtype})", [op.value]
 
 
+def same_rows(parquet_path: Path, first: Operation, second: Operation) -> bool:
+    """True if two conditions on one column hit exactly the same rows of the input, at least one."""
+    col = quote(first.column)
+    with duckdb.connect() as con:
+        con.read_parquet(str(parquet_path)).create_view("data")
+        types = {name: dtype for name, dtype, *_ in con.execute("DESCRIBE data").fetchall()}
+        one, first_values = condition(col, types[first.column], first)
+        two, second_values = condition(col, types[second.column], second)
+        sql = (
+            f"SELECT count(*) FILTER (WHERE ({one}) IS TRUE), "
+            f"count(*) FILTER (WHERE (({one}) IS TRUE) <> (({two}) IS TRUE)) FROM data"
+        )
+        hit, differ = con.execute(sql, first_values * 2 + second_values).fetchall()[0]
+    return hit > 0 and differ == 0
+
+
 def castable(value: str, dtype: str) -> bool:
     """True if DuckDB can read `value` as `dtype`, so comparing a column of that type works."""
     with duckdb.connect() as con:
