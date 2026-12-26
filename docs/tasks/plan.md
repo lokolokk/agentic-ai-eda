@@ -209,7 +209,7 @@ Trial 3, then 36 if nothing is retried. The limit of 60 leaves 21 for retries.
 
 ## Improvement step: A and B (planned 2026-12-26)
 
-Tasks: [todo.md](todo.md), T44 to T50. The user agreed to the steps, the model and the sizes in chat on 2026-12-26. The lines under "Needs the user's yes" are still open.
+Tasks: [todo.md](todo.md), T44 to T50. **Approved by the user on 2026-12-26**, with the first three lines under "Needs the user's yes" and the session setup below. The first DeepSeek call still needs its own yes.
 
 **Question:** do two changes to our system make it find more mistakes without breaking more good cells?
 
@@ -308,9 +308,27 @@ T44 eval folders, model check, limits → tag before-ab
 → T49 final check (48 calls) → T50 write-up             → STOP: look together
 ```
 
-The build session (Sonnet) does T44, T46 and T48, with one `/code-review low` each. One `/code-review medium` on `src/` and `eval/` before T47. The planning session does every paid run and the write-up.
+### Sessions
 
-### Needs the user's yes
+Here A, B and C are sessions, not the improvements with the same letters.
+
+| Session | Model | Job |
+|---|---|---|
+| **A**, planning | Opus | Talks with the user, does every paid run and the write-up. No code |
+| **B**, one new build session for T44, T46 and T48 | Sonnet | Builds, tests, commits, and fixes what a review finds |
+| **C**, a new one for each review | Haiku for low, Sonnet for medium | Only reads, then reports to A |
+
+```
+B builds T44 → C low    → B fixes → A: T45
+B builds T46 → C medium → B fixes → A: T47
+B builds T48 → C low    → B fixes → A: scores ab, then T49 and T50
+```
+
+- One review per task, never two over the same code. The medium one covers the changes in `src/` and `eval/` since `before-ab`.
+- A starts B and C and keeps them linked, because it needs their results. Not the old build session of T30 to T42: it is linked to an old planning session and could wake that one.
+- All work in this folder on `m7-eval`, one at a time: `runs/` is not in git and exists only here. B and C are idle while A runs anything, above all during T49, when A switches to an older tag.
+
+### Needs the user's yes (1 to 3: yes, 2026-12-26)
 
 | # | What | Why | Recommended |
 |---|---|---|---|

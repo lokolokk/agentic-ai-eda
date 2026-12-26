@@ -10,22 +10,25 @@ Updated 2026-12-26, after planning A and B. Everything below "What M6 left" is o
 - Full-run result in one line: the approval step prevents most damage (good cells broken 1.91% → 0.22%), but our system does **not yet** beat simple rules on finding mistakes (71.8% with the careful manager, 77.6% with yes to all, rules 76.9%), nor free code on damage. Both PRD goals: not met.
 - Qwen calls: 39 of the agreed 60 are used, counted in `runs/eval-full/calls.jsonl`. `runs/` is not in git and lives only in this worktree: never delete it.
 
-## Next: the improvement step (planned, nothing built)
+## Next: the improvement step (approved, nothing built)
 
-Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Tasks: [todo.md](todo.md), T44 to T50. Written on 2026-12-26 on the user's yes; **the user still has to read it and answer the four lines under "Needs the user's yes"**. Then T44 goes to the build session.
+Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Tasks: [todo.md](todo.md), T44 to T50. **Approved by the user on 2026-12-26**, with the test changes in lines 1 to 3 under "Needs the user's yes". First thing to do: start the new build session B (Sonnet) on T44. T44 makes no model calls.
 
 Agreed with the user in chat on 2026-12-26:
 
 - **A** (the AI can empty one wrong cell) and **B** (code always fixes spaces and only-spaces cells). **C** (show our AI some rows) waits for the results.
 - Every AI answer in the eval comes from `deepseek-v4.1-flash-1017`, at full size. The user turned down a smaller version. The free quota of `qwen4-max` had about 164,000 tokens left; the DeepSeek one has 1,000,000 and **ends on 2027-01-17**.
 - Never change the model and the harness in one comparison. The write-up gets a section "Is our harness the limit?".
+- The user chose a new planning session because the old chat had grown to 366,000 tokens, and every wake by a build or review session reads the whole chat again.
 - 111 calls planned (the user saw 108; a trial of 3 was added while planning), limit 130 calls and 500,000 tokens. Ask before the first call.
 
 ## How we work in M7 (agreed with the user)
 
-- **Sessions:** the planning session (Opus) talks with the user, does the eval runs and writes up results; it writes no code. The build session (Sonnet, `local_103b0d54-ab87-4ac5-9005-386acecb897b`) writes and fixes all code. Reviews: a fresh session, Sonnet for `/code-review medium`, Haiku for low; one medium review before a real run. All share this worktree, one writer at a time.
+- **Sessions:** the table is in the plan, ["Sessions"](plan.md#sessions). Session A (planning, Opus) starts session B (one new build session, Sonnet) and a new C for each review (Haiku for low, Sonnet for medium), and keeps them linked. All share this worktree, one writer at a time. Do not message the old build session (`local_103b0d54-...`): it is linked to an old planning session.
+- **Why so:** the planning chat stays free of code, usage limits matter to the user, and each linked session wakes the one that started it, which then reads its whole chat again. So give session B a complete brief, let it finish a task in one turn, and start nothing that A does not need back. The full "link or detach" rule is in `CLAUDE.md` on the branch `prompt-cleanup`, not yet here.
+- Put in every brief for B: the task in `todo.md` and its plan section, never edit an existing test without the user's yes, no Claude attribution in commits, no push, no model calls, never delete `runs/`.
 - Starting a session from an automated turn is refused: put up a card and ask the user for one click.
-- The build session reports to the session that started it (the previous planning session). When you message it, pass `notify_when_idle: true`, then read its result with `list_events`.
+- When you message B, pass `notify_when_idle: true`, then read its result with `list_events`. Check the commit yourself before you tell the user it is done.
 - **Talk first.** Discuss each new step, one question at a time with a recommended answer, and give choices as a plain-text table (A, B, C), not a pop-up: the user often reads on another device and rejected the pop-up.
 - **Explain** with real examples from the project's own files and runs, in short plain words. The user is a data science major with ADHD and asks "why" before agreeing; answer that, then ask again.
 - **Check before you believe:** recount scores with a script that shares no code with `eval/score.py`. The ones used so far are in the shared notes folder, `m7-recount/` (`recount_full.py <rules|yes|careful|code>`, with `SEEDS="seed-11 ..."`; `detail.py`).

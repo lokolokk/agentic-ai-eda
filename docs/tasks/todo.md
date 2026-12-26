@@ -138,9 +138,9 @@ Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in
 
 ## Improvement step: A and B (planned 2026-12-26)
 
-Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Each build task: tests first, then `/verify`, one `/code-review low`, one commit, not pushed.
+Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Each build task: tests first, then `/verify`, one commit, not pushed, then one review in a new session (who does what: "Sessions" in the plan).
 
-- [ ] The user has read this plan and said yes, also to the four lines under "Needs the user's yes"
+- [x] The user said yes to this plan and to lines 1 to 3 under "Needs the user's yes" (2026-12-26). Line 4 is asked when it happens
 
 ### T44: Eval folders, model check and limits (M)
 
@@ -149,7 +149,7 @@ Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-202
 - [ ] A command that prints the model's name and nothing else from the settings
 - Check: `test_eval_full.py` passes unchanged; new tests: another model is refused, the count goes on over two folders, both limits stop the run before the call is sent; no change in `src/`
 - Files: `eval/full.py`, `tests/test_eval_versions.py`
-- Then: local tag `before-ab`
+- Review: one `/code-review low` (Haiku). Then, after its fixes: local tag `before-ab`
 
 ### T45: Trial, then the old version (S), paid, by the planning session
 
@@ -170,7 +170,7 @@ One task, because the new operation makes the recorded replies stale until they 
 
 - [ ] `empty_cells_where` from the schema to the cleaned file: schema and its checks, the Planner's checks, count, words for the card, cleaning order, and the re-clean rule that lets one column have two of them (`steps.py`, `_left_out`)
 - [ ] `planner_v2.txt` with the two changes in the plan
-- [ ] Recorded test replies made again (planning session, on the user's yes)
+- [ ] Recorded test replies made again by the planning session, with `qwen4-max` (the user's yes covers at most 20 calls and 80,000 tokens)
 - [ ] ADR-0014 (order), `prd.md` (nine operations), `architecture.md`, glossary
 - Check: on a tiny table, `wind < 0` empties exactly those cells and removes no row; a missing value stays as it is; with a limit on the same column the cell ends empty; `is_missing` and an empty value are refused; text with `<` is refused; the cell check passes it, and undoes a faulty one; the careful manager allows 5% and refuses one row more; recorded tests pass
 - Files: `schemas.py`, `agents/planner.py`, `prompts/planner_v2.txt`, `stages/impact.py`, `stages/clean.py`, `approval.py`, `steps.py`, `tests/test_empty_cells.py`
@@ -178,7 +178,7 @@ One task, because the new operation makes the recorded replies stale until they 
 
 ### T47: Run version a (S), paid, by the planning session
 
-- [ ] One `/code-review medium` on `src/` and `eval/` in a new Sonnet session, and its fixes, before the run. Then the local tag `after-a`
+- [ ] Before the run: one `/code-review medium` (Sonnet) on the changes in `src/` and `eval/` since `before-ab`, and its fixes. It is the only review of T46. Then the local tag `after-a`
 - [ ] Rounds 11 to 13: 24 calls
 - Check: the simple rules' scores are the same as in old; how many Inspector answers differ from old; real county negatives emptied; the scores counted again
 - Depends on: T46
@@ -190,7 +190,7 @@ One task, because the new operation makes the recorded replies stale until they 
 - [ ] ADR-0013, `architecture.md`, glossary
 - Check: the real failures as tests: flag set aside and no fix (county 12), set aside with the right fix (Gapminder 11), set aside with the wrong fix (Gapminder 13), kept but skipped (county 13); never two of one kind on one column; a clean table gets nothing; a dismissed negative flag still waits for a person; recorded tests pass unchanged
 - Files: `stages/always.py`, `steps.py`, `approval.py`, `stages/report.py`, `tests/test_always.py`
-- Then: local tag `after-ab`
+- Review: one `/code-review low` (Haiku). Then, after its fixes: local tag `after-ab`
 - [ ] Score ab free: copy the saved replies of `a` into `ab`, run with `--saved-only`
 - Check: 0 calls, and no "no longer fits"; extra spaces and only-spaces cells are 100% fixed
 - Depends on: T47
