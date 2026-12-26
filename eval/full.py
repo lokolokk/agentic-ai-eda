@@ -10,8 +10,9 @@ file, over every restart and the trial, and no more than 60 are ever made. A cle
 finished when its `messy.sha256` is written, which is the last step.
 
 `--version old|a|ab` (run and summary) is the improvement step: `runs/eval-deepseek/<version>`
-instead of `runs/eval-full`. A version's folder keeps the name of the model that answered and
-refuses another one. All versions share one count: 130 calls and 500,000 tokens.
+instead of `runs/eval-full`. A version's folder keeps the name of the model that answered, and a
+paid run is refused if any version was answered by another. All versions share one count: 130
+calls and 500,000 tokens.
 """
 
 import argparse
@@ -226,15 +227,16 @@ def _title(version: str, model: str | None) -> str:
 
 
 def _check_model(home: Path, model: str) -> None:
-    """Refuse a paid run whose answers would not be from the folder's model."""
-    named = _model(home)
-    if named is None and any(home.glob("*/*/replies/*/*.json")):
+    """Refuse a paid run whose answers would not be from the one model of all versions."""
+    if _model(home) is None and any(home.glob("*/*/replies/*/*.json")):
         raise ConfigError(
             f"{home.as_posix()} has saved replies but no model.txt: "
             "nobody can say which model gave them"
         )
-    if named not in (None, model):
-        raise ConfigError(f"{home.as_posix()} was answered by {named}, not by {model}")
+    for version in VERSIONS:  # a comparison of versions needs one model
+        folder = _versions() / version
+        if (named := _model(folder)) not in (None, model):
+            raise ConfigError(f"{folder.as_posix()} was answered by {named}, not by {model}")
 
 
 def run(args: argparse.Namespace) -> int:

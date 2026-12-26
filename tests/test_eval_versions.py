@@ -245,3 +245,21 @@ def test_a_reply_without_a_number_adds_no_tokens(qwen: Qwen, capsys: pytest.Capt
     assert _run("old", "--saved-only") == 0
 
     assert "Tokens so far: 600 of" in capsys.readouterr().out
+
+
+def test_a_new_version_is_held_to_the_model_of_the_others(
+    qwen: Qwen, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    assert _run("old") == 0
+    capsys.readouterr()
+    monkeypatch.setattr(full, "load_config", _other_model)
+
+    assert _run("a") == 1
+
+    err = capsys.readouterr().err
+    assert "eval-deepseek/old" in err and "qwen-test" in err and "other-model" in err
+    assert len(err.splitlines()) == 1
+    assert len(qwen.calls) == _calls() == 6 and not (_base() / "a").exists()
+
+    assert _run("a", "--cleaners", "rules") == 0  # no calls, so nothing to check
+    assert not (_base() / "a" / "model.txt").exists()

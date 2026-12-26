@@ -114,6 +114,13 @@ def condition(col: str, dtype: str, op: Operation) -> tuple[str, list]:
     return f"{col} {sql_operator} CAST(? AS {dtype})", [op.value]
 
 
+def castable(value: str, dtype: str) -> bool:
+    """True if DuckDB can read `value` as `dtype`, so comparing a column of that type works."""
+    with duckdb.connect() as con:
+        sql = f"SELECT TRY_CAST(? AS {dtype}) IS NOT NULL"
+        return con.execute(sql, [value]).fetchall()[0][0]
+
+
 def _fill_value(
     con: duckdb.DuckDBPyConnection, col: str, op: Operation, dtype: str
 ) -> int | float | str | None:

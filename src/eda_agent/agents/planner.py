@@ -32,6 +32,7 @@ from eda_agent.schemas import (
     PlannerReply,
     Profile,
 )
+from eda_agent.stages.impact import castable
 from eda_agent.stages.profile import NUMBER_TYPES
 
 DECIMAL_TYPES = {"FLOAT", "DOUBLE"}
@@ -193,7 +194,7 @@ def _value_problems(op: Operation, column: ColumnProfile, *, whole: bool = True)
         if op.value in all_shown_values(column) and op.value not in shown_values(column):
             return [_cut_value(op, op.value)]
     elif column.dtype == "DATE" or column.dtype.startswith("TIMESTAMP"):
-        if not _is_date(op.value):
+        if not _is_date(op.value, column.dtype):
             return [f"{op.issue_id} value {op.value} is not a date like 2010-12-01"]
     else:
         return [
@@ -210,12 +211,14 @@ def _cut_value(op: Operation, value: str) -> str:
     )
 
 
-def _is_date(value: str) -> bool:
+def _is_date(value: str, dtype: str) -> bool:
+    """A date both Python and DuckDB read. Python alone also takes 20101201 or an hour with no
+    minutes, and DuckDB would then stop the run at the count, with the same saved reply again."""
     try:
         datetime.fromisoformat(value)
     except ValueError:
         return False
-    return True
+    return castable(value, dtype)
 
 
 def _is_number(value: str) -> bool:

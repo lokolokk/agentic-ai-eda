@@ -261,3 +261,36 @@ def test_another_number_is_asked_again(name: str, old: str, new: str) -> None:
 @pytest.mark.parametrize("name", ["empty_cells_where", "drop_rows_where"])
 def test_on_a_text_column_the_two_ways_are_two_values(name: str) -> None:
     assert asked_again(name, "0.0", "0", set())
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "20101201",
+        "2010-W48-3",
+        "2010-12-01 08",
+        "2010-12-01 0826",
+        "2010-12-01x08:26",
+        "2010-12-01+08:00",
+    ],
+)
+def test_a_date_duckdb_cannot_read_is_retried(tmp_path: Path, value: str) -> None:
+    bad = answer("InvoiceDate", ">", value)
+    send = FakeSend(bad, bad, bad)
+
+    with pytest.raises(LLMError):
+        planner(send, tmp_path, "InvoiceDate")
+
+    assert f"value {value} is not a date like 2010-12-01" in send.calls[1][-1]["content"]
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["2010-12-01 08:26", "2010-12-01T08:26:00", "2010-12-01 08:26:00.5", "2010-12-01T08:26:00Z"],
+)
+def test_a_date_with_a_time_is_still_taken(tmp_path: Path, value: str) -> None:
+    send = FakeSend(answer("InvoiceDate", ">", value))
+
+    [planned_op] = planner(send, tmp_path, "InvoiceDate").operations
+
+    assert planned_op.value == value
