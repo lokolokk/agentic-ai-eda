@@ -154,8 +154,8 @@ Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-202
 
 ### T45: Trial, then the old version (S), paid, by the planning session
 
-- [ ] Ask the user before the first call. Print the model's name first: it must be `deepseek-v4.1-flash-1017`
-- [ ] Trial: 3 calls, county sales, seed 99. Strict JSON works, thinking is off (output tokens close to Qwen's 2,467 for these 3 calls), a second run asks nothing
+- [x] Ask the user before the first call. Print the model's name first: it must be `deepseek-v4.1-flash-1017`
+- [x] Trial (2026-12-26: passed, 3 calls, 8,021 tokens, 1,855 of them output): 3 calls, county sales, seed 99. Strict JSON works, thinking is off (output tokens close to Qwen's 2,467 for these 3 calls), a second run asks nothing
 - [ ] Old version, simple rules and free code on rounds 11 to 13: 36 calls
 - [ ] Note in ADR-0011: the improvement step runs on DeepSeek, and why
 - Check: the simple rules' scores equal the full run's; a separate script counts the scores again; calls and tokens reported

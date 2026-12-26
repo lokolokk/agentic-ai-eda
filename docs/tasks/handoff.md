@@ -12,7 +12,7 @@ Updated 2026-12-26, after planning A and B. Everything below "What M6 left" is o
 
 ## Next: the improvement step (approved, T44 built)
 
-Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Tasks: [todo.md](todo.md), T44 to T50. **Approved by the user on 2026-12-26**, with the test changes in lines 1 to 3 under "Needs the user's yes". T44 is built and checked (`e6f3756`, `fdf3a23`), tag `before-ab`. Next: T45, only after the user's yes to the first DeepSeek call. Session B is `local_7bc1bf0b-f3ad-4c96-b7e2-12851c0891c0`, waiting for T46.
+Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Tasks: [todo.md](todo.md), T44 to T50. **Approved by the user on 2026-12-26**, with the test changes in lines 1 to 3 under "Needs the user's yes". T44 is built and checked (`e6f3756`, `fdf3a23`), tag `before-ab`. T45: the 3-call trial passed on 2026-12-26; next are the 36 calls for `old`, only after the user's yes. Session B is `local_7bc1bf0b-f3ad-4c96-b7e2-12851c0891c0`, waiting for T46.
 
 Agreed with the user in chat on 2026-12-26:
 
@@ -33,7 +33,7 @@ Agreed with the user in chat on 2026-12-26:
 - **Explain** with real examples from the project's own files and runs, in short plain words. The user is a data science major with ADHD and asks "why" before agreeing; answer that, then ask again.
 - **Check before you believe:** recount scores with a script that shares no code with `eval/score.py`. The ones used so far are in `runs/m7-recount/` (not in git; they read `runs/eval-full`, so change `R` at the top for the DeepSeek folders) (`recount_full.py <rules|yes|careful|code>`, with `SEEDS="seed-11 ..."`; `detail.py`).
 - Be honest about results, limits and changed opinions. A wrong explanation in the first write-up of the full run was caught only by looking at what the Inspector really said.
-- Real model runs: say the number of calls first, stay within the agreed limit, report calls and tokens. Command: `uv run --env-file ../../../.env python -m eval.full run` from this folder's top. For DeepSeek, set `QWEN_MODEL` in the terminal first, check it with `... python -m eval.full model`, and add `--version old|a|ab` to `run` and `summary` (without it the command plays Qwen's replies in `runs/eval-full`). Never read `.env`. The box needs Docker running; other containers belong to the user.
+- Real model runs: say the number of calls first, stay within the agreed limit, report calls and tokens. Command: `uv run --env-file ../../../.env python -m eval.full run` from this folder's top. For DeepSeek, set `QWEN_MODEL` in the terminal first, check it with `... python -m eval.full model`, and add `--version old|a|ab` to `run` and `summary` (without it the command plays Qwen's replies in `runs/eval-full`). Set the variable, check the name and run in one command: a version's first run has no `model.txt` yet, so a wrong model would not be refused. Never read `.env`. The box needs Docker running; other containers belong to the user.
 
 ## Still to come in M7
 
