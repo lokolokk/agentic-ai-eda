@@ -179,8 +179,8 @@ One task, because the new operation makes the recorded replies stale until they 
 
 ### T47: Run version a (S), paid, by the planning session
 
-- [ ] Before the run: one `/code-review medium` in a fresh Sonnet session, on the changes in `src/` and `eval/` since commit `79bfaea` (T44 and T46), and its fixes. T46 gets no other review. Then the local tag `after-a`
-- [ ] Rounds 11 to 13: 24 calls
+- [x] Before the run: one `/code-review medium` in a fresh Sonnet session, on the changes in `src/` and `eval/` since commit `79bfaea` (T44 and T46), and its fixes. T46 gets no other review. Then the local tag `after-a`
+- [x] Rounds 11 to 13: 24 calls (2026-12-26, no retry; 66 of 130 in total). Careful manager: found 67.7% → 76.5%, good cells broken 0.10% → 0.06%, all planted negatives emptied, all 46 real county negatives kept. Simple rules 76.9%
 - Check: the simple rules' scores are the same as in old; how many Inspector answers differ from old; real county negatives emptied; the scores counted again
 - Depends on: T46
 
