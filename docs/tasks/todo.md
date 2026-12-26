@@ -144,9 +144,9 @@ Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-202
 
 ### T44: Eval folders, model check and limits (M)
 
-- [ ] `eval.full` takes a folder for one version. That folder keeps the model's name and refuses another model. Without the option everything works as today (`runs/eval-full`, 60 calls)
-- [ ] For the version folders: one call count next to them, a limit of 130 calls and 500,000 tokens (added up from the saved replies of all versions), checked before each call
-- [ ] A command that prints the model's name and nothing else from the settings
+- [x] `eval.full` takes a folder for one version. That folder keeps the model's name and refuses another model. Without the option everything works as today (`runs/eval-full`, 60 calls)
+- [x] For the version folders: one call count next to them, a limit of 130 calls and 500,000 tokens (added up from the saved replies of all versions), checked before each call
+- [x] A command that prints the model's name and nothing else from the settings
 - Check: `test_eval_full.py` passes unchanged; new tests: another model is refused, the count goes on over two folders, both limits stop the run before the call is sent; no change in `src/`
 - Files: `eval/full.py`, `tests/test_eval_versions.py`
 - Review: one `/code-review low` in the build session. Then, after its fixes: local tag `before-ab`

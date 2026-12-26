@@ -3,10 +3,15 @@
 uv run python -m eval.full run --cleaners rules         free: no Qwen, no Docker
 uv run --env-file .env python -m eval.full run          all cleaners (paid Qwen calls, Docker)
 uv run python -m eval.full summary                      the scores, printed and saved
+uv run --env-file .env python -m eval.full model        the model's name in the settings, no call
 
 Each reply from Qwen is saved, so a run that stops never pays twice. All calls are counted in one
 file, over every restart and the trial, and no more than 60 are ever made. A cleaner's folder is
 finished when its `messy.sha256` is written, which is the last step.
+
+`--version old|a|ab` (run and summary) is the improvement step: `runs/eval-deepseek/<version>`
+instead of `runs/eval-full`. A version's folder keeps the name of the model that answered and
+refuses another one. All versions share one count: 130 calls and 500,000 tokens.
 """
 
 import argparse
@@ -36,6 +41,9 @@ TABLES = Path(__file__).parent / "tables"
 HOME = Path(__file__).parents[1] / "runs" / "eval-full"
 SEEDS = (11, 12, 13)  # the three rounds, fixed before the real run; the trial uses another
 CALL_LIMIT = 60
+VERSIONS = ("old", "a", "ab")  # one folder each, next to HOME in eval-deepseek
+VERSION_CALL_LIMIT = 130  # over all versions together
+TOKEN_LIMIT = 500_000  # input plus output, over all versions together
 # Folder name -> its column in the score table.
 CLEANERS = {
     "rules": "Simple rules",
@@ -56,24 +64,44 @@ class Stale(Exception):
 
 
 class Ledger:
-    """One line for each request sent to Qwen, written before it is sent."""
+    """One line for each request sent to Qwen, written before it is sent.
 
-    def __init__(self, path: Path, limit: int) -> None:
-        self.path, self.limit = path, limit
+    `versions` is the folder of all versions, given only for a version's run: each saved reply
+    then keeps the number of its line, and the tokens of those replies have a limit too.
+    """
+
+    def __init__(self, path: Path, limit: int, versions: Path | None = None) -> None:
+        self.path, self.limit, self.versions = path, limit, versions
 
     def count(self) -> int:
         if not self.path.is_file():
             return 0
         return len(self.path.read_text(encoding="utf-8").splitlines())
 
-    def take(self, what: str) -> None:
-        if self.count() >= self.limit:
+    def tokens(self) -> int:
+        """Tokens of the paid replies of all versions. A copied reply has the number of the
+        reply it was copied from, so it is counted once."""
+        paid: dict[int, int] = {}
+        for path in self.versions.glob("*/*/*/replies/*/*.json"):
+            reply = json.loads(path.read_text(encoding="utf-8"))
+            paid[reply["call"]] = (reply["input_tokens"] or 0) + (reply["output_tokens"] or 0)
+        return sum(paid.values())
+
+    def take(self, what: str) -> int:
+        """Count one more call, and give its number."""
+        number = self.count() + 1
+        if number > self.limit:
             raise LimitReached(
                 f"stopped at the limit of {self.limit} Qwen calls: ask the user before going on"
+            )
+        if self.versions and self.tokens() >= TOKEN_LIMIT:
+            raise LimitReached(
+                f"stopped at the limit of {TOKEN_LIMIT:,} tokens: ask the user before going on"
             )
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as file:
             file.write(json.dumps({"call": what}) + "\n")
+        return number
 
 
 def saved_sender(
@@ -94,15 +122,19 @@ def saved_sender(
             saved = json.loads(path.read_text(encoding="utf-8"))
             if saved.pop("fingerprint") != asked:
                 raise Stale(f"the saved reply {path.as_posix()} no longer fits what is asked")
+            saved.pop("call", None)  # its number in the count, kept only for a version
             return Answer(**saved)
         if real is None:
             raise Stale(f"no saved reply {path.name} in {folder.as_posix()}, and none may be made")
         sender = real()  # before the count: a missing setting is not a call
-        ledger.take(f"{what} {name} {used[name]}")
+        number = ledger.take(f"{what} {name} {used[name]}")
         answer = sender(messages, name, schema)
         folder.mkdir(parents=True, exist_ok=True)
         half = path.with_suffix(".part")
-        half.write_text(json.dumps({"fingerprint": asked, **vars(answer)}), encoding="utf-8")
+        reply = {"fingerprint": asked, **vars(answer)}
+        if ledger.versions:
+            reply["call"] = number
+        half.write_text(json.dumps(reply), encoding="utf-8")
         os.replace(half, path)  # a stop halfway must not leave half a reply
         return answer
 
@@ -174,26 +206,76 @@ def _our_ai(messy: Path, outs: list[Path], config: Config, send: Sender) -> None
             (out / "failed.txt").write_text(str(error), encoding="utf-8")
 
 
+def _versions() -> Path:
+    return HOME.parent / "eval-deepseek"
+
+
+def _home(version: str | None) -> Path:
+    return _versions() / version if version else HOME
+
+
+def _model(home: Path) -> str | None:
+    """The model that answered a version's replies, if its folder says."""
+    path = home / "model.txt"
+    return path.read_text(encoding="utf-8").strip() if path.is_file() else None
+
+
+def _title(version: str, model: str | None) -> str:
+    return f"Version {version}, model {model or 'not recorded'}"
+
+
+def _check_model(home: Path, model: str) -> None:
+    """Refuse a paid run whose answers would not be from the folder's model."""
+    named = _model(home)
+    if named is None and any(home.glob("*/*/replies/*/*.json")):
+        raise ConfigError(
+            f"{home.as_posix()} has saved replies but no model.txt: "
+            "nobody can say which model gave them"
+        )
+    if named not in (None, model):
+        raise ConfigError(f"{home.as_posix()} was answered by {named}, not by {model}")
+
+
 def run(args: argparse.Namespace) -> int:
-    ledger = Ledger(HOME / "calls.jsonl", min(args.limit, CALL_LIMIT))
+    version, home = args.version, _home(args.version)
+    most = VERSION_CALL_LIMIT if version else CALL_LIMIT
+    limit = most if args.limit is None else min(args.limit, most)
+    if version:
+        ledger = Ledger(_versions() / "calls.jsonl", limit, _versions())
+    else:
+        ledger = Ledger(home / "calls.jsonl", limit)
     groups = args.cleaners
+    paid = bool(set(groups) - {"rules"})
     config = Config(api_key="saved", base_url="saved", model="saved")
+    model = _model(home) if version else None
     if "code" in groups:
         check_ready()  # one clear line before anything is spent
     real = None
-    if set(groups) - {"rules"} and not args.saved_only:
+    if paid and not args.saved_only:
         config = load_config()
+        if version:
+            model = config.model.strip()
+            _check_model(home, model)
         made: list[Sender] = []
 
         def real() -> Sender:
             if not made:
-                made.append(real_sender(config))
+                sender = real_sender(config)
+
+                def named(messages: list[dict], name: str, schema: dict) -> Answer:
+                    # Written only when a request really goes out, and before it does.
+                    (home / "model.txt").write_text(model, encoding="utf-8")
+                    return sender(messages, name, schema)
+
+                made.append(named if version else sender)
             return made[0]
 
+    if version:
+        print(_title(version, model))
     try:
         for table in args.tables:
             for seed in args.seeds:
-                folder = HOME / table / f"seed-{seed}"
+                folder = home / table / f"seed-{seed}"
                 folder.mkdir(parents=True, exist_ok=True)
                 recipe = RECIPES[table]
                 plant(TABLES / f"{table}.csv", folder, seed=seed, recipe=recipe)
@@ -201,11 +283,17 @@ def run(args: argparse.Namespace) -> int:
                     names = GROUPS[group]
                     if all(_done(folder / n, folder / "messy.csv") for n in names):
                         continue
-                    _clean_one(group, folder, f"{table} {seed}", ledger, config, real)
+                    what = f"{version} {table} {seed}" if version else f"{table} {seed}"
+                    _clean_one(group, folder, what, ledger, config, real)
                     failed = (folder / names[0] / "failed.txt").is_file()
                     print(f"{table} round {seed}: {group} {'FAILED' if failed else 'done'}")
     finally:
-        if set(groups) - {"rules"}:
+        if paid and version:
+            print(
+                f"Calls so far: {ledger.count()} of {limit}. "
+                f"Tokens so far: {ledger.tokens():,} of {TOKEN_LIMIT:,} (all versions)."
+            )
+        elif paid:
             print(f"Qwen calls so far: {ledger.count()} of {CALL_LIMIT}. {_tokens()}")
     return 0
 
@@ -219,16 +307,17 @@ def _tokens() -> str:
 
 
 def summary(args: argparse.Namespace) -> int:
+    home = _home(args.version)
     found: dict[str, dict[tuple[str, int], Score]] = {}
     for table in args.tables:
         for seed in args.seeds:
-            folder = HOME / table / f"seed-{seed}"
+            folder = home / table / f"seed-{seed}"
             for name, label in CLEANERS.items():
                 if _done(folder / name, folder / "messy.csv"):
                     result = score(TABLES / f"{table}.csv", folder, folder / name)
                     found.setdefault(label, {})[table, seed] = result
     if not found:
-        print(f"Nothing to score in {HOME.as_posix()}: use `run` first", file=sys.stderr)
+        print(f"Nothing to score in {home.as_posix()}: use `run` first", file=sys.stderr)
         return 1
     results = {label: found[label] for label in CLEANERS.values() if label in found}
     both = set.intersection(*(set(r) for r in results.values()))
@@ -279,9 +368,11 @@ def summary(args: argparse.Namespace) -> int:
         for (table, seed), s in sorted(scores.items())
         if s.failed
     ]
+    if args.version:
+        lines = [_title(args.version, _model(home)), *lines]
     text = "\n".join(lines + ([""] + failed if failed else [])).strip("\n") + "\n"
     print(text, end="")
-    (HOME / "summary.txt").write_text(text, encoding="utf-8", newline="\n")
+    (home / "summary.txt").write_text(text, encoding="utf-8", newline="\n")
     return 0
 
 
@@ -293,17 +384,23 @@ def main(argv: list[str] | None = None) -> int:
         one = commands.add_parser(name, help=help_text)
         one.add_argument("--tables", nargs="+", choices=there, default=there)
         one.add_argument("--seeds", nargs="+", type=int, default=list(SEEDS))
+        one.add_argument("--version", choices=VERSIONS, help="use this version's own folder")
+    commands.add_parser("model", help="print the model's name from the settings")
     one = commands.choices["run"]
     one.add_argument("--cleaners", nargs="+", choices=list(GROUPS), default=list(GROUPS))
     one.add_argument("--saved-only", action="store_true", help="never call Qwen")
-    one.add_argument("--limit", type=int, default=CALL_LIMIT, help="lower the call limit")
+    one.add_argument("--limit", type=int, help="lower the call limit")
     args = parser.parse_args(argv)
     # Piped output on Windows is cp1252, which cannot write ±.
     if reconfigure := getattr(sys.stdout, "reconfigure", None):
         reconfigure(encoding="utf-8")
-    if missing := sorted(set(RECIPES) - set(there)):
+    missing = sorted(set(RECIPES) - set(there))
+    if missing and args.command != "model":
         print(f"Note: not in eval/tables, so not run: {', '.join(missing)}", file=sys.stderr)
     try:
+        if args.command == "model":
+            print(load_config().model)
+            return 0
         return run(args) if args.command == "run" else summary(args)
     except (BoxError, CallFailed, ConfigError, IngestError, LimitReached, Stale) as error:
         print(f"Stopped: {error}", file=sys.stderr)
