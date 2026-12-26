@@ -149,7 +149,8 @@ Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-202
 - [x] A command that prints the model's name and nothing else from the settings
 - Check: `test_eval_full.py` passes unchanged; new tests: another model is refused, the count goes on over two folders, both limits stop the run before the call is sent; no change in `src/`
 - Files: `eval/full.py`, `tests/test_eval_versions.py`
-- Review: one `/code-review low` in the build session. Then, after its fixes: local tag `before-ab`
+- Review: one `/code-review low` in the build session. Then, after its fixes: local tag `before-ab` (done 2026-12-26, on `fdf3a23`)
+- For the runs of `a` and `ab`: add `--cleaners rules system`, otherwise the free code runs too (12 extra calls per 12 tables). When replies are copied between versions, copy only the `replies/` folders and `model.txt`, never `messy.sha256`: with it the run skips that cleaner
 
 ### T45: Trial, then the old version (S), paid, by the planning session
 

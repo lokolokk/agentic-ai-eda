@@ -10,9 +10,9 @@ Updated 2026-12-26, after planning A and B. Everything below "What M6 left" is o
 - Full-run result in one line: the approval step prevents most damage (good cells broken 1.91% → 0.22%), but our system does **not yet** beat simple rules on finding mistakes (71.8% with the careful manager, 77.6% with yes to all, rules 76.9%), nor free code on damage. Both PRD goals: not met.
 - Qwen calls: 39 of the agreed 60 are used, counted in `runs/eval-full/calls.jsonl`. `runs/` is not in git and lives only in this worktree: never delete it.
 
-## Next: the improvement step (approved, nothing built)
+## Next: the improvement step (approved, T44 built)
 
-Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Tasks: [todo.md](todo.md), T44 to T50. **Approved by the user on 2026-12-26**, with the test changes in lines 1 to 3 under "Needs the user's yes". First thing to do: start the new build session B (Sonnet) on T44. T44 makes no model calls.
+Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Tasks: [todo.md](todo.md), T44 to T50. **Approved by the user on 2026-12-26**, with the test changes in lines 1 to 3 under "Needs the user's yes". T44 is built and checked (`e6f3756`, `fdf3a23`), tag `before-ab`. Next: T45, only after the user's yes to the first DeepSeek call. Session B is `local_7bc1bf0b-f3ad-4c96-b7e2-12851c0891c0`, waiting for T46.
 
 Agreed with the user in chat on 2026-12-26:
 
