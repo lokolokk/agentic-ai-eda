@@ -87,6 +87,8 @@ Average of the four tables in each round, ± how much that moved over the 3 roun
 
 ## Run it again, free
 
+Use the code at commit `b4d304d`: a later change to the Planner makes the saved replies no longer fit.
+
 Copy the table folders in `full-run-replies/` into `runs/eval-full/`, build the box once with `uv run python -m eval.box build` (needs Docker), then:
 
 ```powershell

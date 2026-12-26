@@ -1,6 +1,6 @@
 # Handoff: milestone 7, the improvement step
 
-Updated 2026-12-25, after the full eval run. Everything below "What M6 left" is older: check it against the repo.
+Updated 2026-12-26, after planning A and B. Everything below "What M6 left" is older: check it against the repo.
 
 ## Where things stand
 
@@ -10,27 +10,16 @@ Updated 2026-12-25, after the full eval run. Everything below "What M6 left" is 
 - Full-run result in one line: the approval step prevents most damage (good cells broken 1.91% → 0.22%), but our system does **not yet** beat simple rules on finding mistakes (71.8% with the careful manager, 77.6% with yes to all, rules 76.9%), nor free code on damage. Both PRD goals: not met.
 - Qwen calls: 39 of the agreed 60 are used, counted in `runs/eval-full/calls.jsonl`. `runs/` is not in git and lives only in this worktree: never delete it.
 
-## Next: the improvement step (talk first, nothing is planned or built)
+## Next: the improvement step (planned, nothing built)
 
-The user is choosing the order. Three candidates, one at a time, the eval again after each:
+Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Tasks: [todo.md](todo.md), T44 to T50. Written on 2026-12-26 on the user's yes; **the user still has to read it and answer the four lines under "Needs the user's yes"**. Then T44 goes to the build session.
 
-| | Improvement | Why | My estimate for "found", careful manager |
-|---|---|---|---|
-| **A** (recommended first) | A new fix that empties a wrong number, instead of deleting its row | 1,844 of the 2,227 good cells broken by yes to all came from deleted rows; the manager refuses those, so 46% of negatives stay | +5 to 6 points |
-| **B** | Code always trims spaces and empties only-spaces cells | The AI set a real spaces flag aside in 3 of 12 tables, an only-spaces one in 2 | +3 to 4 points |
-| **C** | Show our own AI some rows | The user asked twice to keep this in mind. The AI never noticed extreme rain, wind or sales in the full run | unknown |
+Agreed with the user in chat on 2026-12-26:
 
-A and B together might reach about 81%, above the rules. These are estimates, not results. The user understands A (empties only the wrong cell, the other 5 stay) and was told it raises "found" and "emptied", not "fixed".
-
-**What was offered to the user, last message:** run only our system again on the same 12 messy tables (rules and free code are reused); try weather first; B may need no Qwen calls; at the very end, one check on freshly planted mistakes for the old and the new version (about 48 calls), because A and B were chosen by looking at these 12 tables. A new call limit has to be agreed. Then: "Shall I write a short plan for A and B?" They answered by asking for this new session, so ask for the go again.
-
-Things the plan for A and B must settle:
-
-- `src/` changes this time: a new operation needs the schema, planner prompt, impact, clean, cell check, approval texts and the app. Make `planner_v2.txt`; do not edit `planner_v1.txt` in place.
-- Which existing tests change (needs the user's yes, line by line), and which recorded replies go stale and need paid re-recording.
-- Keep the "before": the full-run results replay only with the code at `b4d304d`, and `eval.full` treats a table folder as finished if its messy file is the same. The "after" needs its own folder, and the call count must go on.
-- The careful manager's rule stays as it is, and so do the scoring rules.
-- A's risk: the AI empties real negatives (county returns). Our Inspector prompt names returns as an example of a false alarm; the free code's prompt does not (a limit written in `full-run.md`).
+- **A** (the AI can empty one wrong cell) and **B** (code always fixes spaces and only-spaces cells). **C** (show our AI some rows) waits for the results.
+- Every AI answer in the eval comes from `deepseek-v4.1-flash-1017`, at full size. The user turned down a smaller version. The free quota of `qwen4-max` had about 164,000 tokens left; the DeepSeek one has 1,000,000 and **ends on 2027-01-17**.
+- Never change the model and the harness in one comparison. The write-up gets a section "Is our harness the limit?".
+- 111 calls planned (the user saw 108; a trial of 3 was added while planning), limit 130 calls and 500,000 tokens. Ask before the first call.
 
 ## How we work in M7 (agreed with the user)
 
@@ -41,7 +30,7 @@ Things the plan for A and B must settle:
 - **Explain** with real examples from the project's own files and runs, in short plain words. The user is a data science major with ADHD and asks "why" before agreeing; answer that, then ask again.
 - **Check before you believe:** recount scores with a script that shares no code with `eval/score.py`. The ones used so far are in the shared notes folder, `m7-recount/` (`recount_full.py <rules|yes|careful|code>`, with `SEEDS="seed-11 ..."`; `detail.py`).
 - Be honest about results, limits and changed opinions. A wrong explanation in the first write-up of the full run was caught only by looking at what the Inspector really said.
-- Real Qwen runs: say the number of calls first, stay within the agreed limit, report calls and tokens. Command: `uv run --env-file ../../../.env python -m eval.full run` from this folder's top. Never read `.env`. The box needs Docker running; other containers belong to the user.
+- Real model runs: say the number of calls first, stay within the agreed limit, report calls and tokens. Command: `uv run --env-file ../../../.env python -m eval.full run` from this folder's top. For DeepSeek, set `QWEN_MODEL` in the terminal first and check the printed model name (T44). Never read `.env`. The box needs Docker running; other containers belong to the user.
 
 ## Still to come in M7
 

@@ -207,6 +207,146 @@ Trial 3, then 36 if nothing is retried. The limit of 60 leaves 21 for retries.
 - Let it make a wrong number empty.
 - Then a small separate test for missing values and wrong types.
 
+## Improvement step: A and B (planned 2026-12-26)
+
+Tasks: [todo.md](todo.md), T44 to T50. The user agreed to the steps, the model and the sizes in chat on 2026-12-26. The lines under "Needs the user's yes" are still open.
+
+**Question:** do two changes to our system make it find more mistakes without breaking more good cells?
+
+| | Change | Example from the full run |
+|---|---|---|
+| **A** | A new fix that empties one wrong cell, so the rest of the row stays | Weather wind `-4.5`: the AI could only delete the row, the manager refused, `-4.5` stayed |
+| **B** | Code always trims edge spaces and empties only-spaces cells, whatever the AI says about them | Gapminder round 11: 20 country names had a space, and the AI set the flag aside |
+
+### Versions and steps
+
+| Version | A | B | Code |
+|---|---|---|---|
+| **old** | no | no | tag `before-ab` |
+| **a** | yes | no | tag `after-a` |
+| **ab** (the new version) | yes | yes | tag `after-ab` |
+
+| Step | What | Calls | Tokens (from the Qwen run) |
+|---|---|---|---|
+| 0 | Trial: 3 calls on county sales with the spare seed 99 | 3 | about 10,000 |
+| 1 | **old** and the free code on the 12 messy tables (rounds 11 to 13) | 36 | about 123,000 |
+| 2 | Build A, then **a** on the same 12 tables | 24 | about 93,000 |
+| 3 | Build B, then **ab** on the same 12 tables, with the replies saved in step 2 | 0 | 0 |
+| 4 | Final check: **old** and **ab** on 12 new messy tables (rounds 14 to 16, never used). **a** is scored too, free, from the replies of **ab** | 48 | about 186,000 |
+| | **Total** | **111** | **about 412,000** |
+
+The new messy tables are the same four clean tables with newly planted mistakes.
+
+### The model
+
+- Every AI answer in the eval comes from `deepseek-v4.1-flash-1017` (user, 2026-12-26). The free quota of `qwen4-max` is nearly used up; this model has 1,000,000 free tokens with stop-on-exhaust on, **until 2027-01-17**. All runs finish before that day: a second model halfway would spoil the comparison.
+- Limit: **130 calls and 500,000 tokens**, over all steps. At either limit the run stops and asks. After steps 0 to 4, 19 calls are left for retries, which is less than one more run of 12 tables: a second try at A's prompt needs a new yes.
+- The app keeps `qwen4-max`. Only the eval changes, through `QWEN_MODEL`.
+- Alibaba's docs list strict `json_schema` for this model, but one page names only the Beijing region and our key is for Singapore. The trial settles it. If it fails, stop and ask: a looser answer format would be another harness.
+
+### Only one thing changes per comparison
+
+| Compare | Stays the same | Shows |
+|---|---|---|
+| old on Qwen (done) and old on DeepSeek | Harness | The model |
+| old, a and ab, all on DeepSeek | Model | The harness (A, then B) |
+| Our system and the free code, both on DeepSeek | Model | Our harness against almost none |
+
+Never compared: old on Qwen with ab on DeepSeek. Every result names its model and its version. The baseline is old on DeepSeek, not the 71.8% from Qwen.
+
+### Decided before any score is seen
+
+| When | Rule |
+|---|---|
+| After step 1 | **A stays** if the AI again proposes to delete rows for negative numbers and the manager refuses it. **B stays** if any flag for spaces or only-spaces cells goes unfixed. If not, stop and ask the user |
+| Steps 2 and 3 | The simple rules' scores are the same in old, a and ab. If not, the harness moved: stop |
+| Final check: did it get better? | With the careful manager, ab finds more than old in **each** of the 3 rounds, and good cells broken is at most 0.1 point higher than old |
+| Final check: PRD goal 1 | With the careful manager, ab finds more than the simple rules and breaks no more good cells than they do |
+| A's risk | Count the real negatives in county sales (returns) that ab emptied. Reported whatever it is |
+
+PRD goal 2 (less damage than free code) is judged on rounds 11 to 13 only: the free code does not run on the new rounds.
+
+### Build rules (on top of rules 1 to 23)
+
+| # | Rule | Why |
+|---|---|---|
+| 24 | Each version has its own folder: `runs/eval-deepseek/old`, `a` and `ab`. It holds the model's name, and a run with another model is refused. One call count for all three | A saved reply does not say which model gave it. In `runs/eval-full` a DeepSeek run would silently play Qwen's replies |
+| 25 | `runs/eval-full` and its limit of 60 stay as they are | It is the Qwen "before", and its tests pin 60 |
+| 26 | Each version is asked anew, also the Inspector, although A does not change its question | The full size the user asked for. It also shows how much the AI's answers move by themselves |
+| 27 | The careful manager, the scoring, the planting and the simple rules do not change | The same ruler for every version |
+| 28 | The new prompt text names no table, column or number from the eval, and is final before step 2 | No tuning on the test |
+| 29 | Nobody makes or looks at rounds 14 to 16 before step 4, except a free check that planting works | They must be new to everyone who builds |
+
+### A: how it is built
+
+A ninth operation, `empty_cells_where`: column, operator (`==`, `!=`, `<`, `<=`, `>`, `>=`) and value. The cells where it holds become missing.
+
+- It waits for a yes like any other fix ("Would empty 20 cells (1.33%)"). The careful manager's 5% rule covers it with no change.
+- It runs after `drop_rows_where` and before `cap_outliers`. The other way round, the limit turns `-4.5` into another number first, and the condition no longer matches.
+- `planner_v2.txt` is `planner_v1.txt` with two changes (v1 stays as it is):
+  - in the list: "empty_cells_where: make the cells of one column missing where a condition holds; the rest of each row stays. Needs column, operator (==, !=, <, <=, >, >=) and value. < <= > >= need a number or date column."
+  - in the rules: "When a value cannot be right and nothing shows the true one, empty the cell with empty_cells_where. Use drop_rows_where only when the whole row is wrong, or for rows the question cannot use (next rule). Skip a value that may be real."
+- Expected side effect: the AI may also empty extreme numbers it used to pull in. "Softened" goes down and "emptied" goes up; "found" stays the same.
+
+### B: how it is built
+
+A plain function that runs right after the Planner, inside `planner_step`, so the app, the re-clean and the eval all get it.
+
+- For every column the rules flagged for edge spaces or only-spaces cells, the plan ends with one trim or one empty-the-blanks fix. Code adds what is missing, under ids of its own (`C1`, `C2`), and those run by themselves.
+- A trim the AI kept stays as it is: it already runs by itself. An only-spaces fix from the AI becomes code's. A right fix on a flag the AI set aside is taken over by code, so nobody is asked twice.
+- It must not change a prompt or a reply schema. Then the replies saved in step 2 still fit, and step 3 costs nothing. (Doing it before the profile would change what the AI and the free code see.)
+- `is_lossless` and the rule for other dismissed flags stay as they are.
+- **What the user sees:** only-spaces cells are emptied without a Yes/No card, and shown under "Runs by itself". ADR-0013 changes for these two kinds of flag.
+
+### Task order
+
+```
+T44 eval folders, model check, limits → tag before-ab
+→ T45 trial, then old + free code (39 calls)            → STOP: are A and B still right?
+→ T46 build A, record replies → medium review → tag after-a → T47 run a (24 calls)
+→ T48 build B → tag after-ab → score ab (0 calls)       → STOP: look together
+→ T49 final check (48 calls) → T50 write-up             → STOP: look together
+```
+
+The build session (Sonnet) does T44, T46 and T48, with one `/code-review low` each. One `/code-review medium` on `src/` and `eval/` before T47. The planning session does every paid run and the write-up.
+
+### Needs the user's yes
+
+| # | What | Why | Recommended |
+|---|---|---|---|
+| 1 | `tests/test_planner.py:392`: `planner_v1` becomes `planner_v2` | The test names the prompt file in use | Yes |
+| 2 | Record the Planner's saved test replies again (`tests/replies/recorded/`), with `qwen4-max`: 3 calls if the plans come out the same, at most 20 calls and 80,000 tokens | A new operation changes the reply schema, so the saved replies are stale. These tests cover the app, which runs on Qwen; about 164,000 free tokens are left. Not counted in the 130 | Yes |
+| 3 | `tests/test_live_chat.py` keeps saved replies that still fit, as `tests/test_live.py` does | Today it asks all 9 again. It is the recorder, not a check | Yes |
+| 4 | Any number pinned in `test_recorded.py` or `test_recorded_chat.py` that moves after recording | A new real answer may differ | Shown line by line when it happens |
+
+Any other existing test that turns red: stop and ask.
+
+### The write-up
+
+`eval/results/improvement-run.md`: old, a and ab side by side, Qwen against DeepSeek for the old version, mistakes followed by hand, limits, and a section **"Is our harness the limit?"** (user, 2026-12-26), per type of mistake:
+
+| With another model | Likely limit |
+|---|---|
+| Free code gets better, ours does not | Our harness |
+| Neither gets better | What we show the AI (both see the same summary), or the test itself |
+| Both get better | The model |
+
+Only a hint: two models, and DeepSeek Flash may not be the stronger one.
+
+### Risks
+
+| Risk | What we do |
+|---|---|
+| The model ignores "thinking off" and uses far more tokens | The trial compares its output tokens with Qwen's. Far more: stop and ask |
+| A empties real negatives (returns) | Counted in every run. The prompt says to skip a value that may be real |
+| DeepSeek makes other mistakes than Qwen | The rule after step 1 |
+| Three rounds are few | The "each of the 3 rounds" rule, and the results say so |
+| The free quota ends on 2027-01-17 | Runs go before other M7 work |
+
+### Not in this plan
+
+Showing our AI some rows (C), a stronger model such as Opus 5.6, and ab on Qwen. Each is decided after the results.
+
 ## Later, not in this plan
 
 Each gets its own talk:

@@ -136,6 +136,88 @@ Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in
 
 - [ ] The user looks at the results; then the talk about the improvement step
 
+## Improvement step: A and B (planned 2026-12-26)
+
+Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-2026-12-26). Each build task: tests first, then `/verify`, one `/code-review low`, one commit, not pushed.
+
+- [ ] The user has read this plan and said yes, also to the four lines under "Needs the user's yes"
+
+### T44: Eval folders, model check and limits (M)
+
+- [ ] `eval.full` takes a folder for one version. That folder keeps the model's name and refuses another model. Without the option everything works as today (`runs/eval-full`, 60 calls)
+- [ ] For the version folders: one call count next to them, a limit of 130 calls and 500,000 tokens (added up from the saved replies of all versions), checked before each call
+- [ ] A command that prints the model's name and nothing else from the settings
+- Check: `test_eval_full.py` passes unchanged; new tests: another model is refused, the count goes on over two folders, both limits stop the run before the call is sent; no change in `src/`
+- Files: `eval/full.py`, `tests/test_eval_versions.py`
+- Then: local tag `before-ab`
+
+### T45: Trial, then the old version (S), paid, by the planning session
+
+- [ ] Ask the user before the first call. Print the model's name first: it must be `deepseek-v4.1-flash-1017`
+- [ ] Trial: 3 calls, county sales, seed 99. Strict JSON works, thinking is off (output tokens close to Qwen's 2,467 for these 3 calls), a second run asks nothing
+- [ ] Old version, simple rules and free code on rounds 11 to 13: 36 calls
+- [ ] Note in ADR-0011: the improvement step runs on DeepSeek, and why
+- Check: the simple rules' scores equal the full run's; a separate script counts the scores again; calls and tokens reported
+- Depends on: T44
+
+### Checkpoint H (after T45)
+
+- [ ] The rule "after step 1" in the plan, checked on DeepSeek's real answers; the user says go on, change, or stop
+
+### T46: A, empty one wrong cell (M)
+
+One task, because the new operation makes the recorded replies stale until they are recorded again.
+
+- [ ] `empty_cells_where` from the schema to the cleaned file: schema and its checks, the Planner's checks, count, words for the card, cleaning order, and the re-clean rule that lets one column have two of them (`steps.py`, `_left_out`)
+- [ ] `planner_v2.txt` with the two changes in the plan
+- [ ] Recorded test replies made again (planning session, on the user's yes)
+- [ ] ADR-0014 (order), `prd.md` (nine operations), `architecture.md`, glossary
+- Check: on a tiny table, `wind < 0` empties exactly those cells and removes no row; a missing value stays as it is; with a limit on the same column the cell ends empty; `is_missing` and an empty value are refused; text with `<` is refused; the cell check passes it, and undoes a faulty one; the careful manager allows 5% and refuses one row more; recorded tests pass
+- Files: `schemas.py`, `agents/planner.py`, `prompts/planner_v2.txt`, `stages/impact.py`, `stages/clean.py`, `approval.py`, `steps.py`, `tests/test_empty_cells.py`
+- Depends on: Checkpoint H
+
+### T47: Run version a (S), paid, by the planning session
+
+- [ ] One `/code-review medium` on `src/` and `eval/` in a new Sonnet session, and its fixes, before the run. Then the local tag `after-a`
+- [ ] Rounds 11 to 13: 24 calls
+- Check: the simple rules' scores are the same as in old; how many Inspector answers differ from old; real county negatives emptied; the scores counted again
+- Depends on: T46
+
+### T48: B, code always fixes spaces (M)
+
+- [ ] The function after the Planner, and `C1`, `C2` running by themselves
+- [ ] The report, the trail and the app show these fixes as done by code, and the report does not list such a flag as set aside
+- [ ] ADR-0013, `architecture.md`, glossary
+- Check: the real failures as tests: flag set aside and no fix (county 12), set aside with the right fix (Gapminder 11), set aside with the wrong fix (Gapminder 13), kept but skipped (county 13); never two of one kind on one column; a clean table gets nothing; a dismissed negative flag still waits for a person; recorded tests pass unchanged
+- Files: `stages/always.py`, `steps.py`, `approval.py`, `stages/report.py`, `tests/test_always.py`
+- Then: local tag `after-ab`
+- [ ] Score ab free: copy the saved replies of `a` into `ab`, run with `--saved-only`
+- Check: 0 calls, and no "no longer fits"; extra spaces and only-spaces cells are 100% fixed
+- Depends on: T47
+
+### Checkpoint I (after T48)
+
+- [ ] The user sees old, a and ab side by side and says go on, change, or stop
+
+### T49: Final check (S), paid, by the planning session
+
+- [ ] Free first: planting and simple rules on rounds 14 to 16
+- [ ] Old version from the tag `before-ab` (`git switch --detach before-ab`, then back with `git switch m7-eval`; `runs/` is not in git and stays): 24 calls
+- [ ] Version ab: 24 calls. Version a from the tag `after-a` with the replies of ab: 0 calls
+- Check: the simple rules' scores are the same under all versions; the scores counted again; calls and tokens reported
+- Depends on: Checkpoint I
+
+### T50: Write-up (S), by the planning session
+
+- [ ] `eval/results/improvement-run.md` as described in the plan, with the rules decided beforehand and whether each was met; the saved replies in `eval/results/`
+- [ ] `architecture.md`, `handoff.md`. The README waits until the user has seen the results
+- Check: every number comes from a saved summary; six mistakes followed by hand
+- Depends on: T49
+
+### Checkpoint J (after T50)
+
+- [ ] The user looks at the results; then the talk about C, a stronger model, and the rest of M7
+
 ---
 
 # Todo: milestone 6, chat and the app
