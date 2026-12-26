@@ -21,6 +21,7 @@ Results: [improvement-run.md](../../eval/results/improvement-run.md). Plan: [pla
 - Commits: old = `fdf3a23` (tag `before-ab`), a = `6242131` (`after-a`), ab = `f6e1832` (`after-ab`). The tags are local.
 - DeepSeek: 119 of 130 calls and 342,701 of 500,000 tokens used, in `runs/eval-deepseek/`. More calls need a new yes.
 - The user's permission in advance (2026-12-26) covered T47 to T50 only. A push, another existing test, or new calls need a yes.
+- **App check by eye (2026-12-26, real Qwen, 12 calls, messy weather table round 14):** upload, cards, results, chat and report work, and A and B show as intended. Good demo story: as uploaded, rain looks windiest (3.98, snow 2.80); after cleaning the app says snow (4.31), as in the clean table (4.41). Two problems, both when cleaning again from the chat, not fixed yet: (1) the same fix is asked twice when the AI words it another way (`wind < -0.0001`, then `wind < 0`: the same 20 cells); (2) the request takes the place of the user's question, so the big answer becomes "Can't answer from these tables".
 - Session B (build) is `local_7bc1bf0b-f3ad-4c96-b7e2-12851c0891c0`, session C (review) `local_88c625fa-0d6d-4027-9460-bfb8a460814d`; both idle, nothing left to do.
 - Two test runs at the same time make the Docker box tests fail falsely (the stop hook runs `pytest -x` too): look for a running `pytest` first.
 
