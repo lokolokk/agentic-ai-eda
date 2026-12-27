@@ -4,7 +4,7 @@
 
 Python · LangGraph · Qwen · DuckDB · Streamlit
 
-<!-- demo video goes here -->
+https://github.com/user-attachments/assets/3fc6d25e-8dbc-457c-9ff5-a9f1e379a64f
 
 ### Why it matters
 
