@@ -1,6 +1,6 @@
 # The demo video
 
-Six scenes, about 43 seconds, 1920x1080. The script and the choices behind it: [video-draft.md](../tasks/video-draft.md). The finished file is `runs/video/agentic-eda-demo.mp4` (not in git). No Qwen calls: the app plays the saved answers.
+Six scenes, about 49 seconds, 1920x1080. The script and the choices behind it: [video-draft.md](../tasks/video-draft.md). The finished file is `runs/video/agentic-eda-demo.mp4` (not in git). No Qwen calls: the app plays the saved answers.
 
 | File | What it is |
 |---|---|
@@ -19,7 +19,7 @@ Keep the tools in a temporary folder. Never run Screenplay's `init`.
 2. Change two files of that temporary copy, in `node_modules/agent-screenplay/dist/`:
    - `drivers/web.js`, before `// ---- capture`: if `SCREENPLAY_UPLOAD` is set, `page.locator("input[type=file]").setInputFiles(...)` with it, wait for the file name, wait 2 seconds. Screenplay has no upload step.
    - `render/render.js`, after `planTake(...)`: write `plan.pieces` to `plan-pieces.json` in `loaded.takeDir`. `join.cjs` needs it to find each step in the video.
-3. Read the voice with Phonon (voice Easton), one file per line: `01.wav` to `06.wav` for the scene lines, `07.wav` for the line added to scene 5 ("Rain drops to 3.68. ...").
+3. Read the voice with Phonon (voice Easton), one file per line: `01.wav` to `04.wav` and `06.wav` as in the script table, then for scene 5 `08.wav` ("But this chart looks odd. ..."), `09.wav` ("The AI missed that. ...") and `07.wav` ("Rain drops to 3.68. ...").
 4. Start the app without `--env-file`, so no Qwen call is possible:
 
    ```
