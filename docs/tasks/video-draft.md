@@ -11,9 +11,11 @@
 | 0:25 | You approve the fixes | "The AI finds impossible values, like wind below zero. Nothing changes until I say yes." |
 | 0:45 | The right answer: snow, 4.31 | "Now the answer is snow, and that's right. Code checked the number." |
 | 1:05 | Ask for more: "clean the data again: wind above 15 cannot be right, empty those cells" | "The AI missed some wind speeds that are too high. I tell it, and it cleans again." |
+| 1:05 + | Ask for more, after cleaning again: chart 1 (added by the user on 2026-12-27) | "Rain drops to 3.68. Snow stays on top." |
 | 1:20 | The proof: the test score | "I tested the cleaning on 12 tables with planted mistakes." |
 
 - **Length:** about 60 seconds (user, 2026-12-27; it was 90). The six lines take 25.5 seconds to say. The times in the table are from the 90-second version: keep the order, not the seconds.
+- **Changed (user, 2026-12-27), after seeing the first join:** quiet parts shortened to about 3 seconds at most, and one line added to scene 5, shown on chart 1. The video is shorter than 60 seconds.
 - **GitHub limit** ([docs](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files), read 2026-12-27): 10 MB per video on a free plan, `.mp4` with H.264 is safest.
 - **Still to make:** the chart in scene 1 (label it "only the spelling fixed") and the end card. The chart needs all five kinds of weather: the picture leaves out drizzle (2.37). Scenes 3 to 5 in the picture are old screenshots; scenes 1, 2 and 6 are drawings.
 - **The weather run is saved (2026-12-27, the user said yes):** 11 calls, 34,580 tokens on `qwen4-max`. The answers are in `tests/replies/recorded/weather_story`; no test uses them yet. My estimate is that about 15,000 free tokens are left, so no second run without asking.

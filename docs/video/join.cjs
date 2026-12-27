@@ -33,7 +33,8 @@ const redoYes = take.steps.filter((s) => s.kind === 'click').slice(8, 14);
 const redoSend = step('click', 14);
 const ask = step('type', 0);
 const chat = step('type', 1);
-const [windCard, answer, redoCard, again] = [0, 1, 2, 3].map((n) => step('zoomTo', n));
+// The fourth zoomTo only scrolls to chart 1, so the cursor can move off the chart before the fifth.
+const [windCard, answer, redoCard, , chart] = [0, 1, 2, 3, 4].map((n) => step('zoomTo', n));
 
 // ---- the scenes ------------------------------------------------------------------------------
 // The app is filmed at 2.5 pixels per CSS pixel. A close-up cuts out one card (never through its
@@ -52,12 +53,17 @@ const card = (box, pad = 12, fill = PAGE) => {
     `pad=1920:900:(ow-iw)/2:(oh-ih)/2:${fill}`;
 };
 const app = (from, to, speed = 1, view = full) => ({ from, to, speed, view });
+const fit = (from, to, seconds, view) => app(from, to, (to - from) / seconds, view); // sped up to fit
 const hold = (z, seconds, fill) => app(act(z) + 0.2, act(z) + 0.2 + seconds, 1, card(z.box, 12, fill));
+// Chart 1 of the second cleaning: the plot with its title and values, without the card's frame.
+const plot = { x: chart.box.x, y: chart.box.y + 68, width: chart.box.width, height: 392 };
+
 // Typing in the chat, close up: the whole chat column down to the two downloads, so nothing is cut
 // when the box grows to a second line.
 const side = take.steps.filter((s) => s.kind === 'zoomTo')[2].box; // the redo card spans the column
 const chatBox = { x: side.x - 18, y: chat.box.y - 95, width: side.width + 36, height: 310 };
-const chatTyping = app(act(chat), toVideo(chat.actionEnd) + 0.4, 2.2, card(chatBox, 0));
+// The last frame stays a moment, so the whole message can be read.
+const chatTyping = { ...fit(act(chat), toVideo(chat.actionEnd) + 0.1, 2, card(chatBox, 0)), freeze: 0.8 };
 
 // The full page just before an answer's close-up: it shows the "Saved replies from ..." line.
 const page = (n, seconds) => {
@@ -65,44 +71,47 @@ const page = (n, seconds) => {
   return app(to - seconds, to);
 };
 
+// The script table: six scene lines, and the one the user added to scene 5 (its time ends in "+").
 const lines = fs.readFileSync(path.join(repo, 'docs', 'tasks', 'video-draft.md'), 'utf8')
-  .split(/\r?\n/).map((l) => l.match(/^\| \d:\d\d \|.*\| "(.*)" \|/)).filter(Boolean).map((m) => m[1]);
-if (lines.length !== 6) throw new Error('expected the six lines in video-draft.md');
-const sentences = (l) => l.match(/[^.]+\./g).map((s) => s.trim());
-const [s3a, s3b] = sentences(lines[2]); // "...below zero." / "Nothing changes until I say yes."
-const [s5a, s5b] = sentences(lines[4]); // "...too high." / "I tell it, and it cleans again."
+  .split(/\r?\n/).map((l) => l.match(/^\| \d:\d\d(?: \+)? \|.*\| "(.*)" \|/)).filter(Boolean).map((m) => m[1]);
+if (lines.length !== 7) throw new Error('expected the seven lines in video-draft.md');
+const [line1, line2, line3, line4, line5, added, line6] = lines;
+const sentences = (l) => l.match(/.+?\.(?=\s|$)/g).map((s) => s.trim());
+const [s3a, s3b] = sentences(line3); // "...below zero." / "Nothing changes until I say yes."
+const [s5a, s5b] = sentences(line5); // "...too high." / "I tell it, and it cleans again."
 
 // Each voice part: which file, the cut inside it (a pause between two sentences), the caption,
 // and the second of its scene at which it starts. The voice is never sped up.
 const scenes = [
-  { name: '1-chart', still: 'opening-chart.png', seconds: 6,
-    voice: [{ file: '01', text: lines[0], at: 0.5 }] },
+  { name: '1-chart', still: 'opening-chart.png', seconds: 5.1,
+    voice: [{ file: '01', text: line1, at: 0.3 }] },
   { name: '2-ask', parts: [
-    app(start(step('pause', 0)), start(ask)),
-    app(start(ask), end(step('press', 0)), 1.5),
-    app(start(step('pause', 1)), act(run) + 0.05),
-  ], voice: [{ file: '02', text: lines[1], at: 3.8 }] },
+    app(end(step('pause', 0)) - 1.2, start(ask)),
+    fit(start(ask), end(step('press', 0)), 2.8),
+    app(act(run) - 1, act(run) + 0.05),
+  ], voice: [{ file: '02', text: line2, at: 1.6 }] },
   { name: '3-approve', parts: [
-    hold(windCard, 4.6),
-    app(start(yes[0]), end(yes[1])),
-    app(start(yes[2]), end(send), 2.2),
+    hold(windCard, 4.2),
+    fit(start(yes[0]), end(yes[1]), 2),
+    fit(start(yes[2]), end(send), 2.6),
   ], voice: [
-    { file: '03', to: 3.43, text: s3a, at: 0.4 },
+    { file: '03', to: 3.43, text: s3a, at: 0.3 },
     { file: '03', from: 3.43, text: s3b, at: 4.8 },
   ] },
-  { name: '4-answer', parts: [page(3, 1.8), hold(answer, 3.8)], voice: [{ file: '04', text: lines[3], at: 0.6 }] },
+  { name: '4-answer', parts: [page(3, 1.8), hold(answer, 3.6)], voice: [{ file: '04', text: line4, at: 0.4 }] },
   { name: '5-again', parts: [
     chatTyping,
-    hold(redoCard, 4, 'white'),
-    app(start(redoYes[0]), end(redoSend), 3.2),
-    page(5, 1.5),
-    hold(again, 2.5),
+    hold(redoCard, 2.4, 'white'),
+    fit(start(redoYes[0]), end(redoSend), 1.6),
+    page(5, 1.8),
+    hold({ ...chart, box: plot }, 4.2),
   ], voice: [
-    { file: '05', to: 2.5, text: s5a, at: 0.5 },
-    { file: '05', from: 2.5, text: s5b, at: 7.6 },
+    { file: '05', to: 2.5, text: s5a, at: 0.3 },
+    { file: '05', from: 2.5, text: s5b, at: 4.9 },
+    { file: '07', text: added, at: 8.7 },
   ] },
-  { name: '6-proof', still: 'end-card.png', seconds: 5.5,
-    voice: [{ file: '06', text: lines[5], at: 0.6 }] },
+  { name: '6-proof', still: 'end-card.png', seconds: 4.4,
+    voice: [{ file: '06', text: line6, at: 0.5 }] },
 ];
 
 // ---- cut the parts (kept lossless until the one final encode) --------------------------------
@@ -125,7 +134,8 @@ for (const scene of scenes) {
       const f = path.join(work, `${scene.name}-${i}.mp4`);
       ffmpeg(['-i', path.join(film, 'app.mp4'), '-vf',
         `trim=${p.from.toFixed(3)}:${p.to.toFixed(3)},setpts=(PTS-STARTPTS)/${p.speed},fps=30,` +
-        `${p.view},pad=1920:1080:0:0:${BAND},setsar=1`, '-an', ...lossless, f]);
+        `${p.view},pad=1920:1080:0:0:${BAND},setsar=1` +
+        (p.freeze ? `,tpad=stop_mode=clone:stop_duration=${p.freeze}` : ''), '-an', ...lossless, f]);
       files.push(f);
     });
   }

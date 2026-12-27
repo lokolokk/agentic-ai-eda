@@ -48,7 +48,7 @@ Plan: [plan.md](plan.md). T50b to T55 in one build session (Sonnet), in the fold
 - [x] The voice Easton (Phonon) reads the six lines, one file per line; the files and the script are in `runs/voice-test/` (`easton/`, `six.py.txt`). The voice belongs to its scene, also after joining the parts, and is never sped up
 - [x] Start from what already works: `runs/video-test/shop-test.json` (Screenplay steps) and `runs/video-test/tools/weather.cjs` (uploads the file and clicks through the whole story)
 - Check: still pictures of every scene looked at one by one; captions hide nothing important and stay long enough to read; every number matches the run
-- Done (2026-12-27): `runs/video/agentic-eda-demo.mp4`, 52.7 s, 1920x1080, H.264 and AAC, 2.0 MB. Stills at every scene and cut looked at. The sound is not listened to; there are silent gaps of up to 5.8 s (25.5 s of speech)
+- Done (2026-12-27): `runs/video/agentic-eda-demo.mp4`, 42.8 s, 1920x1080, H.264 and AAC, 1.8 MB. Stills from every scene looked at. The sound is not listened to. The user asked for shorter quiet parts and one more line in scene 5: longest quiet part now 2.8 s
 - Files: `docs/video/` (the step files; the video itself stays in `runs/`)
 - Depends on: T54
 

@@ -6,8 +6,8 @@ Updated 2026-12-27, end of the first planning session. This is still a **plannin
 
 **T51 to T55 are built (2026-12-27), on `m8-readme-video`, not pushed. Next: Checkpoint K, the user watches and listens to `runs/video/agentic-eda-demo.mp4`.** Then T56 to T58 in [todo.md](todo.md), each needing the user's yes.
 
-- **The video:** 52.7 seconds, 2.0 MB, 1920x1080. To change or remake it: [docs/video/README.md](../video/README.md). A caption, a crop or a voice time needs only `join.cjs` (about 20 seconds); filming again is free too.
-- **Differs from the script's picture:** captions sit in a dark band under the picture; close-ups are cut from the recording (no zoom); the end card has one more small line, "Cleaning only. Tested with DeepSeek; the app uses Qwen."; two lines are split at their sentence pause.
+- **The video:** 42.8 seconds, 1.8 MB, 1920x1080. Quiet parts shortened (longest 2.8 s) and one line added to scene 5 with chart 1, both asked by the user. To change or remake it: [docs/video/README.md](../video/README.md). A caption, a crop or a voice time needs only `join.cjs` (about 20 seconds); filming again is free too.
+- **Differs from the script's picture:** captions sit in a dark band under the picture; close-ups are cut from the recording (no zoom); the end card has one more small line, "Cleaning only. Tested with DeepSeek; the app uses Qwen."; two lines are split at their sentence pause; in scene 5 the second answer shows on the full page, then chart 1.
 - **Not checked:** how the voice sounds; how the video plays on GitHub; the README on GitHub; the replay steps on Mac or Linux. Text in the full-page shots is too small to read on a phone; the captions carry those.
 - Filming added run folders under `runs/`; they are not in git.
 
