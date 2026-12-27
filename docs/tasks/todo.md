@@ -12,38 +12,43 @@ Plan: [plan.md](plan.md). T50b to T55 in one build session (Sonnet), in the fold
 
 ### T51: README and run guide (M)
 
-- [ ] `README.md` from [readme-draft.md](readme-draft.md), only the approved text (not the notes), with a marked place for the video under the tool names
-- [ ] `docs/run.md`: everything the old README says about commands and options, plus the steps of the free replay for Windows, Mac and Linux
-- [ ] The replay steps for `which customers will leave?` are tried in the app first: the old README says Yes on every card, but the "Keep this fix?" card seems to stop it
+- [x] `README.md` from [readme-draft.md](readme-draft.md), only the approved text (not the notes), with a marked place for the video under the tool names
+- [x] `docs/run.md`: everything the old README says about commands and options, plus the steps of the free replay for Windows, Mac and Linux
+- [x] The replay steps for `which customers will leave?` are tried in the app first: the old README says Yes on every card, but the "Keep this fix?" card seems to stop it
 - Check: every link opens a file that exists; the two README commands and the replay steps work without a key; nothing from the old README is lost without a reason
+- Done (2026-12-27): links checked by script; the app replay needs No on the "Keep this fix?" card (Yes stops with "stale"), and `docs/run.md` says so. Tried on Windows only
 - Files: `README.md`, `docs/run.md`
 
 ### T52: The other docs up to date (S)
 
-- [ ] `docs/architecture.md`: the app and the eval are built; the public demo is on hold
-- [ ] `docs/prd.md`: milestones 5 to 7 are done; the README and the video replace the live presentation
+- [x] `docs/architecture.md`: the app and the eval are built; the public demo is on hold
+- [x] `docs/prd.md`: milestones 5 to 7 are done; the README and the video replace the live presentation
 - Check: no page still says that something built is missing, or that a live demo is planned
+- Done (2026-12-27): also marked as not built: the replay script, input other than CSV, the public demo
 - Files: `docs/architecture.md`, `docs/prd.md`
 
 ### T53: Licence (S)
 
-- [ ] `LICENSE`: the MIT text, 2026, `lokolokk`
+- [x] `LICENSE`: the MIT text, 2026, `lokolokk`
 - Check: the text matches the one on choosealicense.com
+- Done (2026-12-27): compared with the text on choosealicense.com
 - Files: `LICENSE`
 
 ### T54: Opening scene and end card (S)
 
-- [ ] The chart "only the spelling fixed" with all five kinds of weather: rain 3.96, snow 3.52, sun 2.91, fog 2.90, drizzle 2.37 (the picture in the script leaves out drizzle)
-- [ ] The end card with the two results and the repo's address
+- [x] The chart "only the spelling fixed" with all five kinds of weather: rain 3.96, snow 3.52, sun 2.91, fog 2.90, drizzle 2.37 (the picture in the script leaves out drizzle)
+- [x] The end card with the two results and the repo's address
 - Check: the numbers are computed again from `runs/weather-rec/messy_weather.csv` (gone? the command in [handoff.md](handoff.md) makes it again); both are readable at phone size
+- Done (2026-12-27): five means computed again, both cards looked at at 390 px width. The end card adds one small line, "Cleaning only. Tested with DeepSeek; the app uses Qwen."
 - Files: `docs/video/`
 
 ### T55: Film the video (M)
 
-- [ ] Six scenes with captions from [video-draft.md](video-draft.md), about 60 seconds, 1080p, H.264, under 10 MB. Filmed in parts and joined with ffmpeg: opening chart, app, end card
-- [ ] The voice Easton (Phonon) reads the six lines, one file per line; the files and the script are in `runs/voice-test/` (`easton/`, `six.py.txt`). The voice belongs to its scene, also after joining the parts, and is never sped up
-- [ ] Start from what already works: `runs/video-test/shop-test.json` (Screenplay steps) and `runs/video-test/tools/weather.cjs` (uploads the file and clicks through the whole story)
+- [x] Six scenes with captions from [video-draft.md](video-draft.md), about 60 seconds, 1080p, H.264, under 10 MB. Filmed in parts and joined with ffmpeg: opening chart, app, end card
+- [x] The voice Easton (Phonon) reads the six lines, one file per line; the files and the script are in `runs/voice-test/` (`easton/`, `six.py.txt`). The voice belongs to its scene, also after joining the parts, and is never sped up
+- [x] Start from what already works: `runs/video-test/shop-test.json` (Screenplay steps) and `runs/video-test/tools/weather.cjs` (uploads the file and clicks through the whole story)
 - Check: still pictures of every scene looked at one by one; captions hide nothing important and stay long enough to read; every number matches the run
+- Done (2026-12-27): `runs/video/agentic-eda-demo.mp4`, 52.5 s, 1920x1080, H.264 and AAC, 1.8 MB. Stills at every scene and cut looked at. The sound is not listened to
 - Files: `docs/video/` (the step files; the video itself stays in `runs/`)
 - Depends on: T54
 
