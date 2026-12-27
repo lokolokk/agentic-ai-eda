@@ -100,6 +100,7 @@ Noted on 2026-12-27, from the video work. Nobody has said yes to building them.
 
 - The app's histogram should name what a row is (a day, in the weather table) instead of "Rows".
 - The column summary the AI sees could include the 99% mark, so that a highest value like 50 stands out.
+- **More ideas from the user (2026-12-27), talked about, not planned:** the cleaning step may ask code questions about the data before it decides (the chat's locked SQL tool is a start); a local model through Ollama as a "private" switch, so the data never leaves the computer. Not tested; weaker and slower on this laptop is likely. The choice is open: come back to it after milestone 8.
 
 ## Small things still open
 
