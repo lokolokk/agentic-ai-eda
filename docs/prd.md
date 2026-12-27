@@ -57,13 +57,13 @@ Out of scope:
 - On the injected-error eval, the LLM pipeline beats a rules-only baseline on detection recall **without** damaging more clean cells.
 - It does better than an "LLM writes free pandas code" baseline on collateral damage.
 - Results are reported as mean ± std over 3 seeds, per error type, under both an auto-approve and a rule-based reject policy.
-- A visitor can run the public demo end to end on a sample dataset and get a report.
+- A visitor can run the public demo end to end on a sample dataset and get a report. (On hold since 2026-12-27, [ADR-0010](adr/0010-public-demo-owner-key-with-caps.md).)
 
 ## Constraints
 
 - LLM: Qwen API (Singapore region), OpenAI-compatible. Model name comes from config.
 - The LLM sees summaries, never raw rows.
-- Public demo: Streamlit Community Cloud (about 2.7 GB RAM, sleeps after 12 hours idle). It uses the owner's API key with per-visitor and global daily call caps.
+- Public demo (on hold since 2026-12-27, decided after the rest of milestone 8): Streamlit Community Cloud (about 2.7 GB RAM, sleeps after 12 hours idle). It uses the owner's API key with per-visitor and global daily call caps.
 
 ## Milestones
 

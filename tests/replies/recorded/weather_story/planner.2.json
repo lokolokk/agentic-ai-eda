@@ -1,0 +1,119 @@
+{
+  "operations": [
+    {
+      "issue_id": "I1",
+      "op": "empty_cells_where",
+      "column": "wind",
+      "operator": ">",
+      "value": "15",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "User states wind above 15 is invalid; empty only those cells, keep rest of rows."
+    },
+    {
+      "issue_id": "I2",
+      "op": "empty_cells_where",
+      "column": "wind",
+      "operator": "<",
+      "value": "0",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Negative wind speed impossible and true value unknown; blank the cell, preserve other measurements."
+    },
+    {
+      "issue_id": "I3",
+      "op": "empty_cells_where",
+      "column": "precipitation",
+      "operator": "<",
+      "value": "0",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Negative precipitation impossible; unknown true amount, so empty cell rather than drop row."
+    },
+    {
+      "issue_id": "I4",
+      "op": "cap_outliers",
+      "column": "temp_max",
+      "operator": "",
+      "value": "",
+      "method": "iqr",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Extreme high maxima pulled to computed limits; gentler than deleting plausible temperature readings."
+    },
+    {
+      "issue_id": "I5",
+      "op": "cap_outliers",
+      "column": "temp_min",
+      "operator": "",
+      "value": "",
+      "method": "iqr",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Implausible high minima capped at computed limits, keeping rows and real cold readings intact."
+    },
+    {
+      "issue_id": "I6",
+      "op": "merge_categories",
+      "column": "weather",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [
+        {"old": "DRIZZLE", "new": "drizzle"},
+        {"old": "Rain", "new": "rain"},
+        {"old": "dizzle", "new": "drizzle"},
+        {"old": "drizze", "new": "drizzle"},
+        {"old": "fg", "new": "fog"},
+        {"old": "rai", "new": "rain"},
+        {"old": "snw", "new": "snow"},
+        {"old": "suun", "new": "sun"}
+      ],
+      "reason": "Case variants and typos map onto existing canonical labels, restoring correct category groups."
+    },
+    {
+      "issue_id": "I7",
+      "op": "blank_to_missing",
+      "column": "weather",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Space-only labels carry no information; mark missing instead of inventing a weather condition."
+    },
+    {
+      "issue_id": "I8",
+      "op": "trim_whitespace",
+      "column": "weather",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Trailing spaces split identical labels; trimming reunites categories without changing values."
+    },
+    {
+      "issue_id": "I9",
+      "op": "drop_duplicates",
+      "column": "",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Exact repeated rows double-count days; removing duplicates keeps one observation per date."
+    }
+  ],
+  "skipped": [
+    {"issue_id": "F3", "reason": "Zero precipitation is a normal dry day, not an error."},
+    {"issue_id": "F4", "reason": "Sub-freezing maximum temperatures are valid winter readings."},
+    {"issue_id": "F5", "reason": "Maximum of zero degrees is a legitimate freezing day."},
+    {"issue_id": "F6", "reason": "Negative minimum temperatures are ordinary winter observations."},
+    {"issue_id": "F7", "reason": "Minimum of zero degrees is a valid freezing-point reading."}
+  ]
+}

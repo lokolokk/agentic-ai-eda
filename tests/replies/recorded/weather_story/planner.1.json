@@ -1,0 +1,108 @@
+{
+  "operations": [
+    {
+      "issue_id": "I1",
+      "op": "merge_categories",
+      "column": "weather",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [
+        {"old": "dizzle", "new": "drizzle"},
+        {"old": "drizze", "new": "drizzle"},
+        {"old": "DRIZZLE", "new": "drizzle"},
+        {"old": "fg", "new": "fog"},
+        {"old": "rai", "new": "rain"},
+        {"old": "Rain", "new": "rain"},
+        {"old": "snw", "new": "snow"},
+        {"old": "suun", "new": "sun"}
+      ],
+      "reason": "Unify misspellings and case variants into the canonical weather labels used for wind comparison."
+    },
+    {
+      "issue_id": "I2",
+      "op": "blank_to_missing",
+      "column": "weather",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Space-only labels become missing; rows stay, no category invented for unlabeled wind readings."
+    },
+    {
+      "issue_id": "I3",
+      "op": "trim_whitespace",
+      "column": "weather",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Trailing spaces removed so 'rain ' joins 'rain' in per-weather wind groups."
+    },
+    {
+      "issue_id": "I4",
+      "op": "empty_cells_where",
+      "column": "wind",
+      "operator": "<",
+      "value": "-0.0",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Negative speeds cannot be true; blank only those cells, keeping each row's other data."
+    },
+    {
+      "issue_id": "I5",
+      "op": "empty_cells_where",
+      "column": "temp_max",
+      "operator": ">",
+      "value": "60",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "239 is impossible air temperature; unknown true value, so blank cell rather than cap or drop."
+    },
+    {
+      "issue_id": "I6",
+      "op": "empty_cells_where",
+      "column": "temp_min",
+      "operator": ">",
+      "value": "60",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "161 exceeds any plausible minimum temperature; blank the cell, preserving the rest of the row."
+    },
+    {
+      "issue_id": "I7",
+      "op": "drop_duplicates",
+      "column": "",
+      "operator": "",
+      "value": "",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Exact repeated observations double-count wind readings; removing copies keeps one of each."
+    },
+    {
+      "issue_id": "I8",
+      "op": "empty_cells_where",
+      "column": "precipitation",
+      "operator": "<",
+      "value": "0",
+      "method": "",
+      "target_type": "",
+      "mapping": [],
+      "reason": "Negative rainfall is impossible; blank those cells only, leaving valid precipitation and rows intact."
+    }
+  ],
+  "skipped": [
+    {"issue_id": "F3", "reason": "Zero precipitation is normal on dry days; real data, no fix needed."},
+    {"issue_id": "F4", "reason": "-1.6 maximum is valid freezing winter weather; leave unchanged."},
+    {"issue_id": "F5", "reason": "Zero-degree daily maximum is a legitimate freezing-day reading."},
+    {"issue_id": "F6", "reason": "-16 minimum is a normal cold-weather observation, not an error."},
+    {"issue_id": "F7", "reason": "Zero minimum temperature is valid at freezing point; keep values."}
+  ]
+}

@@ -1,3 +1,82 @@
+# Todo: milestone 8, presenting the project
+
+Plan: [plan.md](plan.md). T50b to T55 in one build session (Sonnet), in the folder named in build rule 7, one commit per task, not pushed. No code changes, so no code review. The older lists are kept below.
+
+- [x] The user has read the plan and said yes (2026-12-27)
+
+### T50b: A clean branch (S)
+
+- [x] A new branch `m8-readme-video` from `origin/main` with the present files as one commit; the old planning branches stay on this computer and are never pushed
+- Check: the files are the same as before (`git diff` between the two branches is empty); `git log -p origin/main..m8-readme-video` never adds the section about how the user decides
+- Files: none
+
+### T51: README and run guide (M)
+
+- [ ] `README.md` from [readme-draft.md](readme-draft.md), only the approved text (not the notes), with a marked place for the video under the tool names
+- [ ] `docs/run.md`: everything the old README says about commands and options, plus the steps of the free replay for Windows, Mac and Linux
+- [ ] The replay steps for `which customers will leave?` are tried in the app first: the old README says Yes on every card, but the "Keep this fix?" card seems to stop it
+- Check: every link opens a file that exists; the two README commands and the replay steps work without a key; nothing from the old README is lost without a reason
+- Files: `README.md`, `docs/run.md`
+
+### T52: The other docs up to date (S)
+
+- [ ] `docs/architecture.md`: the app and the eval are built; the public demo is on hold
+- [ ] `docs/prd.md`: milestones 5 to 7 are done; the README and the video replace the live presentation
+- Check: no page still says that something built is missing, or that a live demo is planned
+- Files: `docs/architecture.md`, `docs/prd.md`
+
+### T53: Licence (S)
+
+- [ ] `LICENSE`: the MIT text, 2026, `lokolokk`
+- Check: the text matches the one on choosealicense.com
+- Files: `LICENSE`
+
+### T54: Opening scene and end card (S)
+
+- [ ] The chart "only the spelling fixed" with all five kinds of weather: rain 3.96, snow 3.52, sun 2.91, fog 2.90, drizzle 2.37 (the picture in the script leaves out drizzle)
+- [ ] The end card with the two results and the repo's address
+- Check: the numbers are computed again from `runs/weather-rec/messy_weather.csv` (gone? the command in [handoff.md](handoff.md) makes it again); both are readable at phone size
+- Files: `docs/video/`
+
+### T55: Film the video (M)
+
+- [ ] Six scenes with captions from [video-draft.md](video-draft.md), about 60 seconds, 1080p, H.264, under 10 MB. Filmed in parts and joined with ffmpeg: opening chart, app, end card
+- [ ] The voice Easton (Phonon) reads the six lines, one file per line; the files and the script are in `runs/voice-test/` (`easton/`, `six.py.txt`). The voice belongs to its scene, also after joining the parts, and is never sped up
+- [ ] Start from what already works: `runs/video-test/shop-test.json` (Screenplay steps) and `runs/video-test/tools/weather.cjs` (uploads the file and clicks through the whole story)
+- Check: still pictures of every scene looked at one by one; captions hide nothing important and stay long enough to read; every number matches the run
+- Files: `docs/video/` (the step files; the video itself stays in `runs/`)
+- Depends on: T54
+
+### Checkpoint K (after T55)
+
+- [ ] The user has watched and listened to the video and says what to change
+
+### T56: Video into the README (S), needs the user's yes, because it pushes the branch and uploads the file
+
+- [ ] Push the branch (the repo is still private), upload the video, put it under the tool names, and look at the page on GitHub, light and dark, wide and phone size
+- Check: it plays on the page for the user (signed in). GitHub's command line tool can attach a video too, not tried
+- Files: `README.md`
+- Depends on: T51, Checkpoint K
+
+### T57: Last check (S)
+
+- [ ] `/verify`, gitleaks on the whole history, and a read through every page a visitor sees first
+- Check: all tests pass, no secret, no personal notes in the present files
+- Depends on: T51 to T56
+
+### T58: Going public (S), each step needs the user's own yes
+
+- [ ] Open the pull request
+- [ ] Merge into `main`, without squash
+- [ ] Description and topics
+- [ ] Make the repo public
+- Check: the page opened **without being signed in**: README, diagram, every link, and the video plays. If it does not play, upload it again now that the repo is public
+- Depends on: T57
+
+### After T58
+
+- [ ] Talk about deployment
+
 # Todo: milestone 7, the eval
 
 Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops (see the plan). Each task: tests first, then `/verify`, a commit (not pushed). One review at the end instead of one per task. The milestone 6 and app lists are kept below.
@@ -36,7 +115,7 @@ Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops
 
 ### Checkpoint E (after T33)
 
-- [ ] The user sees the first score table (simple rules only) and says go on, change, or stop
+- [x] The user sees the first score table (simple rules only) and says go on, change, or stop
 
 ### T34: Our system in the eval (M)
 
@@ -56,7 +135,7 @@ Plan: [plan.md](plan.md). First small run only. T30 to T34 in one pass, no stops
 
 ### Checkpoint F (after T35)
 
-- [ ] The user looks at both columns; then the talk about the full run
+- [x] The user looks at both columns; then the talk about the full run
 
 ## Full run (planned 2026-12-24)
 
@@ -134,7 +213,7 @@ Plan: [plan.md, "Full run"](plan.md#full-run-approved-2026-12-24). T36 to T42 in
 
 ### Checkpoint G (after T43)
 
-- [ ] The user looks at the results; then the talk about the improvement step
+- [x] The user looks at the results; then the talk about the improvement step
 
 ## Improvement step: A and B (planned 2026-12-26)
 
@@ -163,7 +242,7 @@ Plan: [plan.md, "Improvement step"](plan.md#improvement-step-a-and-b-planned-202
 
 ### Checkpoint H (after T45)
 
-- [ ] The rule "after step 1" in the plan, checked on DeepSeek's real answers; the user says go on, change, or stop
+- [x] The rule "after step 1" in the plan, checked on DeepSeek's real answers; the user says go on, change, or stop
 
 ### T46: A, empty one wrong cell (M)
 
@@ -198,7 +277,7 @@ One task, because the new operation makes the recorded replies stale until they 
 
 ### Checkpoint I (after T48)
 
-- [ ] The user sees old, a and ab side by side and says go on, change, or stop
+- [x] The user sees old, a and ab side by side and says go on, change, or stop
 
 ### T49: Final check (S), paid, by the planning session
 
@@ -220,7 +299,7 @@ One task, because the new operation makes the recorded replies stale until they 
 - [x] The user looked at the results and stopped the evaluation here (2026-12-26). Not done, on purpose: C, a stronger model, the extreme-number flag, and the smaller tests
 - [ ] Results in the README: decided with the user after M7, together with the demo and how to present the project. A draft is in commit `99e7c03`
 - [x] `/code-review medium` on improvement B (`after-a..HEAD`, `src/` and `app/`), and its fixes (`1e9fc88`)
-- [ ] The user's yes to push and open the pull request
+- [x] The user's yes to push and open the pull request
 
 ---
 

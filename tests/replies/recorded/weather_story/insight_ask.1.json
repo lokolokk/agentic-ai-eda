@@ -1,0 +1,32 @@
+{
+  "tables": [
+    {
+      "type": "table",
+      "by": "weather",
+      "time_step": "",
+      "measure": "wind",
+      "times": "",
+      "total": "count",
+      "top": 6,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Days with wind readings by weather"
+    },
+    {
+      "type": "table",
+      "by": "weather",
+      "time_step": "",
+      "measure": "wind",
+      "times": "",
+      "total": "mean",
+      "top": 6,
+      "filter_column": "date",
+      "operator": ">=",
+      "value": "2013-01-01",
+      "log_scale": false,
+      "title": "Mean wind by weather from 2013 onward"
+    }
+  ]
+}

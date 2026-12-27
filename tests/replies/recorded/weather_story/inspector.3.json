@@ -1,0 +1,28 @@
+{
+  "column_meanings": [
+    {"column": "date", "meaning": "observation date"},
+    {"column": "precipitation", "meaning": "daily precipitation amount"},
+    {"column": "temp_max", "meaning": "daily maximum temperature"},
+    {"column": "temp_min", "meaning": "daily minimum temperature"},
+    {"column": "wind", "meaning": "daily wind speed"},
+    {"column": "weather", "meaning": "weather condition label"}
+  ],
+  "issues": [
+    {"flag_id": "", "kind": "outlier", "column": "wind", "severity": "HIGH", "explanation": "Wind above 15 is invalid per user; max reaches 50, so those cells must be emptied."},
+    {"flag_id": "F8", "kind": "impossible_value", "column": "wind", "severity": "HIGH", "explanation": "Negative wind speeds are physically impossible and corrupt any wind summary."},
+    {"flag_id": "F2", "kind": "impossible_value", "column": "precipitation", "severity": "HIGH", "explanation": "Negative precipitation cannot occur; drags the mean down and breaks totals."},
+    {"flag_id": "", "kind": "outlier", "column": "temp_max", "severity": "HIGH", "explanation": "Max of 239 is far beyond plausible air temperature; inflates mean and spread."},
+    {"flag_id": "", "kind": "outlier", "column": "temp_min", "severity": "HIGH", "explanation": "Max of 161 is implausible for a daily minimum temperature; skews statistics."},
+    {"flag_id": "", "kind": "spelling_variants", "column": "weather", "severity": "MEDIUM", "explanation": "Case variants and typos like dizzle, rai, snw split categories into false groups."},
+    {"flag_id": "F10", "kind": "blank", "column": "weather", "severity": "MEDIUM", "explanation": "40 space-only labels are effectively missing weather conditions."},
+    {"flag_id": "F9", "kind": "whitespace", "column": "weather", "severity": "MEDIUM", "explanation": "Trailing spaces make rain and 'rain ' separate categories when grouping."},
+    {"flag_id": "F1", "kind": "duplicate", "column": "", "severity": "MEDIUM", "explanation": "40 repeated rows double-count those days in counts and averages."}
+  ],
+  "dismissed": [
+    {"flag_id": "F3", "reason": "Zero precipitation simply means a dry day, which is normal."},
+    {"flag_id": "F4", "reason": "Maximum temperature below freezing is valid on cold winter days."},
+    {"flag_id": "F5", "reason": "A maximum of 0 degrees is a legitimate freezing day."},
+    {"flag_id": "F6", "reason": "Negative minimum temperatures are ordinary winter readings."},
+    {"flag_id": "F7", "reason": "A minimum of 0 degrees is a valid freezing-point reading."}
+  ]
+}
