@@ -15,17 +15,17 @@ An agentic EDA pipeline whose cleaning is **gated, verified and measured**:
 ## Users
 
 - **User:** a data scientist or other data-role person who wants to hand off the boring, repeated EDA and cleaning, and still gets a trustworthy cleaned dataset and report. Later users go deeper: modeling, machine learning, deep learning.
-- **Audience:** tech recruiters and interviewers. The owner presents the project live; they do not run it. The docs, ADRs and eval results are part of the product.
+- **Audience:** tech recruiters and interviewers. The README and a video of about a minute present the project (since 2026-12-27, instead of a live presentation); they do not run it. The docs, ADRs and eval results are part of the product.
 
 ## What it does
 
-1. Upload a table (CSV, Excel, Parquet or SQL query result), optionally with an EDA question ("which countries buy the most?"). The question steers which issues and fixes come first and, after cleaning, gets an answer from checked numbers.
+1. Upload a table (a UTF-8 CSV; Excel, Parquet and SQL query results are not built), optionally with an EDA question ("which countries buy the most?"). The question steers which issues and fixes come first and, after cleaning, gets an answer from checked numbers.
 2. The pipeline profiles it and lists the data-quality issues it found, ranked and explained.
 3. It proposes a cleaning plan made of whitelisted operations.
 4. Lossless fixes (trim whitespace, parse types and dates) apply on their own. Destructive fixes (drop duplicates, impute, merge categories, cap outliers) wait for the user to approve or reject each one.
 5. Code applies the approved operations, checks each one, profiles the cleaned data, and shows what each one changed.
 6. The pipeline draws charts and writes insights. Every number in an insight is recomputed, and unsupported claims are dropped.
-7. The user downloads an HTML report, the cleaned dataset, the cleaning log, and a standalone script that reproduces the cleaning without the LLM.
+7. The user downloads an HTML report and the cleaned dataset; the cleaning log is in the run folder. A standalone script that reproduces the cleaning without the LLM is not built.
 
 ## Why the question comes first
 
@@ -41,7 +41,7 @@ A repeated row is a bad idea to keep when you total sales. A missing customer id
 In scope:
 
 - Tables only. Date and free-text columns are handled as column types.
-- Small to medium data: up to about 10M rows locally, about 1 to 2M rows on the public demo.
+- Small to medium data: up to about 10M rows locally (about 1 to 2M on a public demo, on hold).
 - A single-page Streamlit app: upload, working, approve, results.
 - An `eval/` harness with baselines and published results.
 
@@ -57,17 +57,19 @@ Out of scope:
 - On the injected-error eval, the LLM pipeline beats a rules-only baseline on detection recall **without** damaging more clean cells.
 - It does better than an "LLM writes free pandas code" baseline on collateral damage.
 - Results are reported as mean ± std over 3 seeds, per error type, under both an auto-approve and a rule-based reject policy.
-- A visitor can run the public demo end to end on a sample dataset and get a report. (On hold since 2026-12-27, [ADR-0010](adr/0010-public-demo-owner-key-with-caps.md).)
+- On hold since 2026-12-27, not part of success for now: a visitor runs a public demo end to end on a sample dataset ([ADR-0010](adr/0010-public-demo-owner-key-with-caps.md)).
 
 ## Constraints
 
 - LLM: Qwen API (Singapore region), OpenAI-compatible. Model name comes from config.
 - The LLM sees summaries, never raw rows.
-- Public demo (on hold since 2026-12-27, decided after the rest of milestone 8): Streamlit Community Cloud (about 2.7 GB RAM, sleeps after 12 hours idle). It uses the owner's API key with per-visitor and global daily call caps.
+- Public demo (on hold since 2026-12-27, no date): if it comes, Streamlit Community Cloud (about 2.7 GB RAM, sleeps after 12 hours idle). It uses the owner's API key with per-visitor and global daily call caps.
 
 ## Milestones
 
-A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, planner, approval) ✓, 4 cleaning (apply, cell check, profile) ✓, 5 charts and insights, 6 app with chat mode (repo goes public), 7 eval, 8 polish and deploy.
+A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, planner, approval) ✓, 4 cleaning (apply, cell check, profile) ✓, 5 charts and insights ✓, 6 app with chat mode ✓, 7 eval ✓, 8 presenting: README and video, then the repo goes public. Deploying is on hold.
+
+**Milestone 8 (2026-12-27):** the README and a video of about 60 seconds replace the live presentation; no live demo ([plan](tasks/plan.md)). Where the older intents below say the owner presents live, this replaces it.
 
 ### Project intent (confirmed 2026-12-16)
 
@@ -125,7 +127,7 @@ A living plan: 1 setup ✓, 2 skeleton (no LLM) ✓, 3 LLM brain (inspector, pla
   - When in doubt, hide: a query that returns only row numbers (`file_row_number`) picks rows; code fetches them, counts them and gives Qwen one Total row, so "33 customers" is checked like any total. Any other SQL result is never shown to Qwen and gets no insight write; the user sees it all. ([ADR-0017](adr/0017-qwen-writes-read-only-sql-and-sees-summaries.md)).
   - Closing the app starts fresh: the chat is gone, the run folders stay in `runs/`. No list of past runs and no resume in M6.
   - Cost cap: at most 8 Qwen calls per chat message; past that the message stops with "This took too many steps". Real M5 runs (2026-12-15/16): a full run is about 16k tokens in and 2.4k out; a chart or SQL follow-up is estimated at about half that, a re-clean about one full run.
-  - Later option, not M6: run with a local model (Ollama speaks the same OpenAI-style API as `llm.py`), noted in the README. The small-group rule stays either way.
+  - Later option, not M6: run with a local model (Ollama speaks the same OpenAI-style API as `llm.py`), noted in [run.md](run.md). The small-group rule stays either way.
   - The app's screen and UI design, parked on 2026-12-17, was settled in the UI design talk on 2026-12-21: see "App UI intent" below.
 
 ### App UI intent (confirmed 2026-12-21)

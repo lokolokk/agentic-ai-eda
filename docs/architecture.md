@@ -2,7 +2,7 @@
 
 **Core rule:** the LLM decides, code computes. The LLM sees summaries, never raw rows, and every LLM output is validated before code acts on it.
 
-## Built so far (milestone 6)
+## What is built (milestones 1 to 7)
 
 - **Runs:** `uv run eda-agent <file.csv> [--question TEXT] [--yes] [--chat]` writes `runs/<date_time>/` with `data.parquet` (the input, never changed), `profile.json`, `llm_log.jsonl`, `plan.json`, then `cleaned.parquet`, `cleaned.csv`, `cleaning_log.json`, `profile_clean.json`, `insights.json` and `report.html`. The CLI prints `Cleaned: ...`, then `Answer: ...` (only with `--question`: the checked answer, `can't answer: <reason>` or `no checked answer`), then `Report: ... (N findings, N charts, N dropped)`; the last two read `insights.json`, and stdout is UTF-8.
 - **Real:** ingest, profile (DuckDB stats, plus counts the rules need), rules (code flags), Inspector and Planner agents (Qwen through `llm.py`: validate, retry, log), measure (how many rows or cells each operation would touch, plus the numbers it promises), approve (pauses with `interrupt()`; the CLI asks y/n/note), clean (applies the approved operations), verify (a cell check after each one), report (issues, plan, decisions, cleaning).
@@ -13,13 +13,14 @@
 - **Plan diff (M6, T8):** `plan_changes` in `approval.py` compares a re-clean's new plan with the old `plan.json` lines: operations that do the same thing (and would write the same computed numbers) keep their answer under the new ids, new or changed ones are listed, gone ones are listed. Used by Re-clean. Then a condition that hits exactly the same input rows as an approved old one (`wind < 0` for `wind < -0.0001`) keeps its yes too; an old no is asked again (`same_rows` in `stages/impact.py`, matched in `steps.py`). The new message is the Inspector's and the Planner's question; the chart, insight and report agents get it only if it is a question (`is_question`: a `?` or a question word first), else they keep the question from before.
 - **Router (M6, T4):** `agents/router.py` reads one chat message and picks a tool (`chart`, `sql`, `reclean`, `cant_do`) as one flat reply. It sees the masked cleaned profile, the cleaning summary, the first question and the last 5 messages with the tool each got, never rows or a number code found ([ADR-0016](adr/0016-chat-is-a-router-loop-over-a-fixed-tool-set.md)). A chart pick is checked like any chart spec.
 - **Hidden small groups (M6, T3):** every totals row carries `n`, the rows behind it. `stages/mask.py` makes the copy Qwen reads: rows with under 5 rows behind them are hidden, code hides more where Total minus the rest would give one away, histograms are hidden whole, and the cleaned profile loses min, max, and rare values. The user, `insights.json` and the report keep everything ([ADR-0009](adr/0009-llm-sees-summaries-only.md)).
-- **Not built:** `app/` (the Streamlit app and the report restyle: designed on 2026-12-21, see "App" below; Phase 4 tasks in `docs/tasks/todo.md`), `eval/` (milestone 7), the standalone replay script and the sandbox for Qwen's SQL (milestone 8).
+- **App and evaluation:** the Streamlit app and the eval are built, see [App](#app) and [Evaluation](#evaluation).
+- **Not built:** input other than a UTF-8 CSV, the standalone script that replays the cleaning without the LLM, the sandbox for Qwen's SQL, and the public demo (on hold, [ADR-0010](adr/0010-public-demo-owner-key-with-caps.md)). The README and a short video present the project.
 - **Steps:** each step's body is a plain function in `steps.py` (state in, the keys to update out, no LangGraph). The folder it writes to and the cleaned table it reads are arguments, so a chat follow-up or a re-clean attempt can pass its own. `graph.py` only wires them; only the approval pause (`interrupt()`) lives there.
 - **Graph:** a straight line: ingest, profiler, rules, inspector, planner, measure, approve, cleaner, chart, totals, insight, report. It has an `InMemorySaver` checkpointer that knows the `schemas.py` types. A node cannot share its name with a state key, hence `profiler`, `inspector` and `totals` (which writes `tables`). Config and the Qwen sender reach the nodes by closure, never through state, so the checkpointer never stores the key.
 - **Cleaning:** the `cleaner` node saves `plan.json`, reads it back (that file is the contract), runs `stages/clean.py`, then profiles `cleaned.parquet` into `profile_clean.json`. Approved operations (nine kinds; `empty_cells_where` empties cells and keeps the rows) run in a fixed order by kind, not plan order ([ADR-0014](adr/0014-apply-operations-in-a-fixed-order.md)). Fill values and cap limits are the numbers shown at the prompt, never recomputed; cap limits on a whole-number column round inward so the column stays whole. After each operation the cell check ([ADR-0005](adr/0005-verify-each-operation-by-re-profiling.md)) compares every cell with the table before it (a hidden `__row_id` matches rows). An operation that goes out of scope, or that raises a DuckDB error, is undone and cleaning goes on. The report shows planned vs actual counts, `⚠ more than planned`, undone operations in red, and what is left (duplicates, values a convert turned into missing).
 - **Approval (built, T19):** `approve` pauses once with the whole list of waiting operations and resumes with the whole list of answers, so the app shows one `st.form`: a Yes/No radio per operation that starts empty (nothing is approved by default; an unanswered fix shows an error and does not resume), an optional note, one "Send answers" button. A dismissed issue asks "Restore and apply?". Answers are `Decision(source="you")`, checked with `check_answers`, and resume once. Qwen's explanations are shown with `st.text`, never as markdown. `Redo?` in chat is one y/n the same way ([ADR-0004](adr/0004-approval-node-only-interrupts.md)).
 
-The rest of this document describes the finished design.
+The rest of this document describes each part.
 
 ## Pipeline
 
@@ -40,8 +41,8 @@ flowchart TD
 
 | Step | Kind | File | In → out |
 |---|---|---|---|
-| Ingest | stage | `stages/ingest.py` | uploaded file → Parquet + column types (encoding, delimiter and types detected) |
-| Profile | stage | `stages/profile.py` | Parquet → `Profile` (fg-data-profiling + DuckDB stats) |
+| Ingest | stage | `stages/ingest.py` | UTF-8 CSV → Parquet + column types (delimiter and types detected) |
+| Profile | stage | `stages/profile.py` | Parquet → `Profile` (DuckDB stats) |
 | Rules | stage | `stages/rules.py` | `Profile` → flags with ids (duplicates, missing, negatives, zeros, extra spaces, blanks) |
 | Inspector | agent | `agents/inspector.py` | `Profile` + rule-based flags → ranked, explained `Issue` list |
 | Plan | agent | `agents/planner.py` | issues → `CleaningPlan` of whitelisted operations (validated JSON) |
@@ -53,10 +54,10 @@ flowchart TD
 | Charts | agent | `agents/chart.py` | cleaned profile + question + cleaning summary → 3 to 6 `ChartSpec`s, checked against the real columns |
 | Totals | stage | `stages/tables.py` | `ChartSpec` + cleaned Parquet → a small totals table per spec (DuckDB); `stages/draw.py` renders it with trusted Plotly code |
 | Insights | agent | `agents/insight.py` | specs + totals tables → asks for up to 3 more tables, then writes `Claim`s; `stages/check.py` recomputes each number and drops unsupported claims ([ADR-0015](adr/0015-charts-and-claims-share-totals-tables.md)) |
-| Report | stage | `stages/report.py` | everything → HTML report, cleaned data, cleaning log, reproduction script |
+| Report | stage | `stages/report.py` | everything → HTML report (Clean writes the cleaned data and the cleaning log) |
 
 - **Agents** (5) call the LLM. Each has its own name, prompt file and role. Their tests replay saved LLM replies.
-- **Stages** (12) are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
+- **Stages** are plain code: data in, data out. No LLM calls, no LangGraph imports, so each is testable alone.
 - There is no "coder" agent. Code that runs on the data is always ours; the "LLM writes free code" style exists only as an eval baseline.
 
 ## Modules
@@ -70,8 +71,9 @@ src/eda_agent/
 ├── schemas.py      # Pydantic: Profile, Issue, Operation, CleaningPlan, Decision, ChartSpec, Claim
 ├── shared.py       # small helpers both stages/ and agents/ use
 ├── prompts/        # prompt text files, versioned
-├── agents/         # inspector, planner, chart, insight, router (LLM)
-├── stages/         # ingest, profile, rules, impact, clean, verify, tables, mask, draw, check, report, sql (plain code)
+├── agents/         # inspector, planner, chart, insight, router (LLM), summary (what the LLM sees)
+├── stages/         # ingest, profile, rules, always, impact, clean, verify, tables, mask, check, draw, worth,
+│                   # trail, stations, preview, before_after, report, sql (plain code)
 ├── templates/      # report HTML template
 ├── cli.py          # the eda-agent command (__main__.py runs it too)
 ├── steps.py        # each pipeline step as a plain function, called by the graph
@@ -86,7 +88,7 @@ tests/              # pytest; tests/replies/ holds saved Qwen replies (hand-writ
 - Data lives on disk as Parquet, keyed by run. Graph state holds the **path** and small summaries, never a DataFrame (checkpointers serialize state at every step).
 - The LLM receives profiles, issue summaries and the totals tables code computes, never rows (ADR-0009, with one known gap listed there). Column names and sample values are delimited, truncated and marked as data.
 - Every LLM reply is parsed into a Pydantic model. A failed parse is retried with the error message.
-- `plan.json` holds the operations with their size, the numbers they promise and the decision (`SavedPlan`); Clean applies the approved ones. Later the approved plan is also exported with a standalone pandas/DuckDB script.
+- `plan.json` holds the operations with their size, the numbers they promise and the decision (`SavedPlan`); Clean applies the approved ones. Not built: exporting the approved plan as a standalone script.
 - Clean builds one DuckDB table per operation from the one before, so an undone operation just drops its table. Each operation kind is one function that returns the SQL (the `APPLY` table); values are bound parameters and column names are quoted.
 
 ## App
@@ -101,7 +103,7 @@ Built (Phase 4 and Phase 6); `streamlit==1.68.0` since T13 (design settled 2026-
 - **Trail (built, T16):** `stages/trail.py`, `trail(question, inspected, plan, decisions, cleaning, insights)` gives up to 5 lines (Issues and Plan, Approve, Cell check, Charts, Claims check), each tagged AI decided, You decided or Code checked, from the objects the report already has (the app passes the same ones read from `plan.json`, `cleaning_log.json`, `insights.json`). Approve counts only fixes a person was asked about; a step that did not run has no line.
 - **Before and after data (built, T17):** Clean also writes `cleaned_rows.parquet` (one column `input_row`, 0-based: the input row each cleaned row came from; row k lines up with row k of `cleaned.parquet`, which gains no column). `stages/before_after.py` `before_after(run_dir, n, data=None)` (an attempt folder passes the parent run's `data.parquet` as `data`) returns the first n cleaned rows with changed cells marked (same rule as the cell check: compared as text) and what they were, plus the first n removed rows and the removed total. Read-only; nothing reaches Qwen.
 - **Chat (built, T18):** one chat graph per chat, because the 8-call count and the saved state live in the compiled graph and `st.cache_resource` would share them between browser sessions ([ADR-0016](adr/0016-chat-is-a-router-loop-over-a-fixed-tool-set.md); `tests/test_chat_two.py` guards it). A SQL answer's rows are never in the chat state (`reply` is empty): `steps.followup_rows(folder)` reads them from `followups/<n>/result.csv` (the count from `insights.json`) and `steps.rows_text` formats them; the terminal chat prints the same lines as before. **Chat in the app (built, T21):** under the results, `st.chat_input` (disabled while a `Redo?` waits). `app/main.py` builds one chat graph per run with the pipeline's own `config` and `send` (a replay sender counts calls per agent across the whole run), passes `chat_start` with the first message only, and keeps only pointers per turn (typed text, tool, follow-up folder, attempt folder, a line): every answer is rebuilt from its folder each rerun. An answer shows its short map (`stations.chat_stations`: Router, the tool, Claims check), its claims (`report.followup_view`), the chart through `st.plotly_chart` or the SQL rows read from `result.csv`, and tagged lines (`trail.chat_trail`). `Redo?` shows `approval.redo_lines` and two buttons; "Add to report" calls `add_followup_step` for the latest answer. Errors read as in the terminal. The Run, Cleaned, Answer and Report lines of a re-clean come from `lines.run_lines`, shared with the CLI.
-- `app/demo.py` (M8) holds the public-demo limits (row cap, call caps, sample dataset).
+- Public demo: on hold, so its limits (row cap, call caps) are not built ([ADR-0010](adr/0010-public-demo-owner-key-with-caps.md)).
 
 ## Evaluation
 
