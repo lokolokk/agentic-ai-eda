@@ -59,6 +59,12 @@ const side = take.steps.filter((s) => s.kind === 'zoomTo')[2].box; // the redo c
 const chatBox = { x: side.x - 18, y: chat.box.y - 95, width: side.width + 36, height: 310 };
 const chatTyping = app(act(chat), toVideo(chat.actionEnd) + 0.4, 2.2, card(chatBox, 0));
 
+// The full page just before an answer's close-up: it shows the "Saved replies from ..." line.
+const page = (n, seconds) => {
+  const to = end(step('pause', n));
+  return app(to - seconds, to);
+};
+
 const lines = fs.readFileSync(path.join(repo, 'docs', 'tasks', 'video-draft.md'), 'utf8')
   .split(/\r?\n/).map((l) => l.match(/^\| \d:\d\d \|.*\| "(.*)" \|/)).filter(Boolean).map((m) => m[1]);
 if (lines.length !== 6) throw new Error('expected the six lines in video-draft.md');
@@ -84,12 +90,13 @@ const scenes = [
     { file: '03', to: 3.43, text: s3a, at: 0.4 },
     { file: '03', from: 3.43, text: s3b, at: 4.8 },
   ] },
-  { name: '4-answer', parts: [hold(answer, 5.6)], voice: [{ file: '04', text: lines[3], at: 0.6 }] },
+  { name: '4-answer', parts: [page(3, 1.8), hold(answer, 3.8)], voice: [{ file: '04', text: lines[3], at: 0.6 }] },
   { name: '5-again', parts: [
     chatTyping,
     hold(redoCard, 4, 'white'),
     app(start(redoYes[0]), end(redoSend), 3.2),
-    hold(again, 3.8),
+    page(5, 1.5),
+    hold(again, 2.5),
   ], voice: [
     { file: '05', to: 2.5, text: s5a, at: 0.5 },
     { file: '05', from: 2.5, text: s5b, at: 7.6 },
