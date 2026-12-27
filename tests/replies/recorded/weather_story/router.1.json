@@ -1,0 +1,6 @@
+{
+  "tool": "reclean",
+  "chart": [],
+  "sql": "",
+  "reason": "Empty wind cells where wind > 15, treating those readings as invalid."
+}

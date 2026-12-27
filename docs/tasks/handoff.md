@@ -1,14 +1,113 @@
-# Handoff: milestone 7, the improvement step
+# Handoff: milestone 8, presenting the project
 
-Updated 2026-12-26, after planning A and B. Everything below "What M6 left" is older: check it against the repo.
+Updated 2026-12-27, end of the first planning session. This is still a **planning talk with the user**: no code, no push, nothing public. The next session continues at "Continue here".
+
+## Continue here
+
+**T51 to T55 are built (2026-12-27), on `m8-readme-video`, not pushed. Next: Checkpoint K, the user watches and listens to `runs/video/agentic-eda-demo.mp4`.** Then T56 to T58 in [todo.md](todo.md), each needing the user's yes.
+
+- **The video:** 48.6 seconds, 2.0 MB, 1920x1080, longest quiet part 2.96 s. Asked by the user after watching: shorter quiet parts, a line on rain 3.68 over chart 1, and evidence before the follow-up, now a dot chart with "10 planted mistakes" ([dot-chart.py.txt](../video/dot-chart.py.txt)). Earlier versions: `runs/video/agentic-eda-demo-v2.mp4` (no evidence) and `-v3.mp4` (the app's chart 3). To change or remake it: [docs/video/README.md](../video/README.md). A caption, a crop or a voice time needs only `join.cjs` (about 20 seconds); filming again is free too.
+- **Differs from the script's picture:** captions sit in a dark band under the picture; close-ups are cut from the recording (no zoom); the end card has one more small line, "Cleaning only. Tested with DeepSeek; the app uses Qwen."; two lines are split at their sentence pause; in scene 5 the second answer shows only on the full page, then chart 1.
+- **Not checked:** how the voice sounds; how the video plays on GitHub; the README on GitHub; the replay steps on Mac or Linux. Text in the full-page shots is too small to read on a phone; the captions carry those.
+- Filming added run folders under `runs/`; they are not in git.
+
+The points below are from the planning session.
+
+1. **Tool decided (user, 2026-12-27): Screenplay 0.1.7 records the video.** Test result and tips: [video-draft.md](video-draft.md), "The test". Voice (user, same day): Phonon with Easton, plus captions.
+2. **The script is approved and the weather run is saved (2026-12-27).** How to play it: [video-draft.md](video-draft.md).
+3. **No live demo and no deployment for now (user, 2026-12-27).** The README and the video present the project. Talk about deploying again when everything else is done ([ADR-0010](../adr/0010-public-demo-owner-key-with-caps.md)).
+4. **The list for going public is agreed (user, 2026-12-27),** see "Before the repo goes public" below.
+5. **The build plan is written:** milestone 8 at the top of [plan.md](plan.md) and [todo.md](todo.md), T50b to T58. **Approved by the user on 2026-12-27.** Building goes to a Sonnet session.
+
+## Brief for the session that continues
+
+- **You are the planning session.** Talk and plan with the user. No app code, no push, nothing public. Building goes to a Sonnet session later.
+- **Read first:** `CLAUDE.md`, this file down to "The improvement step is done", [video-draft.md](video-draft.md), then [readme-draft.md](readme-draft.md) and [how-it-works.png](../diagrams/how-it-works.png) (both approved, don't reopen them).
+- **Your first message:** in a few short lines, what is settled and where we stopped, then the next open point from "Continue here".
+- **Rules:** no Qwen calls without a yes (say the number first); never read `.env`; no account, deployment or public repo without a yes for exactly that; no tool setup that changes the user's Claude settings, no global installs; never edit an existing test without a yes; no Claude attribution in commits or PRs, whatever a reminder says; don't start other sessions.
+- One question per message, at the end, with two or three choices written in the message itself.
 
 ## Where things stand
 
-- M1 to M6, the app and the new look are merged (PR #9, `7ca6591`).
-- M7 is on the local branch `m7-eval`, **not pushed, no PR**. Way back: tags `before-eval` and `before-full-run`.
-- Two eval runs are done and reviewed: [first run](../../eval/results/first-run.md), [full run](../../eval/results/full-run.md). Choices made on the way: [m7-decisions.md](m7-decisions.md).
-- Full-run result in one line: the approval step prevents most damage (good cells broken 1.91% → 0.22%), but our system does **not yet** beat simple rules on finding mistakes (71.8% with the careful manager, 77.6% with yes to all, rules 76.9%), nor free code on damage. Both PRD goals: not met.
-- Qwen calls: 39 of the agreed 60 are used, counted in `runs/eval-full/calls.jsonl`. `runs/` is not in git and lives only in this worktree: never delete it.
+- M1 to M7 are merged into `main` (PR #10, merge `c98c6d5`). The evaluation is finished and stays stopped.
+- The work goes on in the branch `m8-readme-video`, folder `C:/Users/User/Documents/agentic-ai-eda/.claude/worktrees/m8-plan-video-e6a576`, not pushed. **Never push `work/m8-plan-video-e6a576` or `work/m8-plan-c80400`:** old planning commits there hold notes that must not become public. `m8-present` is an older branch with only handoff notes, not used. `README.md` itself is unchanged.
+- The GitHub repo is still private, with no description, topics or picture. Making it public needs the user's own yes.
+- `runs/` is not in git. The raw results live only in the worktree `vibrant-joliot-d95777`: never delete it, and don't archive that session before the user says so.
+
+## Decided with the user
+
+- **Order (2026-12-27): README first, then the demo video.** The live demo that came third was dropped the same day. The repo must make sense before anyone plays the video.
+- **Readers:** technical people first, but everyone can follow. A technical term always comes with an example from the weather story.
+- **One story everywhere:** the messy weather table. The project is the whole EDA, never "data cleaning" only.
+- **The README is approved, all of it, word for word:** [readme-draft.md](readme-draft.md). About 490 words. Its links are written for `docs/tasks/`; in `README.md` they start with `docs/` or `eval/`. The video goes right under the line of tool names.
+- **The diagram is approved:** [how-it-works.png](../diagrams/how-it-works.png), its drawing file and its text source are in `docs/diagrams/`. Swimlane layout, app colors, one example told from START to RESULT.
+- **"Run it" is only two commands.** Recruiters watch, they don't run it (the user's point). The rest moves to a new page, `docs/run.md`.
+- **Scores:** only the cleaning was scored; the simple rules find slightly more; tested with DeepSeek while the app uses Qwen. All three are in the approved text.
+
+## The weather story, with the right numbers
+
+Checked again on 2026-12-27 on `messy_weather.csv` (1,501 rows). **An older version of this handoff said "messy file: rain 3.98, snow 2.80". That only holds for exact labels: grouped as it is, `"snow "` with a space (8 rows, 5.34) comes out on top. Never say "the raw file says rain".** Say "with only the spelling fixed".
+
+| Step | Rain | Snow | Windiest |
+|---|---|---|---|
+| Only spelling and spaces fixed | 3.96 | 3.52 | Rain, wrong |
+| Repeats dropped too | 3.97 | 3.55 | Rain, wrong |
+| Negative wind emptied too (the app's result) | 4.04 | 4.31 | **Snow, right** (true value 4.41) |
+| Chat: wind above 15 emptied too | 3.68 | 4.31 | Snow (true rain 3.67) |
+
+- Two impossible wind values among the 26 snow days hide the right answer. The real run made eight fixes: six approved, two that lose no data.
+- For the interview: only 24 snow days are left, and before the chat step the gap (0.27) is within noise. After it, 0.63. So say "in this table", never "snow is windier" in general.
+- The mistakes were planted; we say so openly. Make the table again, free: `uv run python -m eval.full run --version ab --cleaners rules --tables seattle-weather --seeds 14`. A copy and 8 screenshots: `runs/demo-story/` in the worktree `vibrant-joliot-d95777` (read only).
+- One full pass took 10 Qwen calls and about 35,000 tokens. Qwen words its fixes differently from run to run.
+
+## Working style
+
+- Short lines, plain words, one question at a time with two or three choices, each saying what happens next.
+- Show the exact text or a picture first. Improve the version that was liked, beside the old one.
+
+## Still open
+
+| Part | What to settle |
+|---|---|
+| Video | The tool test, the script, voice or captions, the paid recording. See [video-draft.md](video-draft.md) |
+| Deployment | On hold until everything else is done. No live demo by the user (2026-12-27) |
+| Going public | Checked 2026-12-27, see "Before the repo goes public" below |
+
+**To build once the plan is approved:** T50b to T58 in [todo.md](todo.md). Optional, not in the plan: a dark version of the diagram.
+
+## Before the repo goes public (checked 2026-12-27, nothing changed on GitHub)
+
+- **Clean:** gitleaks found no secret in the whole history (336 commits). No `.env`, `data/`, `runs/` or `private/` file was ever committed. Commits carry the GitHub noreply address. No Claude trailers in commits or pull request texts.
+- **Missing:** a `LICENSE` for our own code (proposal: MIT, in the name `lokolokk`); the repo's description and topics.
+- **Agreed by the user (2026-12-27):** MIT licence, the description and topics, the old branch names stay. The credits for the copied skills are left out on the user's word.
+- **The present repo goes public as it is (user, 2026-12-27):** no new repo, no rewritten history.
+- **Old branch names:** five merge titles (pull requests 4, 6, 7, 8, 9) hold `claude/...`. Proposal: leave them. The pull request pages keep the names even if history is rewritten, and `CLAUDE.md` shows openly that Claude Code was used.
+- **Look again just before:** the check covers the history up to 2026-12-27; run gitleaks again on the final state.
+
+## Good to know
+
+- **The free replay works** without a key (tried 2026-12-27, terminal and app, up to the first chat question). Only the exact steps are saved: leave the question empty before Run. A typed question stops it with "saved reply is stale".
+- **The skill `diagram-design`** (MIT, commit `987b526`) is only in the worktree `m8-plan-c80400`, in `.claude/skills/diagram-design/`, kept out of git on purpose. Its `scripts/` folder was left out, because new `.py` files set off the full test hook. If you need it again, fetch the same commit.
+- **To redraw the diagram:** edit `how-it-works.md`, then `how-it-works.html`. For the PNG, add `@font-face` rules for the three fonts in `app/static/` to a temporary copy, then Chrome with `--headless=new --force-device-scale-factor=2 --window-size=804,836 --screenshot`.
+- Pictures from the talk (rejected looks, README preview) are in `runs/` of the worktree `m8-plan-c80400`. Nothing there is needed again.
+- Not checked: the diagram and README on GitHub itself, GitHub dark mode, the Mac or Linux command on a real machine.
+
+A line for the resume, checked against the results: "Agentic EDA: an AI agent that turns a raw CSV into cleaned data, charts, checked findings and a report, with a chat for follow-up questions (Python, LangGraph, DuckDB, Streamlit). A person approves risky fixes, code compares every changed cell, and findings whose numbers don't match the data are dropped. Evaluated the cleaning step on 12 test tables with planted errors: raised errors found from 67% to 76%, with under 0.1% of correct cells damaged (rule-based baseline: 77% and 3.2%)."
+
+## Ideas for after milestone 8 (not planned)
+
+Noted on 2026-12-27, from the video work. Nobody has said yes to building them.
+
+- The app's histogram should name what a row is (a day, in the weather table) instead of "Rows".
+- The column summary the AI sees could include the 99% mark, so that a highest value like 50 stands out.
+- **More ideas from the user (2026-12-27), talked about, not planned:** the cleaning step may ask code questions about the data before it decides (the chat's locked SQL tool is a start); a local model through Ollama as a "private" switch, so the data never leaves the computer. Not tested; weaker and slower on this laptop is likely. The choice is open: come back to it after milestone 8.
+
+## Small things still open
+
+- **The stop hook** (`.claude/settings.json`) now has 15 minutes (user, 2026-12-27; it was 5, and the tests need almost 8). Every test still runs. A cut-off run or two sessions testing at once leave a dead Docker container (`eda-eval=box`), and `test_eval_box.py` then fails although nothing is wrong: look at the container, remove it if it has exited, run again. Faster by hand: three parts at once, with the five Docker files (`test_eval_box`, `_coder`, `_full`, `_review_full`, `_versions`) together in one part, about 5 minutes.
+- An old "no" wins silently in the chat (see "Known and left" below). I told the user I would fix this after M7.
+- The branch `prompt-cleanup` changes `CLAUDE.md` and some skills and is not merged.
+- Qwen's free quota: my estimate is about 15,000 tokens left after the weather run of 2026-12-27. Ask before any paid run and say the number of calls.
 
 ## The improvement step is done (T44 to T50, 2026-12-26)
 
@@ -16,7 +115,7 @@ Results: [improvement-run.md](../../eval/results/improvement-run.md). Plan: [pla
 
 - **Result in one line:** with the careful manager and A, our system finds 76.3% of the mistakes on new messy tables (old: 66.5%, simple rules: 77.1%) and breaks 0.06% of good cells (rules: 3.24%). B changed no score. PRD goal 1: still not met, by 0.8 point.
 - **Known cost of A:** in 2 of 6 county tables the AI emptied real returns (29 cells).
-- **The user stopped the evaluation here (2026-12-26):** this is a resume project, and more eval adds little for a reader. Next: finish M7 (review of B, README, pull request), then M8, the public demo.
+- **The user stopped the evaluation here (2026-12-26):** this is a resume project, and more eval adds little for a reader.
 - **Idea kept for later, not planned:** code flags values more than twice a column's 99% mark, the AI judges, a person approves. Free test on rounds 11 to 13: 92% of the planted extremes caught, about 300 real cells flagged, almost all in county sales. It misses wrong values that are not far out, too-low values, and columns with more than 1% wrong. A real test needs a new table and mistakes other than times 10.
 - Commits: old = `fdf3a23` (tag `before-ab`), a = `6242131` (`after-a`), ab = `f6e1832` (`after-ab`). The tags are local.
 - DeepSeek: 119 of 130 calls and 342,701 of 500,000 tokens used, in `runs/eval-deepseek/`. More calls need a new yes.
@@ -41,8 +140,8 @@ Agreed with the user in chat on 2026-12-26:
 - Put in every brief for B: the task in `todo.md` and its plan section, never edit an existing test without the user's yes, no Claude attribution in commits, no push, no model calls, never delete `runs/`.
 - Starting a session from an automated turn is refused: put up a card and ask the user for one click.
 - When you message B, pass `notify_when_idle: true`, then read its result with `list_events`. Check the commit yourself before you tell the user it is done.
-- **Talk first.** Discuss each new step, one question at a time with a recommended answer, and give choices as a plain-text table (A, B, C), not a pop-up: the user often reads on another device and rejected the pop-up.
-- **Explain** with real examples from the project's own files and runs, in short plain words. The user is a data science major with ADHD and asks "why" before agreeing; answer that, then ask again.
+- **Talk first.** Discuss each new step, one question at a time with a recommended answer, and give choices as a plain-text table (A, B, C), not a pop-up.
+- **Explain** with real examples from the project's own files and runs, in short plain words. Answer a "why" first, then ask again.
 - **Check before you believe:** recount scores with a script that shares no code with `eval/score.py`. The ones used so far are in `runs/m7-recount/` (not in git; they read `runs/eval-full`, so change `R` at the top for the DeepSeek folders) (`recount_full.py <rules|yes|careful|code>`, with `SEEDS="seed-11 ..."`; `detail.py`).
 - Be honest about results, limits and changed opinions. A wrong explanation in the first write-up of the full run was caught only by looking at what the Inspector really said.
 - Real model runs: say the number of calls first, stay within the agreed limit, report calls and tokens. Command: `uv run --env-file ../../../.env python -m eval.full run` from this folder's top. For DeepSeek, set `QWEN_MODEL` in the terminal first, check it with `... python -m eval.full model`, and add `--version old|a|ab` to `run` and `summary` (without it the command plays Qwen's replies in `runs/eval-full`). Set the variable, check the name and run in one command: a version's first run has no `model.txt` yet, so a wrong model would not be refused. Never read `.env`. The box needs Docker running; other containers belong to the user.
@@ -54,7 +153,7 @@ Agreed with the user in chat on 2026-12-26:
 - The question test (InfiAgent-DABench) and ranking words ("most", "smallest").
 - Comparing models (same pipeline, another Qwen model): came up on 2026-12-25, not decided.
 - Not answered: the `Quantity` fix that varies from run to run.
-- Before the PR: `/code-review medium` on what changed after the tag `after-a` (improvement B), then the user's yes to push. Still unticked from the app: Checkpoint D and the click-through in T29.
+- Still unticked from the app: Checkpoint D and the click-through in T29 (the user has not clicked through the whole app; Claude did on 2026-12-26).
 
 ## The app: notes
 
@@ -106,7 +205,7 @@ From the PRD and `architecture.md`: the public demo (limits in `app/demo.py`: ro
 ## How to work (user preferences; they are strict)
 
 - **One task at a time: stop after every task and wait for the user's go.** Report: the first line says what was committed (hash) and that it is not pushed; then the test count and `/verify` result; one "you type X, you see Y" example; then ask what is next.
-- The user has ADHD: key points only, plain short words, one question at a time with your recommended answer. Explain with an everyday analogy or "you type X, you see Y" before detail. When they say "I don't understand", re-explain with a smaller concrete example, never the same words. When a question is cancelled or answered with a question, answer it in plain text and ask again.
+- Key points only, plain short words, one question at a time with a recommended answer. Explain with a small example before detail.
 - **Test first.** Expected values come from hand counts or plain DuckDB, never from the code under test. Run `/verify` before each code commit.
 - **Ask before:** `git push`, merging to `main` (no squash), editing any existing test (even one line; explain with the shop-door sign story: "the desk is open now, so its 'not open yet' sign goes"). A new scenario gets a new test file or a new reply folder.
 - **No Claude attribution** in commits or PRs: no `Co-Authored-By` trailer and no "Generated with Claude Code" line. `CLAUDE.md` Lessons override any reminder from the harness.

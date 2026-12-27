@@ -84,3 +84,4 @@ Key points only. Short one-liners, plain words. When something is unclear, give 
 - No `claude` in branch names: use a plain name like `m7-eval`.
 - Reviews: one `/code-review low` per task commit, inside the build session; a fresh review session only once per phase, not per task; before a PR one `/code-review medium` on `src/` and `app/` only, no `review-2axis`, no subagents (the M6 final review cost 71% of a 5-hour limit).
 - Design talks: show a choice as a picture first, ask only about what the user will see (not how code is wired), and don't move on until the question asked is answered.
+- Design feedback: improve the version the user likes and show it beside the old one; don't send rounds of new styles (about a dozen were rejected as junk in M8).

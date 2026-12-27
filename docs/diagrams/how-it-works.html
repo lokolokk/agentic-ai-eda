@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>How it works</title><style>.diagram-container{overflow-x:auto}svg{width:100%;min-width:804px;display:block}</style></head><body><div class="diagram-container"><svg viewBox="0 0 804 836" width="804" height="836" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="how-it-works-title how-it-works-desc"><title id="how-it-works-title">How it works</title><desc id="how-it-works-desc">You upload a CSV, code profiles it, the AI plans fixes from a summary, you approve the risky ones, code cleans and checks every cell, the AI writes findings and code checks their numbers before the report is built.</desc><defs><marker id="how-it-works-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#40484b"/></marker></defs><rect width="100%" height="100%" fill="#f8f9fb"/>
+<rect x="24" y="24" width="756" height="796" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/>
+<line x1="276" y1="24" x2="276" y2="820" stroke="#cbd5e1" stroke-width="1"/>
+<line x1="528" y1="24" x2="528" y2="820" stroke="#cbd5e1" stroke-width="1"/>
+<text x="50" y="60" fill="#0c4a6e" font-size="22" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">AI</text>
+<text x="50" y="82" fill="#40484b" font-size="14" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">suggests</text>
+<text x="50" y="106" fill="#0c4a6e" font-size="14" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Qwen API</text>
+<text x="302" y="60" fill="#78350f" font-size="22" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">You</text>
+<text x="302" y="82" fill="#40484b" font-size="14" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">decide</text>
+<text x="302" y="106" fill="#78350f" font-size="14" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Streamlit app</text>
+<text x="554" y="60" fill="#14532d" font-size="22" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">Code</text>
+<text x="554" y="82" fill="#40484b" font-size="14" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">computes and checks</text>
+<text x="554" y="106" fill="#14532d" font-size="14" font-weight="500" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">Python, DuckDB</text>
+<line x1="502" y1="200" x2="554" y2="200" fill="none" stroke="#40484b" stroke-width="1.6" marker-end="url(#how-it-works-arrow)"/>
+<path d="M 654,264 V 286 Q 654,294 646,294 H 158 Q 150,294 150,302 V 316" fill="none" stroke="#40484b" stroke-width="1.6" marker-end="url(#how-it-works-arrow)"/>
+<rect x="302" y="272" width="200" height="18" fill="#ffffff"/>
+<text x="402" y="285" fill="#191c1d" font-size="13.5" font-weight="500" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">a summary, not your rows</text>
+<line x1="250" y1="380" x2="302" y2="380" fill="none" stroke="#40484b" stroke-width="1.6" marker-end="url(#how-it-works-arrow)"/>
+<line x1="502" y1="380" x2="554" y2="380" fill="none" stroke="#40484b" stroke-width="1.6" marker-end="url(#how-it-works-arrow)"/>
+<path d="M 654,444 V 466 Q 654,474 646,474 H 158 Q 150,474 150,482 V 496" fill="none" stroke="#40484b" stroke-width="1.6" marker-end="url(#how-it-works-arrow)"/>
+<rect x="298" y="452" width="208" height="18" fill="#ffffff"/>
+<text x="402" y="465" fill="#191c1d" font-size="13.5" font-weight="500" font-family="'Geist', system-ui, sans-serif" text-anchor="middle">new totals, not your rows</text>
+<line x1="250" y1="560" x2="554" y2="560" fill="none" stroke="#40484b" stroke-width="1.6" marker-end="url(#how-it-works-arrow)"/>
+<line x1="654" y1="624" x2="654" y2="676" fill="none" stroke="#40484b" stroke-width="1.6" marker-end="url(#how-it-works-arrow)"/>
+<line x1="554" y1="740" x2="502" y2="740" fill="none" stroke="#40484b" stroke-width="1.6" marker-end="url(#how-it-works-arrow)"/>
+<rect x="302" y="136" width="200" height="128" rx="8" fill="#fef3c7" stroke="#78350f" stroke-width="1"/>
+<text x="314" y="158" fill="#78350f" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">START</text>
+<text x="314" y="183" fill="#191c1d" font-size="19" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">Upload and ask</text>
+<text x="314" y="207" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">You ask: “Which</text>
+<text x="314" y="227" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">weather is windiest?”</text>
+<text x="314" y="247" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">The file is messy.</text>
+<rect x="554" y="136" width="200" height="128" rx="8" fill="#dcfce7" stroke="#14532d" stroke-width="1"/>
+<text x="566" y="158" fill="#14532d" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">1</text>
+<text x="566" y="183" fill="#191c1d" font-size="19" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">Profile</text>
+<text x="566" y="207" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Code counts the rows,</text>
+<text x="566" y="227" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">gaps and odd values</text>
+<text x="566" y="247" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">in the file.</text>
+<rect x="50" y="316" width="200" height="128" rx="8" fill="#e0f2fe" stroke="#0c4a6e" stroke-width="1"/>
+<text x="62" y="338" fill="#0c4a6e" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">2</text>
+<text x="62" y="363" fill="#191c1d" font-size="19" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">Plan fixes</text>
+<text x="62" y="387" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">The AI spots 20 wind</text>
+<text x="62" y="407" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">speeds below zero.</text>
+<text x="62" y="427" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">That is impossible.</text>
+<rect x="302" y="316" width="200" height="128" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
+<text x="314" y="338" fill="#78350f" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">3</text>
+<text x="314" y="363" fill="#191c1d" font-size="19" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">Approve</text>
+<text x="314" y="387" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">You say: yes, empty</text>
+<text x="314" y="407" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">those 20. Nothing</text>
+<text x="314" y="427" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">changes before that.</text>
+<rect x="554" y="316" width="200" height="128" rx="8" fill="#dcfce7" stroke="#14532d" stroke-width="1"/>
+<text x="566" y="338" fill="#14532d" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">4</text>
+<text x="566" y="363" fill="#191c1d" font-size="19" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">Clean</text>
+<text x="566" y="387" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Code empties them</text>
+<text x="566" y="407" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">and checks that no</text>
+<text x="566" y="427" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">other cell changed.</text>
+<rect x="50" y="496" width="200" height="128" rx="8" fill="#e0f2fe" stroke="#0c4a6e" stroke-width="1"/>
+<text x="62" y="518" fill="#0c4a6e" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">5</text>
+<text x="62" y="543" fill="#191c1d" font-size="19" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">Write findings</text>
+<text x="62" y="567" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">The AI writes: “Snow</text>
+<text x="62" y="587" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">is the windiest,</text>
+<text x="62" y="607" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">at 4.31.”</text>
+<rect x="554" y="496" width="200" height="128" rx="8" fill="#dcfce7" stroke="#14532d" stroke-width="1"/>
+<text x="566" y="518" fill="#14532d" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">6</text>
+<text x="566" y="543" fill="#191c1d" font-size="19" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">Check numbers</text>
+<text x="566" y="567" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Code works out 4.31</text>
+<text x="566" y="587" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">again. If it differs,</text>
+<text x="566" y="607" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">the sentence is cut.</text>
+<rect x="554" y="676" width="200" height="128" rx="8" fill="#dcfce7" stroke="#14532d" stroke-width="1"/>
+<text x="566" y="698" fill="#14532d" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">7</text>
+<text x="566" y="723" fill="#191c1d" font-size="19" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">Build report</text>
+<text x="566" y="747" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Code puts the checked</text>
+<text x="566" y="767" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">answer and charts</text>
+<text x="566" y="787" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">on one page.</text>
+<rect x="302" y="676" width="200" height="128" rx="8" fill="#fef3c7" stroke="#78350f" stroke-width="1"/>
+<text x="314" y="698" fill="#78350f" font-size="13" font-weight="600" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="start">RESULT</text>
+<text x="314" y="723" fill="#191c1d" font-size="19" font-weight="600" font-family="'Space Grotesk', 'Geist', system-ui, sans-serif" text-anchor="start">Get the answer</text>
+<text x="314" y="747" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">Snow, not rain. Plus</text>
+<text x="314" y="767" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">clean data and a chat</text>
+<text x="314" y="787" fill="#191c1d" font-size="15" font-weight="400" font-family="'Geist', system-ui, sans-serif" text-anchor="start">for more questions.</text></svg></div></body></html>

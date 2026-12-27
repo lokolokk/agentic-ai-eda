@@ -1,3 +1,60 @@
+# Plan: milestone 8, presenting the project (planned 2026-12-27)
+
+Source: the talk of 2026-12-27, [handoff.md](handoff.md). Tasks: [todo.md](todo.md), T50b to T58. **Approved by the user on 2026-12-27.** The milestone 7 and older plans are kept below.
+
+## Overview
+
+A recruiter opens the GitHub page, reads the README and plays a video of about 60 seconds. Nothing else is needed from them. No live demo; deployment is a separate talk when all of this is done ([ADR-0010](../adr/0010-public-demo-owner-key-with-caps.md)).
+
+```
+T50b a clean branch for everything written so far, then:
+T51 README and run guide  ─┐
+T52 other docs up to date  ├→ T55 film the video, add the voice → STOP: the user watches and listens
+T53 licence                │      → T56 video into the README (the user's yes) → T57 last check → STOP
+T54 opening and end scene ─┘      → T58 pull request, merge, go public (the user's yes for each)
+```
+
+## Decided (user, 2026-12-27)
+
+| What | Decision |
+|---|---|
+| README and diagram | Approved word for word: [readme-draft.md](readme-draft.md) |
+| Video | Screenplay 0.1.7, six scenes, about 60 seconds (shortened from 90 on 2026-12-27: the voice speaks for only 25 seconds), the lines in [video-draft.md](video-draft.md) |
+| Qwen answers for the video | Saved in `tests/replies/recorded/weather_story`; no more paid calls |
+| Voice | Phonon 31M with the voice **Easton**, free and on this computer, together with the captions ([video-draft.md](video-draft.md), "The voice") |
+| Licence | MIT, in the name `lokolokk` |
+| GitHub description | "An AI agent that turns a messy CSV into clean data, charts and a report. The AI suggests, you approve the risky fixes, and code checks the numbers." |
+| GitHub topics | `ai-agents`, `data-cleaning`, `eda`, `langgraph`, `duckdb`, `streamlit`, `qwen`, `python` |
+| Which repo | The present one goes public as it is, with its history and pull requests. Nothing on GitHub is rewritten |
+
+## Build rules
+
+| # | Rule | Why |
+|---|---|---|
+| 1 | `src/`, `app/` and `eval/` do not change, and no existing test changes. | This milestone shows the project, it does not change it |
+| 2 | No Qwen calls. | Everything plays from saved answers |
+| 3 | The approved README text is copied, not rewritten. Only its links change (`../` to `docs/`, `../../eval/` to `eval/`). | The user approved it word for word |
+| 4 | Every number in the video comes from the run or from code, and the saved-answers line on the page stays visible. | The video must not claim more than is true |
+| 5 | Screenplay, Phonon and their helper files stay in a temporary folder: no global install, never Screenplay's `init`. | `init` changes the user's Claude settings |
+| 6 | No personal notes about the user in any tracked file, and none in a commit that is pushed. | The repo goes public. Ten planning commits that were never pushed hold such notes, so T50b replaces them |
+| 7 | The build happens in the folder `C:/Users/User/Documents/agentic-ai-eda/.claude/worktrees/m8-plan-video-e6a576`. | `runs/` is not in git: the messy table, the test clip and the working scripts exist only there |
+
+## Risks
+
+| Risk | Chance | Answer |
+|---|---|---|
+| Screenplay cannot upload a file | Certain | Give the temporary copy one small upload step that runs after the app page has opened (a new page starts a new session and loses the file), and cut the video to start scene 2 with the file chosen. Not tried yet. If it fails: film with Playwright alone, which can upload (tried) |
+| The app scrolls back when the fixes appear | Certain | A pause of 1.5 seconds before the first Yes (tried) |
+| Twelve Yes clicks make the video long | High | Screenplay speeds up only long waits, not clicks. Film in parts, speed up the clicking part with ffmpeg and join the parts |
+| The voice says a word wrong | Medium | Claude cannot hear it, so the user listens to every line. A line is made again in seconds, without filming |
+| The file is over GitHub's 10 MB | Medium | Stronger compression; 21 seconds was 4.2 MB |
+| Visitors cannot play the video | Medium | Files uploaded to a private repo can be seen only by people with access ([GitHub docs](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/attaching-files), read 2026-12-27); what happens when the repo goes public is not written there. T58 checks it signed out and uploads the video again if needed. Last fallback: a picture that links to the video |
+| The video shows a mistake after it is in the README | Low | The user watches the final file before T56 |
+
+## Not in this plan
+
+Deployment, a dark version of the diagram, and the small open points in [handoff.md](handoff.md).
+
 # Plan: milestone 7, the eval (planned 2026-12-24)
 
 Source: [M7 intent in prd.md](../prd.md#milestone-7-intent-confirmed-2026-12-24), [ADR-0011](../adr/0011-evaluate-on-injected-errors.md). Tasks: [todo.md](todo.md), T30 to T35. **Approved by the user on 2026-12-24.** The milestone 6 and app plans are kept below.

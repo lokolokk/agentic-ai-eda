@@ -1,0 +1,94 @@
+"""Draws dot-chart.html, the video's picture of every day's wind after the first cleaning.
+
+Run from the project folder (kept as .txt so it is not part of the code):
+    uv run python docs/video/dot-chart.py.txt [cleaned.parquet]
+
+Source of every number: `cleaned.parquet` of the saved weather run (the free replay writes the same
+file into its run folder; the default is the copy under runs/, not in git), and the original table
+`eval/tables/seattle-weather.csv` for what the planted values were before.
+"""
+
+import datetime as dt
+import sys
+from pathlib import Path
+
+import duckdb
+
+CLEANED = sys.argv[1] if len(sys.argv) > 1 else "runs/weather-rec/live/run/cleaned.parquet"
+ORIGINAL = "eval/tables/seattle-weather.csv"
+query = "select date::date, wind from '{}' where wind is not null order by date"
+days = duckdb.sql(query.format(CLEANED)).fetchall()
+before = dict(duckdb.sql(query.format(ORIGINAL)).fetchall())
+odd = [(t, w) for t, w in days if w > 15]
+ok = [(t, w) for t, w in days if w <= 15]
+# What the chart and the voice line claim.
+assert max(w for _, w in ok) < 10 and max(before.values()) < 10
+assert len(odd) == 10 and all(round(w / before[t], 6) == 10 for t, w in odd)
+assert max(w for _, w in odd) == 50
+first_day, first_wind = odd[0]
+
+# The plot box inside 1920x900; the bottom 180 px of the 1080 stay free for the caption.
+X0, X1, Y0, Y1 = 190, 1800, 800, 190
+START, END = dt.date(2012, 1, 1), dt.date(2015, 12, 31)
+
+
+def x(day):
+    return X0 + (day - START).days / (END - START).days * (X1 - X0)
+
+
+def y(wind):
+    return Y0 - wind / 50 * (Y0 - Y1)
+
+
+svg = [
+    f'<text x="70" y="82" class="title">Wind speed, every day from 2012 to 2015</text>',
+    '<text x="70" y="134" class="sub">after the first cleaning · each dot is one day · '
+    "drawn for this video</text>",
+]
+for wind in range(0, 51, 10):
+    svg.append(f'<line x1="{X0}" x2="{X1}" y1="{y(wind):.0f}" y2="{y(wind):.0f}" class="grid"/>')
+    svg.append(f'<text x="{X0 - 22}" y="{y(wind) + 12:.0f}" class="axis" text-anchor="end">{wind}</text>')
+for year in range(2012, 2016):
+    middle = x(dt.date(year, 7, 1))
+    svg.append(f'<text x="{middle:.0f}" y="860" class="axis" text-anchor="middle">{year}</text>')
+svg += [f'<circle cx="{x(t):.1f}" cy="{y(w):.1f}" r="5" class="day"/>' for t, w in ok]
+svg += [f'<circle cx="{x(t):.1f}" cy="{y(w):.1f}" r="14" class="odd"/>' for t, w in odd]
+
+# The red label sits between the lines at 50 and 40, beside the first red dot, with a short line.
+dot_x, dot_y = x(first_day), y(first_wind)
+svg += [
+    f'<text x="300" y="250" class="red">{len(odd)} planted mistakes</text>',
+    f'<text x="300" y="298" class="redsmall">{before[first_day]:g} became {first_wind:g}</text>',
+    f'<line x1="288" y1="286" x2="{dot_x + 14:.0f}" y2="{dot_y + 9:.0f}" class="pointer"/>',
+    f'<text x="{x(dt.date(2014, 1, 5)):.0f}" y="640" class="normal" text-anchor="middle">'
+    f"{len(ok):,} normal days, all below 10</text>",
+]
+
+page = f"""<!doctype html>
+<!-- Video scene 5, 1920x1080. Made by dot-chart.py.txt, don't edit by hand. Numbers: the saved
+     weather run's cleaned table and eval/tables/seattle-weather.csv (NOAA, public domain).
+     The mistakes were planted on purpose. -->
+<meta charset="utf-8">
+<style>
+  @font-face {{ font-family: "Space Grotesk"; src: url("../../app/static/SpaceGrotesk.ttf"); font-weight: 300 700; }}
+  @font-face {{ font-family: "Geist"; src: url("../../app/static/Geist.ttf"); font-weight: 100 900; }}
+  html, body {{ margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #f8f9fb; }}
+  svg {{ display: block; }}
+  text {{ font-family: Geist, sans-serif; }}
+  .title {{ font: 600 64px "Space Grotesk", sans-serif; fill: #191c1d; }}
+  .sub {{ font-size: 38px; fill: #50585b; }}
+  .axis {{ font-size: 34px; fill: #50585b; }}
+  .grid {{ stroke: #dbe2ea; stroke-width: 2; }}
+  .day {{ fill: #004352; fill-opacity: .45; }}
+  .odd {{ fill: #b91c1c; }}
+  .red {{ font: 700 60px "Space Grotesk", sans-serif; fill: #b91c1c; }}
+  .redsmall {{ font-size: 40px; font-weight: 600; fill: #b91c1c; }}
+  .pointer {{ stroke: #b91c1c; stroke-width: 3; }}
+  .normal {{ font-size: 40px; font-weight: 600; fill: #004352; }}
+</style>
+<svg width="1920" height="900" xmlns="http://www.w3.org/2000/svg">
+{chr(10).join(svg)}
+</svg>
+"""
+Path("docs/video/dot-chart.html").write_text(page, encoding="utf-8", newline="\n")
+print(len(days), "days,", len(ok), "normal,", len(odd), "odd;", first_day, before[first_day], "->", first_wind)

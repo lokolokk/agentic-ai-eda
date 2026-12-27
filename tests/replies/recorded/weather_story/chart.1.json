@@ -1,0 +1,74 @@
+{
+  "charts": [
+    {
+      "type": "bar",
+      "by": "weather",
+      "time_step": "",
+      "measure": "wind",
+      "times": "",
+      "total": "mean",
+      "top": 5,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Average daily wind speed by weather category"
+    },
+    {
+      "type": "bar",
+      "by": "weather",
+      "time_step": "",
+      "measure": "precipitation",
+      "times": "",
+      "total": "mean",
+      "top": 5,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Average daily precipitation by weather category"
+    },
+    {
+      "type": "histogram",
+      "by": "",
+      "time_step": "",
+      "measure": "wind",
+      "times": "",
+      "total": "count",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Distribution of daily wind speed across all days"
+    },
+    {
+      "type": "line",
+      "by": "date",
+      "time_step": "month",
+      "measure": "wind",
+      "times": "",
+      "total": "mean",
+      "top": 0,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Average daily wind speed over time, by month"
+    },
+    {
+      "type": "bar",
+      "by": "weather",
+      "time_step": "",
+      "measure": "",
+      "times": "",
+      "total": "count",
+      "top": 5,
+      "filter_column": "",
+      "operator": "",
+      "value": "",
+      "log_scale": false,
+      "title": "Number of days recorded for each weather category"
+    }
+  ]
+}

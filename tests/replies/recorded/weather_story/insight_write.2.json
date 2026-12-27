@@ -1,0 +1,45 @@
+{
+  "cannot_answer": "",
+  "claims": [
+    {
+      "kind": "top",
+      "table": "T1",
+      "group": "snow",
+      "value": "4.31",
+      "text": "Snow has the strongest wind, with a mean daily wind speed of 4.31.",
+      "answer": true
+    },
+    {
+      "kind": "total",
+      "table": "T2",
+      "group": "snow",
+      "value": "8.55",
+      "text": "Snow days also carry the highest mean daily precipitation amount at 8.55.",
+      "answer": false
+    },
+    {
+      "kind": "share",
+      "table": "T5",
+      "group": "rain",
+      "value": "42.57",
+      "text": "Rain is the most frequent weather condition label, covering 42.57% of the 1461 observation days.",
+      "answer": false
+    },
+    {
+      "kind": "total",
+      "table": "T1",
+      "group": "drizzle",
+      "value": "2.37",
+      "text": "Drizzle has the calmest conditions, with a mean daily wind speed of 2.37.",
+      "answer": false
+    },
+    {
+      "kind": "top",
+      "table": "T4",
+      "group": "2014-02",
+      "value": "4.53",
+      "text": "The windiest month by mean daily wind speed is 2014-02 at 4.53.",
+      "answer": false
+    }
+  ]
+}
