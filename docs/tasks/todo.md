@@ -54,7 +54,7 @@ Plan: [plan.md](plan.md). T50b to T55 in one build session (Sonnet), in the fold
 
 ### Checkpoint K (after T55)
 
-- [ ] The user has watched and listened to the video and says what to change
+- [x] The user has watched and listened to the video and says it is good (2026-12-27, the 49-second version with the dot chart)
 
 ### T56: Video into the README (S), needs the user's yes, because it pushes the branch and uploads the file
 
