@@ -58,8 +58,8 @@ Plan: [plan.md](plan.md). T50b to T55 in one build session (Sonnet), in the fold
 
 ### T56: Video into the README (S), needs the user's yes, because it pushes the branch and uploads the file
 
-- [ ] Push the branch (the repo is still private), upload the video, put it under the tool names, and look at the page on GitHub, light and dark, wide and phone size
-- Check: it plays on the page for the user (signed in). GitHub's command line tool can attach a video too, not tried
+- [x] Push the branch (the repo is still private), upload the video, put it under the tool names, and look at the page on GitHub, light and dark, wide and phone size
+- Check: it plays on the page for the user (signed in). Done with `gh pr create --attach` (version 2.108.0 in a temporary folder; the installed one is too old). Seen in GitHub's own version of the README, light, dark and phone size, but not on github.com itself. Signed out it is a 404 while the repo is private
 - Files: `README.md`
 - Depends on: T51, Checkpoint K
 
@@ -71,7 +71,7 @@ Plan: [plan.md](plan.md). T50b to T55 in one build session (Sonnet), in the fold
 
 ### T58: Going public (S), each step needs the user's own yes
 
-- [ ] Open the pull request
+- [x] Open the pull request: [pull request 11](https://github.com/lokolokk/agentic-ai-eda/pull/11) (2026-12-27; the video needed a place, so it came before T57)
 - [ ] Merge into `main`, without squash
 - [ ] Description and topics
 - [ ] Make the repo public
