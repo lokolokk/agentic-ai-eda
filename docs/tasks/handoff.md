@@ -91,7 +91,6 @@ A line for the resume, checked against the results: "Agentic EDA: an AI agent th
 - An old "no" wins silently in the chat (see "Known and left" below). I told the user I would fix this after M7.
 - The branch `prompt-cleanup` changes `CLAUDE.md` and some skills and is not merged.
 - Qwen's free quota: my estimate is about 15,000 tokens left after the weather run of 2026-12-27. Ask before any paid run and say the number of calls.
-- **The shop sample's saved chat is out of date in one place:** it was saved before the "Keep this fix?" cards existed. At `which customers will leave?`, Yes on the CustomerID "Keep this fix?" card should stop the app with "stale" (seen when driving the same steps from a script, not in the app), but `README.md` says to answer Yes. Fix the words when `docs/run.md` is written.
 
 ## The improvement step is done (T44 to T50, 2026-12-26)
 
